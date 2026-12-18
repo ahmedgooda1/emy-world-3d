@@ -282,7 +282,7 @@ function updateCamera(dt) {
     const lost = Math.hypot(desired.x - cx, desired.z - cz);
     desired.x = cx;
     desired.z = cz;
-    desired.y = Math.min(desired.y + lost * 0.8, 5.4);
+    desired.y = Math.min(desired.y + lost * 0.45, 3.9);
   }
   // last guard: never leave the camera inside geometry, whatever else happened above
   if (cameraBlocked(desired)) {
