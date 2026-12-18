@@ -218,17 +218,13 @@ export function createCharacter(opts = {}) {
     }
   }
 
-  // face: two dark eyes, a brow line over each and a closed mouth line
+  // face: two dark eyes and nothing else. At street distance anything more reads as
+  // a mask, and a player only ever sees him from behind.
   const eyeMat = std(0x241a14, { roughness: 0.35 });
   for (const sgn of [1, -1]) {
     const eye = addMesh(head, new THREE.SphereGeometry(0.0105, 10, 8), eyeMat, CY + 0.010, 0.026 * sgn, R * 0.90);
     eye.scale.set(1, 1.06, 0.55);
-    const brow = addMesh(head, new THREE.BoxGeometry(0.030, 0.0055, 0.008), hairMat, CY + 0.031, 0.026 * sgn, R * 0.89);
-    brow.rotation.z = -0.10 * sgn;
-    brow.rotation.y = 0.16 * sgn;
   }
-  const mouth = addMesh(head, new THREE.BoxGeometry(0.030, 0.006, 0.008), std(0x7d3f3a, { roughness: 0.5 }), CY - 0.026, 0, R * 0.94);
-  mouth.rotation.x = -0.1;
 
   // arms, hanging with a slight bend at the elbow
   function arm(side) {
