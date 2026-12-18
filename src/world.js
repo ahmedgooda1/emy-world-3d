@@ -865,7 +865,7 @@ export function buildWorld(scene) {
         g.position.set(fcx, 0.12, fcz);
         g.rotation.y = side > 0 ? Math.PI : 0;
         scene.add(g);
-        const FAR_TONE = [0xd9c3a0, 0xcbb391, 0xe3d3b4, 0xc7a98a, 0xd6c2a8, 0xbfa88f];
+        const FAR_TONE = [0xc2a07a, 0xb08c68, 0xcaa982, 0xa8875f, 0xbb9a76, 0xb3936e];
         const tone = FAR_TONE[(i * 2 + (side > 0 ? 1 : 0) + (dir > 0 ? 2 : 0)) % FAR_TONE.length];
         const body = box(bw, bh, bd, tone);
         body.position.y = bh / 2;
@@ -881,6 +881,16 @@ export function buildWorld(scene) {
         const cap = box(bw + 0.5, 0.4, bd + 0.5, 0xa8917a);
         cap.position.set(fcx, bh + 0.2, fcz);
         scene.add(cap);
+        // a plinth and a string course break the flank into storeys, so a block seen edge-on
+        // down the street reads as a building rather than a cream slab
+        const plinth = box(bw + 0.34, 0.9, bd + 0.34, 0x8f7454);
+        plinth.position.set(fcx, 0.45, fcz);
+        scene.add(plinth);
+        for (let sc = 1; sc < 3; sc++) {
+          const band = box(bw + 0.22, 0.22, bd + 0.22, 0xb59a76);
+          band.position.set(fcx, (bh / 3) * sc, fcz);
+          scene.add(band);
+        }
         addCollider(fcx, fcz, bw, bd);
       });
       fx += dir * (bw + GAP);
