@@ -584,15 +584,33 @@ export function buildWorld(scene) {
           gate.add(q);
         }
       });
-      const cap = box(pw + 0.24, 0.32, pd + 0.24, 0xe8d4ae);
-      cap.position.y = ph + 0.16;
+      // a thin coping, not a cream bar: the painted face has to dominate at street distance
+      const cap = box(pw + 0.1, 0.16, pd + 0.1, 0xd9c4a0);
+      cap.position.y = ph + 0.08;
       gate.add(cap);
-      const roofSlab2 = box(pw + 0.1, 0.24, pd + 0.1, 0x8b6f4d);
-      roofSlab2.position.y = ph + 0.42;
+      const roofSlab2 = box(pw + 0.06, 0.18, pd + 0.06, 0x8b6f4d);
+      roofSlab2.position.y = ph + 0.25;
       gate.add(roofSlab2);
-      const step = box(pw + 1.0, 0.26, 1.4, 0xdcc9a4);
-      step.position.set(0, 0.13, pd / 2 + 0.7);
+      const step = box(pw + 0.5, 0.16, 1.0, 0xdcc9a4);
+      step.position.set(0, 0.08, pd / 2 + 0.5);
       gate.add(step);
+
+      // a real doorway: a recessed opening with jambs, a lintel and the step below it,
+      // sized off the plate's own scale (2.15 m door in a 3.8 m wall)
+      const doorW = 1.15;
+      const doorH = 2.15;
+      const JAMB = 0xd8c3a0;
+      const opening = box(doorW, doorH, 0.26, 0x241a12);
+      opening.position.set(0, doorH / 2, pd / 2 + 0.02);
+      gate.add(opening);
+      [-1, 1].forEach((sx) => {
+        const jamb = box(0.14, doorH + 0.12, 0.34, JAMB);
+        jamb.position.set(sx * (doorW / 2 + 0.07), (doorH + 0.12) / 2, pd / 2 + 0.05);
+        gate.add(jamb);
+      });
+      const lintel = box(doorW + 0.42, 0.2, 0.38, JAMB);
+      lintel.position.set(0, doorH + 0.22, pd / 2 + 0.05);
+      gate.add(lintel);
       addCollider(gate.position.x, gate.position.z, pw, pd);
     }
 
@@ -606,6 +624,15 @@ export function buildWorld(scene) {
       const signBack = box(signW + 0.3, signW * 0.26 + 0.3, 0.12, PALETTE.ink);
       signBack.position.set(0, sign.position.y, d / 2 + 0.06);
       group.add(signBack);
+      if (h === 0) {
+        // on open ground the sign stands on two posts, the way the marina sign does,
+        // instead of hanging in the air over the sand
+        [-1, 1].forEach((sx) => {
+          const post = box(0.1, sign.position.y, 0.1, 0x8a6a44);
+          post.position.set(sx * (signW / 2 - 0.08), sign.position.y / 2, d / 2 + 0.2);
+          group.add(post);
+        });
+      }
     }
 
     if (!facadeTex) switch (cfg.kind) {
@@ -720,8 +747,10 @@ export function buildWorld(scene) {
         break;
       }
       case 'fair': {
+        // the rim has to clear a head: the lowest gondola hangs at 4.5 m, and the wheel
+        // sits back from the middle of the lot where the player arrives
         const wheel = new THREE.Group();
-        wheel.position.set(-6, 9, 0);
+        wheel.position.set(-6, 12, -7);
         const rim = new THREE.Mesh(new THREE.TorusGeometry(7, 0.25, 8, 32), mat(0xd65c80));
         wheel.add(rim);
         for (let i = 0; i < 8; i++) {
@@ -735,9 +764,9 @@ export function buildWorld(scene) {
         group.add(wheel);
         animated.push((dt) => { wheel.rotation.z += dt * 0.18; });
         [-1, 1].forEach((s) => {
-          const leg = box(0.4, 9, 0.4, 0xb8a68a);
-          leg.position.set(-6, 4.5, s * 3);
-          leg.rotation.x = s * 0.28;
+          const leg = box(0.4, 12, 0.4, 0xb8a68a);
+          leg.position.set(-6, 6, -7 + s * 3);
+          leg.rotation.x = s * 0.22;
           group.add(leg);
         });
         const carousel = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.2, 0.6, 16), mat(0xffd98a));
