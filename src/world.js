@@ -355,7 +355,7 @@ export function buildWorld(scene) {
         // floors above the painted band, so a tall block reads as a building and not a stretched shop
         if (h > plateH + 1.4) {
           const fCols = Math.max(2, Math.round(w / 2.2));
-          for (let fy = plateH + 2.2; fy + 1.4 < h; fy += 3.2) {
+          for (let fy = plateH + 1.5; fy + 1.2 < h; fy += 3.0) {
             for (let c = 0; c < fCols; c++) {
               const wx = -w / 2 + (w / (fCols + 1)) * (c + 1);
               const variant = (Math.round(fy) + c) % 3 === 1 ? 'shutters' : 'plain';
