@@ -108,7 +108,7 @@ arrowPivot.add(arrow);
 scene.add(arrowPivot);
 
 // ---------------------------------------------------------------- camera rig
-const cam = { yaw: 0, pitch: 0.4, dist: 11 };
+const cam = { yaw: 0, pitch: 0.33, dist: 10.5 };
 const camTarget = new THREE.Vector3(startPos.x, 1.2, startPos.z);
 let lastDragAt = -10;
 

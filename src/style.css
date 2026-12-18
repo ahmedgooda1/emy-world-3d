@@ -80,7 +80,7 @@ html, body {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 34px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 168px);
   background: linear-gradient(180deg, #ffd98a, #e2b25f);
   color: var(--plum);
   border: none;

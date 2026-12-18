@@ -179,11 +179,11 @@ export function buildWorld(scene) {
     }
 
     // sign on the front face
-    const signW = Math.min(w * 0.7, 9);
-    const sign = signPanel(p.name, signW, signW * 0.28);
-    sign.position.set(0, h > 0 ? Math.min(h * 0.72, h - 1.6) : 2.2, d / 2 + 0.22);
+    const signW = Math.min(w * 0.52, 6.5);
+    const sign = signPanel(p.name, signW, signW * 0.26);
+    sign.position.set(0, h > 0 ? Math.min(h * 0.62, h - 1.6) : 2.2, d / 2 + 0.22);
     group.add(sign);
-    const signBack = box(signW + 0.3, signW * 0.28 + 0.3, 0.12, PALETTE.ink);
+    const signBack = box(signW + 0.3, signW * 0.26 + 0.3, 0.12, PALETTE.ink);
     signBack.position.set(0, sign.position.y, d / 2 + 0.06);
     group.add(signBack);
 
@@ -192,7 +192,7 @@ export function buildWorld(scene) {
         const marquee = box(w * 0.8, 2.2, 1.2, PALETTE.ink);
         marquee.position.set(0, 3.4, d / 2 + 0.7);
         group.add(marquee);
-        const mSign = signPanel(p.name, w * 0.7, 1.5, { bg: '#2B1B3A', fg: '#E2B25F', border: '#E2B25F' });
+        const mSign = signPanel(p.name, w * 0.6, 1.4, { bg: '#2B1B3A', fg: '#E2B25F', border: '#E2B25F' });
         mSign.position.set(0, 3.4, d / 2 + 1.32);
         group.add(mSign);
         for (let i = 0; i < 4; i++) {
