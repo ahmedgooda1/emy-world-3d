@@ -1,0 +1,165 @@
+import * as THREE from 'three';
+import { signTexture } from './signs.js';
+
+const VARIANTS = {
+  cinema: 'auditorium',
+  gem: 'gallery',
+  pyramids: 'gallery',
+  mosque: 'room',
+  uni: 'room',
+  dorm: 'room',
+  ashrafco: 'room',
+  villa: 'room',
+  cafe: 'room',
+  park: 'gallery',
+  mall: 'room',
+  nile: 'gallery',
+  party: 'auditorium',
+};
+
+function m(color, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...extra });
+}
+
+export function buildInterior(place) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x241826);
+  scene.fog = new THREE.Fog(0x241826, 22, 42);
+
+  const W = 17, D = 15, H = 4.4;
+  const bounds = { minX: -W / 2 + 0.5, maxX: W / 2 - 0.5, minZ: -D / 2 + 0.5, maxZ: D / 2 - 0.5 };
+
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0xb08a5e));
+  floor.position.y = -0.1;
+  scene.add(floor);
+
+  const wallMat = m(0x4a3a55);
+  const walls = [
+    [0, H / 2, -D / 2, W, H, 0.3],
+    [-W / 2, H / 2, 0, 0.3, H, D],
+    [W / 2, H / 2, 0, 0.3, H, D],
+  ];
+  walls.forEach(([x, y, z, w, h, d]) => {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+    wall.position.set(x, y, z);
+    scene.add(wall);
+  });
+  // front wall with a door gap
+  const doorW = 3;
+  [[-(W / 2 + doorW / 2) / 2, D / 2], [(W / 2 + doorW / 2) / 2, D / 2]].forEach(([x, z]) => {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(W / 2 - doorW / 2, H, 0.3), wallMat);
+    seg.position.set(x, H / 2, z);
+    scene.add(seg);
+  });
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, 0.8, 0.3), wallMat);
+  lintel.position.set(0, H - 0.4, D / 2);
+  scene.add(lintel);
+
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0x2b1b3a));
+  ceiling.position.y = H;
+  scene.add(ceiling);
+
+  // sign over the door
+  const nameSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(6, 1.7),
+    new THREE.MeshBasicMaterial({ map: signTexture(place.name), toneMapped: false })
+  );
+  nameSign.position.set(0, H - 0.9, D / 2 - 0.16);
+  nameSign.rotation.y = Math.PI;
+  scene.add(nameSign);
+
+  // exit marker on the floor
+  const exitPad = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), m(0x6fa8d6, { emissive: 0x2a4a66 }));
+  exitPad.rotation.x = -Math.PI / 2;
+  exitPad.position.set(0, 0.02, D / 2 - 1.6);
+  scene.add(exitPad);
+
+  const variant = VARIANTS[place.id] || 'room';
+
+  if (variant === 'auditorium') {
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.4), new THREE.MeshBasicMaterial({ color: 0xfff2cf }));
+    screen.position.set(0, 2.6, -D / 2 + 0.2);
+    scene.add(screen);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(11.8, 6.2, 0.3), m(0x1b1220));
+    frame.position.set(0, 2.6, -D / 2 + 0.05);
+    scene.add(frame);
+    for (let row = 0; row < 4; row++) {
+      for (let i = 0; i < 7; i++) {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 0.9), m(0x7a2b3e));
+        seat.position.set(-5.4 + i * 1.8, 0.45 + row * 0.18, -2 + row * 1.9);
+        scene.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 0.15), m(0x8c3346));
+        back.position.set(-5.4 + i * 1.8, 0.85 + row * 0.18, -2.45 + row * 1.9);
+        scene.add(back);
+      }
+    }
+  } else if (variant === 'gallery') {
+    for (let i = 0; i < 4; i++) {
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 1.6), m(0xe6d6b8));
+      plinth.position.set(-5 + i * 3.4, 0.55, -3);
+      scene.add(plinth);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), m(0x9fd6e8, { transparent: true, opacity: 0.35, roughness: 0.1 }));
+      glass.position.set(-5 + i * 3.4, 1.8, -3);
+      scene.add(glass);
+      const relic = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 0), m(0xffd98a, { emissive: 0x6a5220 }));
+      relic.position.set(-5 + i * 3.4, 1.8, -3);
+      scene.add(relic);
+    }
+    [-1, 1].forEach((s) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, H, 10), m(0xe6d6b8));
+      col.position.set(s * (W / 2 - 2), H / 2, 2);
+      scene.add(col);
+    });
+  } else {
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.15, 16), m(0xe6d6b8));
+    table.position.set(0, 0.9, -2.5);
+    scene.add(table);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.9, 8), m(0x6b5540));
+    leg.position.set(0, 0.45, -2.5);
+    scene.add(leg);
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, 0.5), m(0x8b6b4a));
+    shelf.position.set(-5, 1.2, -D / 2 + 0.5);
+    scene.add(shelf);
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(2.4, 20), m(0xd65c80));
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0, 0.02, -1.5);
+    scene.add(rug);
+  }
+
+  // the hotspot: a glowing marker the player walks up to
+  const hotspot = new THREE.Group();
+  hotspot.position.set(0, 0, -D / 2 + 3.2);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.09, 8, 24), m(0xffd98a, { emissive: 0xffd98a, emissiveIntensity: 1.2 }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  hotspot.add(ring);
+  const glow = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), m(0xffd98a, { emissive: 0xffb347, emissiveIntensity: 1.6 }));
+  glow.position.y = 1.1;
+  hotspot.add(glow);
+  scene.add(hotspot);
+
+  const ambient = new THREE.HemisphereLight(0xffe6bd, 0x2b1b3a, 1.5);
+  scene.add(ambient);
+  const warm = new THREE.PointLight(0xffc98a, 60, 26, 2);
+  warm.position.set(0, H - 0.6, 1);
+  scene.add(warm);
+  const accent = new THREE.PointLight(0xff9ec0, 24, 18, 2);
+  accent.position.set(-5, 2.6, -4);
+  scene.add(accent);
+
+  let t = 0;
+  const update = (dt) => {
+    t += dt;
+    glow.position.y = 1.1 + Math.sin(t * 2) * 0.12;
+    glow.rotation.y += dt * 0.8;
+    ring.scale.setScalar(1 + Math.sin(t * 3) * 0.04);
+  };
+
+  return {
+    scene,
+    bounds,
+    hotspot: { x: hotspot.position.x, z: hotspot.position.z, r: 2.4 },
+    door: { x: 0, z: D / 2 - 1.2, r: 1.6 },
+    update,
+  };
+}

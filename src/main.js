@@ -1,0 +1,695 @@
+import * as THREE from 'three';
+import './style.css';
+import { PLACES, TOUR, COPY, byId } from './data/places.js';
+import { buildWorld } from './world.js';
+import { createCharacter } from './character.js';
+import { buildInterior } from './interiors.js';
+
+const el = (id) => document.getElementById(id);
+const SAVE_KEY = 'emyworld3d.save.v1';
+const AR_NUM = (n) => Number(n).toLocaleString('ar-EG', { useGrouping: false });
+
+const state = { coins: 0, love: 0, stopsDone: 0, visited: [], inside: null, introSeen: false };
+
+// ---------------------------------------------------------------- renderer
+const canvas = el('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 500);
+
+// ---------------------------------------------------------------- street scene
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0b072);
+scene.fog = new THREE.Fog(0xf3b982, 70, 190);
+
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(320, 24, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x3c2a5e) },
+      mid: { value: new THREE.Color(0xe8895a) },
+      bot: { value: new THREE.Color(0xffd98a) },
+    },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `
+      uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP;
+      void main(){
+        float h = clamp(normalize(vP).y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 c = mix(bot, mid, smoothstep(0.35, 0.62, h));
+        c = mix(c, top, smoothstep(0.62, 1.0, h));
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  })
+);
+scene.add(sky);
+
+const hemi = new THREE.HemisphereLight(0xffd9a8, 0x8a6a4a, 1.35);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffc27a, 2.1);
+sun.position.set(-46, 62, -34);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x9fb6e0, 0.5);
+fill.position.set(30, 18, 40);
+scene.add(fill);
+
+const world = buildWorld(scene);
+
+// ---------------------------------------------------------------- characters
+const player = createCharacter({
+  height: 1.08,
+  girl: false,
+  skin: 0xe9be97,
+  hair: 0x2a1b14,
+  top: 0x7fa8d8,
+  lower: 0x3e4c6b,
+  shoe: 0xe8e2d4,
+});
+
+const emy = createCharacter({
+  height: 0.94,
+  girl: true,
+  skin: 0xf3caa4,
+  hair: 0x4a2f21,
+  top: 0xe9a7ae,
+  lower: 0xe9a7ae,
+  shoe: 0x7a4a32,
+  bag: 0x8b5e3c,
+  hairLength: 0.15,
+});
+
+scene.add(player.root);
+scene.add(emy.root);
+
+const startPos = new THREE.Vector3(-29, 0.12, 45);
+player.root.position.copy(startPos);
+player.root.rotation.y = Math.PI;
+emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
+
+// golden tour arrow that floats over the player and points at the next stop
+const arrow = new THREE.Mesh(
+  new THREE.ConeGeometry(0.34, 0.9, 4),
+  new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffb347, emissiveIntensity: 0.8, roughness: 0.4 })
+);
+arrow.rotation.x = Math.PI / 2;
+const arrowPivot = new THREE.Group();
+arrowPivot.add(arrow);
+scene.add(arrowPivot);
+
+// ---------------------------------------------------------------- camera rig
+const cam = { yaw: 0, pitch: 0.36, dist: 7.4 };
+const camTarget = new THREE.Vector3(startPos.x, 1.2, startPos.z);
+let lastDragAt = -10;
+
+function updateCamera(dt) {
+  const off = new THREE.Vector3(
+    Math.sin(cam.yaw) * Math.cos(cam.pitch),
+    Math.sin(cam.pitch),
+    Math.cos(cam.yaw) * Math.cos(cam.pitch)
+  ).multiplyScalar(cam.dist);
+  const desired = camTarget.clone().add(off);
+  desired.y = Math.max(desired.y, 1.0);
+  const k = 1 - Math.pow(0.0015, dt);
+  camera.position.lerp(desired, k);
+  camera.lookAt(camTarget);
+}
+
+// ---------------------------------------------------------------- input
+const input = { x: 0, y: 0, active: false };
+const keys = new Set();
+const joyBase = el('joyBase');
+const joyKnob = el('joyKnob');
+let joyId = null;
+let joyCenter = { x: 0, y: 0 };
+const JOY_MAX = 46;
+
+function setKnob(dx, dy) {
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+
+joyBase.addEventListener('pointerdown', (e) => {
+  joyId = e.pointerId;
+  const r = joyBase.getBoundingClientRect();
+  joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  joyBase.setPointerCapture(e.pointerId);
+  moveJoy(e);
+  e.preventDefault();
+});
+joyBase.addEventListener('pointermove', (e) => {
+  if (e.pointerId === joyId) moveJoy(e);
+});
+function endJoy(e) {
+  if (e.pointerId !== joyId) return;
+  joyId = null;
+  input.x = 0;
+  input.y = 0;
+  input.active = false;
+  setKnob(0, 0);
+}
+joyBase.addEventListener('pointerup', endJoy);
+joyBase.addEventListener('pointercancel', endJoy);
+
+function moveJoy(e) {
+  let dx = e.clientX - joyCenter.x;
+  let dy = e.clientY - joyCenter.y;
+  const len = Math.hypot(dx, dy);
+  if (len > JOY_MAX) {
+    dx = (dx / len) * JOY_MAX;
+    dy = (dy / len) * JOY_MAX;
+  }
+  setKnob(dx, dy);
+  input.x = dx / JOY_MAX;
+  input.y = -dy / JOY_MAX;
+  input.active = true;
+}
+
+// drag on the canvas orbits the camera
+let dragId = null;
+let dragLast = { x: 0, y: 0 };
+canvas.addEventListener('pointerdown', (e) => {
+  dragId = e.pointerId;
+  dragLast = { x: e.clientX, y: e.clientY };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== dragId) return;
+  const dx = e.clientX - dragLast.x;
+  const dy = e.clientY - dragLast.y;
+  dragLast = { x: e.clientX, y: e.clientY };
+  cam.yaw -= dx * 0.006;
+  cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.004, 0.08, 1.0);
+  lastDragAt = performance.now() / 1000;
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (e.pointerId === dragId) dragId = null;
+});
+canvas.addEventListener('pointercancel', () => { dragId = null; });
+
+window.addEventListener('keydown', (e) => keys.add(e.key.toLowerCase()));
+window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+
+// ---------------------------------------------------------------- collisions
+function resolve(pos, radius, colliders) {
+  for (const c of colliders) {
+    const minX = c.minX - radius;
+    const maxX = c.maxX + radius;
+    const minZ = c.minZ - radius;
+    const maxZ = c.maxZ + radius;
+    if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ) {
+      const dl = pos.x - minX;
+      const dr = maxX - pos.x;
+      const dt2 = pos.z - minZ;
+      const db = maxZ - pos.z;
+      const m = Math.min(dl, dr, dt2, db);
+      if (m === dl) pos.x = minX;
+      else if (m === dr) pos.x = maxX;
+      else if (m === dt2) pos.z = minZ;
+      else pos.z = maxZ;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- HUD helpers
+let toastTimer = null;
+function toast(text, ms = 3600) {
+  const t = el('toast');
+  t.textContent = text;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
+}
+
+function refreshHud() {
+  el('coins').textContent = AR_NUM(state.coins);
+  el('stops').textContent = `محطة ${AR_NUM(state.stopsDone)} / ١٣`;
+  const tier = state.love >= 15 ? 3 : state.love >= 10 ? 2 : state.love >= 5 ? 1 : 0;
+  el('love').textContent = `القرب: ${COPY.loveTiers[tier]}`;
+}
+
+function setAction(label, onClick) {
+  const btn = el('actionBtn');
+  if (!label) {
+    btn.classList.add('hidden');
+    btn.onclick = null;
+    return;
+  }
+  btn.textContent = label;
+  btn.classList.remove('hidden');
+  btn.onclick = onClick;
+}
+
+// ---------------------------------------------------------------- save / load
+function saveGame() {
+  try {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        v: 1,
+        coins: state.coins,
+        love: state.love,
+        stopsDone: state.stopsDone,
+        visited: state.visited,
+        x: player.root.position.x,
+        z: player.root.position.z,
+        inside: state.inside,
+        introSeen: state.introSeen,
+        savedAt: Date.now(),
+      })
+    );
+  } catch (err) {
+    /* storage can be blocked in private mode */
+  }
+}
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || d.v !== 1) return null;
+    return d;
+  } catch (err) {
+    return null;
+  }
+}
+
+function applySave(d) {
+  state.coins = d.coins || 0;
+  state.love = d.love || 0;
+  state.stopsDone = d.stopsDone || 0;
+  state.visited = Array.isArray(d.visited) ? d.visited.slice() : [];
+  state.introSeen = !!d.introSeen;
+  if (typeof d.x === 'number' && typeof d.z === 'number') {
+    player.root.position.set(d.x, world.heightAt(d.x, d.z), d.z);
+    emy.root.position.set(d.x + 1.2, world.heightAt(d.x + 1.2, d.z + 1.4), d.z + 1.4);
+    camTarget.set(d.x, 1.2, d.z);
+  }
+  refreshHud();
+  if (d.inside && byId(d.inside)) enterPlace(d.inside, true);
+}
+
+function resetProgress() {
+  state.coins = 0;
+  state.love = 0;
+  state.stopsDone = 0;
+  state.visited = [];
+  player.root.position.copy(startPos);
+  emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
+  camTarget.set(startPos.x, 1.2, startPos.z);
+  cam.yaw = 0;
+  refreshHud();
+}
+
+// ---------------------------------------------------------------- overlay
+function showOverlay({ title, lines = [], buttons = [] }) {
+  el('ovTitle').textContent = title;
+  const linesBox = el('ovLines');
+  linesBox.innerHTML = '';
+  lines.forEach((text) => {
+    const p = document.createElement('p');
+    p.className = 'line';
+    p.textContent = text;
+    linesBox.appendChild(p);
+  });
+  const row = el('ovButtons');
+  row.innerHTML = '';
+  buttons.forEach((b) => {
+    const btn = document.createElement('button');
+    btn.className = b.cls || 'primary';
+    btn.textContent = b.label;
+    btn.onclick = b.onClick;
+    row.appendChild(btn);
+  });
+  el('overlay').classList.remove('hidden');
+}
+
+function hideOverlay() {
+  el('overlay').classList.add('hidden');
+}
+
+// ---------------------------------------------------------------- places menu
+function buildPlacesMenu() {
+  const list = el('placesList');
+  list.innerHTML = '';
+  PLACES.forEach((p) => {
+    const btn = document.createElement('button');
+    btn.className = 'place-item' + (state.visited.includes(p.id) ? ' done' : '');
+    const label = document.createElement('span');
+    label.textContent = p.name;
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = p.tour ? AR_NUM(p.tour) : '•';
+    btn.appendChild(label);
+    btn.appendChild(num);
+    btn.onclick = () => {
+      el('placesPanel').classList.add('hidden');
+      if (state.inside) exitInterior(true);
+      const spot = world.places.get(p.id);
+      player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z);
+      emy.root.position.set(spot.entrance.x + 1.4, 0.12, spot.entrance.z + 1.4);
+      camTarget.set(spot.entrance.x, 1.2, spot.entrance.z);
+      toast(p.blurb, 5200);
+      saveGame();
+    };
+    list.appendChild(btn);
+  });
+}
+
+el('placesBtn').onclick = () => {
+  buildPlacesMenu();
+  el('placesPanel').classList.remove('hidden');
+};
+el('closePlaces').onclick = () => el('placesPanel').classList.add('hidden');
+
+// ---------------------------------------------------------------- interiors
+const interiorCache = new Map();
+let activeInterior = null;
+let mode = 'street';
+
+function enterPlace(id, silent = false) {
+  const p = byId(id);
+  if (!p) return;
+  if (!interiorCache.has(id)) interiorCache.set(id, buildInterior(p));
+  const room = interiorCache.get(id);
+  activeInterior = room;
+  mode = 'interior';
+  state.inside = id;
+  scene.remove(player.root);
+  scene.remove(emy.root);
+  scene.remove(arrowPivot);
+  room.scene.add(player.root);
+  room.scene.add(emy.root);
+  player.root.position.set(0, 0, 2.4);
+  player.root.rotation.y = Math.PI;
+  emy.root.position.set(1.4, 0, 3.2);
+  camTarget.set(0, 1.1, 2.4);
+  cam.dist = 5.8;
+  cam.yaw = 0;
+  el('exitBtn').classList.remove('hidden');
+  setAction(null);
+  if (!silent) toast(p.blurb, 4200);
+  saveGame();
+}
+
+function exitInterior(silent = false) {
+  const id = state.inside;
+  if (!id) return;
+  const spot = world.places.get(id);
+  activeInterior.scene.remove(player.root);
+  activeInterior.scene.remove(emy.root);
+  scene.add(player.root);
+  scene.add(emy.root);
+  scene.add(arrowPivot);
+  player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z + 1.5);
+  emy.root.position.set(spot.entrance.x + 1.3, 0.12, spot.entrance.z + 2.6);
+  camTarget.set(spot.entrance.x, 1.2, spot.entrance.z);
+  cam.dist = 7.4;
+  mode = 'street';
+  state.inside = null;
+  activeInterior = null;
+  el('exitBtn').classList.add('hidden');
+  setAction(null);
+  if (!silent) saveGame();
+}
+
+el('exitBtn').onclick = () => exitInterior(false);
+
+// ---------------------------------------------------------------- tour
+function nextStop() {
+  return TOUR.find((p) => !state.visited.includes(p.id)) || null;
+}
+
+function visitStop(p) {
+  if (state.visited.includes(p.id)) return;
+  state.visited.push(p.id);
+  state.stopsDone = state.visited.length;
+  state.coins += 5;
+  refreshHud();
+  const left = 13 - state.stopsDone;
+  toast(`محطة ${AR_NUM(p.tour)}: ${p.name} — ٥ عملات${left > 0 ? ` · فاضل ${AR_NUM(left)}` : ' · خلصت الجولة!'}`, 4200);
+  saveGame();
+}
+
+// ---------------------------------------------------------------- movement
+const tmpDir = new THREE.Vector3();
+let emyLineIdx = 0;
+let emyLineTimer = 0;
+let walked = 0;
+
+function readInput() {
+  let ix = input.x;
+  let iy = input.y;
+  let mag = Math.hypot(ix, iy);
+  if (mag < 0.12) {
+    ix = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+    iy = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+    mag = Math.hypot(ix, iy);
+  }
+  return { ix, iy, mag };
+}
+
+function lerpAngle(a, b, t) {
+  let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+
+function moveCharacter(char, dir, speed, dt, colliders, heightFn) {
+  char.root.position.x += dir.x * speed * dt;
+  char.root.position.z += dir.z * speed * dt;
+  resolve(char.root.position, 0.34, colliders);
+  char.root.position.y = heightFn(char.root.position.x, char.root.position.z);
+  const targetYaw = Math.atan2(dir.x, dir.z);
+  char.root.rotation.y = lerpAngle(char.root.rotation.y, targetYaw, Math.min(1, dt * 12));
+}
+
+function updateStreet(dt) {
+  const { ix, iy, mag } = readInput();
+  const moving = mag > 0.12;
+  let running = false;
+
+  if (moving) {
+    const nx = ix / mag;
+    const ny = iy / mag;
+    const forward = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+    const right = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
+    tmpDir.copy(forward).multiplyScalar(ny).add(right.clone().multiplyScalar(nx)).normalize();
+    running = mag > 0.86 || keys.has('shift');
+    const speed = running ? 5.2 : 2.7;
+    moveCharacter(player, tmpDir, speed, dt, world.colliders, world.heightAt);
+    player.play(running ? 'run' : 'walk');
+    player.mixer.timeScale = running ? 1.05 : 0.95 + Math.min(mag, 1) * 0.35;
+    walked += speed * dt;
+
+    // camera eases back behind him once the drag stops
+    if (performance.now() / 1000 - lastDragAt > 1.1) {
+      cam.yaw = lerpAngle(cam.yaw, player.root.rotation.y + Math.PI, Math.min(1, dt * 1.4));
+    }
+
+    // Emy follows a step behind and to the side
+    const behind = new THREE.Vector3(-tmpDir.x, 0, -tmpDir.z).multiplyScalar(1.5);
+    const side = new THREE.Vector3(tmpDir.z, 0, -tmpDir.x).multiplyScalar(0.7);
+    const goal = player.root.position.clone().add(behind).add(side);
+    const toGoal = goal.clone().sub(emy.root.position);
+    toGoal.y = 0;
+    const dist = toGoal.length();
+    if (dist > 0.35) {
+      const edir = toGoal.normalize();
+      const espeed = Math.min(speed * 1.15, 6.2);
+      moveCharacter(emy, edir, espeed, dt, world.colliders, world.heightAt);
+      emy.play(running ? 'run' : 'walk');
+      emy.mixer.timeScale = emy.current === 'run' ? 1.05 : 0.95 + Math.min(mag, 1) * 0.35;
+    } else {
+      emy.play('idle');
+      emy.root.rotation.y = lerpAngle(emy.root.rotation.y, player.root.rotation.y, Math.min(1, dt * 4));
+    }
+
+    emyLineTimer += dt;
+    if (emyLineTimer > 17) {
+      emyLineTimer = 0;
+      toast(COPY.emyLines[emyLineIdx % COPY.emyLines.length], 4200);
+      emyLineIdx += 1;
+    }
+  } else {
+    player.play('idle');
+    emy.play('idle');
+    emyLineTimer = 0;
+  }
+
+  camTarget.lerp(
+    new THREE.Vector3(player.root.position.x, player.root.position.y + 1.15, player.root.position.z),
+    Math.min(1, dt * 8)
+  );
+
+  // tour arrow
+  const next = nextStop();
+  if (next) {
+    const spot = world.places.get(next.id);
+    const dx = spot.entrance.x - player.root.position.x;
+    const dz = spot.entrance.z - player.root.position.z;
+    arrowPivot.position.set(player.root.position.x, player.root.position.y + 2.05 + Math.sin(walked * 2) * 0.06, player.root.position.z);
+    arrowPivot.rotation.y = Math.atan2(dx, dz);
+    arrowPivot.visible = true;
+  } else {
+    arrowPivot.visible = false;
+  }
+
+  // nearest place: walk up and the enter button appears
+  let nearest = null;
+  let best = 1e9;
+  for (const p of PLACES) {
+    const spot = world.places.get(p.id);
+    const d = Math.hypot(spot.entrance.x - player.root.position.x, spot.entrance.z - player.root.position.z);
+    if (d < 9 && d < best) {
+      best = d;
+      nearest = { place: p, spot };
+    }
+  }
+  if (nearest) {
+    if (best < 7) visitStop(nearest.place);
+    setAction(nearest.place.enterLabel, () => enterPlace(nearest.place.id));
+  } else {
+    setAction(null);
+  }
+
+  world.update(dt);
+}
+
+function updateInterior(dt) {
+  const { ix, iy, mag } = readInput();
+  const moving = mag > 0.12;
+  if (moving) {
+    const nx = ix / mag;
+    const ny = iy / mag;
+    const forward = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+    const right = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
+    tmpDir.copy(forward).multiplyScalar(ny).add(right.clone().multiplyScalar(nx)).normalize();
+    const speed = 2.4;
+    const before = player.root.position.clone();
+    moveCharacter(player, tmpDir, speed, dt, [], () => 0);
+    const b = activeInterior.bounds;
+    player.root.position.x = THREE.MathUtils.clamp(player.root.position.x, b.minX, b.maxX);
+    player.root.position.z = THREE.MathUtils.clamp(player.root.position.z, b.minZ, b.maxZ);
+    player.play('walk');
+    player.mixer.timeScale = 0.9 + Math.min(mag, 1) * 0.35;
+
+    const toGoal = before.clone().sub(emy.root.position);
+    toGoal.y = 0;
+    if (toGoal.length() > 0.5) {
+      const edir = toGoal.normalize();
+      emy.root.position.addScaledVector(edir, Math.min(speed * 1.1, 4) * dt);
+      emy.root.rotation.y = lerpAngle(emy.root.rotation.y, Math.atan2(edir.x, edir.z), Math.min(1, dt * 10));
+      emy.play('walk');
+    } else {
+      emy.play('idle');
+    }
+  } else {
+    player.play('idle');
+    emy.play('idle');
+  }
+
+  camTarget.lerp(
+    new THREE.Vector3(player.root.position.x, player.root.position.y + 1.1, player.root.position.z),
+    Math.min(1, dt * 8)
+  );
+
+  const hs = activeInterior.hotspot;
+  const dHot = Math.hypot(player.root.position.x - hs.x, player.root.position.z - hs.z);
+  const place = byId(state.inside);
+  if (dHot < hs.r + 0.8) {
+    setAction(place.hotspotLabel, () => {
+      state.coins += 2;
+      state.love += 1;
+      refreshHud();
+      toast(`${place.hotspotLabel} — +٢ عملة`, 3200);
+      saveGame();
+    });
+  } else {
+    setAction(COPY.exit, () => exitInterior(false));
+  }
+
+  activeInterior.update(dt);
+}
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+let started = false;
+
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (mode === 'street') updateStreet(dt);
+  else updateInterior(dt);
+
+  updateCamera(dt);
+  player.mixer.update(dt);
+  emy.mixer.update(dt);
+
+  renderer.render(mode === 'street' ? scene : activeInterior.scene, camera);
+
+  if (!started) {
+    started = true;
+    el('loading').classList.add('hidden');
+    startFlow();
+  }
+  requestAnimationFrame(tick);
+}
+
+function startFlow() {
+  const saved = loadSave();
+  if (saved && saved.introSeen) {
+    showOverlay({
+      title: COPY.resume,
+      lines: [],
+      buttons: [
+        { label: COPY.resumeYes, cls: 'primary', onClick: () => { hideOverlay(); applySave(saved); } },
+        {
+          label: COPY.resumeNo,
+          cls: 'ghost',
+          onClick: () => {
+            hideOverlay();
+            resetProgress();
+            state.introSeen = true;
+            saveGame();
+          },
+        },
+      ],
+    });
+  } else {
+    showOverlay({
+      title: COPY.title,
+      lines: COPY.intro,
+      buttons: [
+        {
+          label: COPY.start,
+          cls: 'primary',
+          onClick: () => {
+            hideOverlay();
+            state.introSeen = true;
+            saveGame();
+          },
+        },
+      ],
+    });
+  }
+  refreshHud();
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveGame();
+});
+window.addEventListener('pagehide', saveGame);
+
+refreshHud();
+tick();
