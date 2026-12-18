@@ -698,7 +698,7 @@ export function buildWorld(scene) {
     trunk.position.y = height * 0.28;
     g.add(trunk);
     const leafMat = mat(0x5c7f42, { roughness: 1 });
-    [[0, 0.62, 0, 1.0], [-0.5, 0.5, 0.2, 0.7], [0.5, 0.55, -0.15, 0.75], [0.1, 0.8, 0.1, 0.62]].forEach(([lx, ly, lz, sc]) => {
+    [[0, 0.80, 0, 0.78], [-0.45, 0.72, 0.2, 0.58], [0.45, 0.74, -0.15, 0.62], [0.1, 0.92, 0.1, 0.5]].forEach(([lx, ly, lz, sc]) => {
       const leaf = new THREE.Mesh(new THREE.SphereGeometry(1.0 * sc, 10, 8), leafMat);
       leaf.position.set(lx, height * ly, lz);
       leaf.scale.set(1.1, 0.9, 1.1);
@@ -734,7 +734,7 @@ export function buildWorld(scene) {
   }
 
   // a scatter of things at human scale down both pavements
-  const walkZ = ROAD_HALF + 1.35;
+  const walkZ = ROAD_HALF + 1.0;
   const props = [
     ['crate', -34, 1, 0.2], ['cart', -27, -1, 0], ['bench', -21, -1, 0],
     ['tree', -14, 1, 4.6], ['crate', -9, 1, 0.6], ['tree', 3, -1, 4.2],

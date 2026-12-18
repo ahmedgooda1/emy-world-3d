@@ -171,7 +171,7 @@ shadeAll(emy.root);
 // spawn out on the plaza with the city in front of him and the villa behind, so the
 // opening frame has depth instead of the villa's own wall
 const START_YAW = Math.PI / 2; // facing down the avenue
-const startPos = new THREE.Vector3(-20, 0.12, 6.8);
+const startPos = new THREE.Vector3(-20, 0.06, 0);
 player.root.position.copy(startPos);
 player.root.rotation.y = START_YAW;
 emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
