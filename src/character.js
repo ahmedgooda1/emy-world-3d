@@ -218,12 +218,17 @@ export function createCharacter(opts = {}) {
     }
   }
 
-  // face: two dark eyes, nothing else
+  // face: two dark eyes, a brow line over each and a closed mouth line
   const eyeMat = std(0x241a14, { roughness: 0.35 });
   for (const sgn of [1, -1]) {
     const eye = addMesh(head, new THREE.SphereGeometry(0.0105, 10, 8), eyeMat, CY + 0.010, 0.026 * sgn, R * 0.90);
     eye.scale.set(1, 1.06, 0.55);
+    const brow = addMesh(head, new THREE.BoxGeometry(0.030, 0.0055, 0.008), hairMat, CY + 0.031, 0.026 * sgn, R * 0.89);
+    brow.rotation.z = -0.10 * sgn;
+    brow.rotation.y = 0.16 * sgn;
   }
+  const mouth = addMesh(head, new THREE.BoxGeometry(0.026, 0.0045, 0.006), std(0x9a5a52, { roughness: 0.5 }), CY - 0.030, 0, R * 0.93);
+  mouth.rotation.x = -0.1;
 
   // arms, hanging with a slight bend at the elbow
   function arm(side) {
@@ -354,7 +359,7 @@ function makeClips() {
   // nine keys per stride: heel strike, weight over the foot, toe off, swing through
   const W = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
   const shift = (arr) => arr.slice(4, 8).concat(arr.slice(0, 5));
-  const hipL = [0.46, 0.34, 0.14, -0.12, -0.34, -0.16, 0.06, 0.32, 0.46];
+  const hipL = [0.60, 0.44, 0.18, -0.16, -0.44, -0.20, 0.08, 0.42, 0.60];
   const hipR = shift(hipL);
   const kneeL = [0.10, 0.16, 0.12, 0.26, 0.52, 0.95, 0.72, 0.22, 0.10];
   const kneeR = shift(kneeL);

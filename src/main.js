@@ -640,10 +640,11 @@ function updateStreet(dt) {
     const right = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
     tmpDir.copy(forward).multiplyScalar(ny).add(right.clone().multiplyScalar(nx)).normalize();
     running = mag > 0.86 || keys.has('shift');
-    const speed = running ? 5.2 : 2.7;
+    const speed = running ? 5.2 : 2.3;
     moveCharacter(player, tmpDir, speed, dt, world.colliders, world.heightAt);
     player.play(running ? 'run' : 'walk');
-    player.mixer.timeScale = running ? 1.05 : 0.95 + Math.min(mag, 1) * 0.35;
+    // cadence matched to ground speed, so the feet stop skating
+    player.mixer.timeScale = THREE.MathUtils.clamp(speed / (running ? 3.23 : 1.60), 0.7, 1.9);
     walked += speed * dt;
 
     // camera eases back behind him once the drag stops
@@ -736,7 +737,7 @@ function updateInterior(dt) {
     player.root.position.x = THREE.MathUtils.clamp(player.root.position.x, b.minX, b.maxX);
     player.root.position.z = THREE.MathUtils.clamp(player.root.position.z, b.minZ, b.maxZ);
     player.play('walk');
-    player.mixer.timeScale = 0.9 + Math.min(mag, 1) * 0.35;
+    player.mixer.timeScale = THREE.MathUtils.clamp(speed / 1.60, 0.7, 1.9);
 
     const toGoal = before.clone().sub(emy.root.position);
     toGoal.y = 0;
