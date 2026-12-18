@@ -514,9 +514,10 @@ function enterPlace(id, silent = false) {
   player.root.position.set(0, 0, 4.6);
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.6, 0, 5.6);
-  camTarget.set(0, 1.1, 4.6);
-  cam.dist = 5.6;
+  camTarget.set(0, 1.55, 4.6);
+  cam.dist = 6.2;
   cam.yaw = 0;
+  cam.pitch = 0.10;
   el('exitBtn').classList.remove('hidden');
   setAction(null);
   if (!silent) toast(p.blurb, 4200);

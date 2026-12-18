@@ -26,12 +26,15 @@ export function buildInterior(place) {
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);
 
-  const W = 11, D = 16, H = 6.5;
+  const W = 11, D = 13, H = 6.5;
   const bounds = { minX: -W / 2 + 0.5, maxX: W / 2 - 0.5, minZ: -D / 2 + 0.5, maxZ: D / 2 - 0.5 };
 
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0xb08a5e));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0x4a3a30));
+  const runner = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, D - 1), m(0x7a2b3e));
+  runner.position.y = 0.02;
   floor.position.y = -0.1;
   scene.add(floor);
+  scene.add(runner);
 
   const wallMat = m(0x3a2a30);
   const walls = [
@@ -117,6 +120,11 @@ export function buildInterior(place) {
           const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.15), m(0x8c3346));
           back.position.set(x, 0.9 + row * 0.15, z - 0.45);
           scene.add(back);
+          [-1, 1].forEach((ax) => {
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.95), m(0x5e2130));
+            arm.position.set(x + ax * 0.62, 0.62 + row * 0.15, z);
+            scene.add(arm);
+          });
         }
       }
     }
@@ -174,6 +182,9 @@ export function buildInterior(place) {
   const warm = new THREE.PointLight(0xffc98a, 60, 26, 2);
   warm.position.set(0, H - 0.6, 1);
   scene.add(warm);
+  const screenLight = new THREE.PointLight(0xbfd0ff, 26, 16, 2);
+  screenLight.position.set(0, 3.0, -D / 2 + 1.4);
+  scene.add(screenLight);
   const accent = new THREE.PointLight(0xff9ec0, 24, 18, 2);
   accent.position.set(-5, 2.6, -4);
   scene.add(accent);
