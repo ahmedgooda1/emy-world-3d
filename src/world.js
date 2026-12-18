@@ -978,7 +978,9 @@ export function buildWorld(scene) {
     if (e.done) fn(e.tex);
     else e.subs.push(fn);
   }
-  const PLATED = PLACES.filter((pl) => pl.facade);
+  // only the places that have both a painted front and a painted storey tile can dress a
+  // far block; the rest would leave its upper floors as a flat colour
+  const PLATED = PLACES.filter((pl) => pl.facade && STOREY_TILE[pl.id]);
 
   // ---------------------------------------------------------------- the avenue runs on
   // the rows stop where the places stop, so blocks carry on past both ends of the street on
@@ -1009,9 +1011,12 @@ export function buildWorld(scene) {
         const TONE_SKEW = [0xffffff, 0xf6ecdc, 0xeadcc6, 0xfdf4e6, 0xefe1cd, 0xf2e4d2];
         const tone = TONE_SKEW[(i + (side > 0 ? 2 : 0) + (dir > 0 ? 4 : 0)) % TONE_SKEW.length];
         const bandH = Math.min(PLATE_BAND_H, Math.max(2.6, bh - 2.2));
-        const upperH = Math.max(0, bh - bandH);
-        const plateW = bandH * PLATE_ASPECT;
         const tileH = STOREY_FLOOR * STOREY_FLOORS_PER_TILE;
+        // whole storeys only, so a painted floor is never squashed into a different proportion
+        const nUp = Math.max(1, Math.min(3, Math.round((bh - bandH) / tileH)));
+        const upperH = nUp * tileH;
+        const bhUse = bandH + upperH;
+        const plateW = bandH * PLATE_ASPECT;
         const plain = mat(0x9a7f5c);
         // the four vertical faces, in box material order (+x, -x, +z, -z)
         const faces = [
@@ -1039,13 +1044,16 @@ export function buildWorld(scene) {
           });
         });
         loadPlateOnce(tileUrl, (tx) => {
-          if (upperH <= 0.4) return;
           faces.forEach((f) => {
             const m = upperMats[f.i];
-            m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / (tileH * 0.8))), Math.max(1, Math.round(upperH / tileH)), 0);
+            m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / (tileH * 0.8))), nUp, 0);
             m.needsUpdate = true;
           });
         });
+        // a parapet at the roofline, so the block ends on a wall and not on a cut-off storey
+        const cap = box(bw + 0.4, 0.42, bd + 0.4, 0xa8917a);
+        cap.position.set(fcx, bhUse + 0.21, fcz);
+        scene.add(cap);
         addCollider(fcx, fcz, bw, bd);
       });
       fx += dir * (bw + GAP);
