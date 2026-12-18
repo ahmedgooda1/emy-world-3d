@@ -92,7 +92,7 @@ export function createCharacter(opts = {}) {
   hairSkirt.position.y = 0.070;
   head.add(hairSkirt);
   // crown sheen so the top catches the low sun instead of reading as a flat black dome
-  const sheenMat = std(0x9c6c48, { roughness: 0.5 });
+  const sheenMat = std(0x7a4f31, { roughness: 0.55 });
   const sheen = new THREE.Mesh(
     new THREE.SphereGeometry(0.148, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.26),
     sheenMat,
@@ -141,9 +141,9 @@ export function createCharacter(opts = {}) {
   for (const sgn of [1, -1]) {
     const socket = addMesh(head, new THREE.SphereGeometry(0.028, 10, 8), eyeWhite, 0.030, 0.028 * sgn, 0.126);
     socket.scale.set(0.85, 1, 0.55);
-    const iris = addMesh(head, new THREE.SphereGeometry(0.016, 8, 6), eyeMat, 0.030, 0.028 * sgn, 0.142);
+    const iris = addMesh(head, new THREE.SphereGeometry(0.016, 8, 6), eyeMat, 0.030, 0.034 * sgn, 0.142);
     iris.scale.set(1, 1, 0.6);
-    const glint = addMesh(head, new THREE.SphereGeometry(0.006, 6, 5), std(0xffffff, { roughness: 0.2 }), 0.036, 0.034 * sgn, 0.148);
+    const glint = addMesh(head, new THREE.SphereGeometry(0.006, 6, 5), std(0xffffff, { roughness: 0.2 }), 0.037, 0.040 * sgn, 0.148);
     glint.scale.set(1, 1, 0.6);
     // brow
     const brow = addMesh(head, new THREE.BoxGeometry(0.040, 0.009, 0.012), std(0x4a3123, { roughness: 1 }), 0.036, 0.030 * sgn, 0.130);
