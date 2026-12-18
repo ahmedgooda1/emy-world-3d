@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 const C = {
   skin: 0xf0c6a0,
-  hair: 0x4a2f21,
+  hair: 0x6d452e,
   eye: 0x2b1b12,
 };
 
@@ -89,6 +89,22 @@ export function createCharacter(opts = {}) {
   fringe.position.set(0, 0.085, 0.012);
   fringe.rotation.x = 0.35;
   head.add(fringe);
+  // sheen: a slightly lighter, tighter cap so the crown catches light instead of reading as a black dome
+  const sheenMat = std(0x9a6b48, { roughness: 0.55 });
+  const sheen = new THREE.Mesh(new THREE.SphereGeometry(0.150, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.30), sheenMat);
+  sheen.position.y = 0.085;
+  sheen.rotation.x = 0.22;
+  head.add(sheen);
+  // wavy ends around the hem so the bob has a silhouette
+  const lockGeo = new THREE.CapsuleGeometry(0.026, 0.075, 3, 7);
+  for (let i = 0; i < 9; i += 1) {
+    const a = -Math.PI * 0.12 + (i / 8) * Math.PI * 1.24;
+    const lock = new THREE.Mesh(lockGeo, hairMat);
+    lock.position.set(Math.sin(a) * 0.142, 0.055 - hairLength * 0.55, -Math.cos(a) * 0.142);
+    lock.rotation.set(0.18, a, Math.sin(i * 1.7) * 0.22);
+    lock.scale.set(1, 1 + (i % 3) * 0.18, 1);
+    head.add(lock);
+  }
 
   // eyes
   const eyeGeo = new THREE.SphereGeometry(0.021, 8, 6);
@@ -99,6 +115,20 @@ export function createCharacter(opts = {}) {
   const cheekMat = std(0xe08a86, { roughness: 1 });
   addMesh(head, new THREE.SphereGeometry(0.018, 6, 5), cheekMat, 0.032, 0.082, 0.118);
   addMesh(head, new THREE.SphereGeometry(0.018, 6, 5), cheekMat, 0.032, -0.082, 0.118);
+  // brows
+  const browMat = std(0x53372a, { roughness: 1 });
+  const browGeo = new THREE.BoxGeometry(0.012, 0.008, 0.038);
+  addMesh(head, browGeo, browMat, 0.048, 0.052, 0.126);
+  addMesh(head, browGeo, browMat, 0.048, -0.052, 0.126);
+  // nose
+  addMesh(head, new THREE.ConeGeometry(0.016, 0.042, 7), skinMat, 0.012, 0, 0.148);
+  // lips
+  const lipMat = std(0xb05f57, { roughness: 0.9 });
+  const lip = addMesh(head, new THREE.SphereGeometry(0.022, 8, 6), lipMat, 0.038, 0, 0.132);
+  lip.scale.set(0.7, 0.45, 0.7);
+  // ears
+  addMesh(head, new THREE.SphereGeometry(0.028, 8, 6), skinMat, 0.02, 0.142, -0.006);
+  addMesh(head, new THREE.SphereGeometry(0.028, 8, 6), skinMat, 0.02, -0.142, -0.006);
 
   // arms
   function arm(side) {
