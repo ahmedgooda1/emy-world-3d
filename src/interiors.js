@@ -73,6 +73,63 @@ function deckPlanks() {
   return deckTex;
 }
 
+// the hall's own floor: dark red-brown boards, matched to the painted floor in the party
+// plate so the join at the door does not read as two rooms
+let hallFloorTex = null;
+function hallFloor() {
+  if (hallFloorTex) return hallFloorTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#3d241c';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 8; i++) {
+    const shade = 70 + ((i * 13) % 4) * 7;
+    g.fillStyle = `rgb(${shade + 18},${shade - 8},${shade - 20})`;
+    g.fillRect(0, i * 32 + 1, 256, 30);
+    g.fillStyle = 'rgba(24,10,8,0.5)';
+    g.fillRect(0, i * 32, 256, 2);
+  }
+  hallFloorTex = new THREE.CanvasTexture(c);
+  hallFloorTex.colorSpace = THREE.SRGBColorSpace;
+  hallFloorTex.wrapS = hallFloorTex.wrapT = THREE.RepeatWrapping;
+  hallFloorTex.repeat.set(4, 14);
+  return hallFloorTex;
+}
+
+// the runner: the painted carpet is deep red with a gold border and a repeating pattern, so
+// the real carpet that runs into the plate's carpet carries the same border and pattern
+let runnerTex = null;
+function carpetRunner() {
+  if (runnerTex) return runnerTex;
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#7d1a22';
+  g.fillRect(0, 0, 128, 512);
+  g.fillStyle = '#b98a3a';
+  g.fillRect(0, 0, 8, 512);
+  g.fillRect(120, 0, 8, 512);
+  g.fillStyle = '#c9a45c';
+  g.fillRect(14, 0, 3, 512);
+  g.fillRect(111, 0, 3, 512);
+  for (let y = 0; y < 512; y += 64) {
+    g.fillStyle = 'rgba(190,140,70,0.55)';
+    g.beginPath();
+    g.moveTo(64, y + 14); g.lineTo(94, y + 32); g.lineTo(64, y + 50); g.lineTo(34, y + 32);
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(120,20,28,0.9)';
+    g.beginPath();
+    g.moveTo(64, y + 24); g.lineTo(80, y + 32); g.lineTo(64, y + 40); g.lineTo(48, y + 32);
+    g.closePath(); g.fill();
+  }
+  runnerTex = new THREE.CanvasTexture(c);
+  runnerTex.colorSpace = THREE.SRGBColorSpace;
+  runnerTex.wrapS = runnerTex.wrapT = THREE.RepeatWrapping;
+  runnerTex.repeat.set(1, 6);
+  return runnerTex;
+}
+
 export function buildInterior(place) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
@@ -97,7 +154,10 @@ export function buildInterior(place) {
   runner.position.y = 0.02;
   floor.position.y = -0.1;
   scene.add(floor);
-  if (!deep || hall) scene.add(runner);
+  if (!deep || hall) {
+    if (hall) runner.material = new THREE.MeshStandardMaterial({ map: carpetRunner(), roughness: 1 });
+    scene.add(runner);
+  }
 
   const wallMat = m(deep ? (hall ? 0x6a4a44 : terrace ? 0x6f5a44 : 0x6b5140) : 0x3a2a30);
   if (!deep) {
@@ -122,6 +182,22 @@ export function buildInterior(place) {
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, 0.8, 0.3), wallMat);
   lintel.position.set(0, H - 0.4, D / 2);
   scene.add(lintel);
+  // looking back out of the door used to be a black void. this puts the place's own painted
+  // front in the opening, at the size of the doorway, so the street you came from is there
+  if (place.facade) {
+    const street = new THREE.TextureLoader().load(import.meta.env.BASE_URL + place.facade);
+    street.colorSpace = THREE.SRGBColorSpace;
+    street.wrapS = street.wrapT = THREE.ClampToEdgeWrapping;
+    street.repeat.set(1, 0.55);
+    street.offset.set(0, 0.24);
+    const sliver = new THREE.Mesh(
+      new THREE.PlaneGeometry(doorW - 0.1, H - 1.0),
+      new THREE.MeshBasicMaterial({ map: street, toneMapped: false })
+    );
+    sliver.position.set(0, (H - 1.0) / 2, D / 2 + 0.16);
+    sliver.rotation.y = Math.PI;
+    scene.add(sliver);
+  }
 
   const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(deep ? 0x4a3a30 : 0x241a20));
   ceiling.position.y = H;
@@ -256,7 +332,7 @@ export function buildInterior(place) {
   } else if (deep) {
     // the floor is the painting's paving, and the walls step in twice so the corridor narrows
     // the way the one-point view in the plate does
-    floor.material = new THREE.MeshStandardMaterial({ map: terrace || hall ? deckPlanks() : midwayStone(), roughness: 1 });
+    floor.material = new THREE.MeshStandardMaterial({ map: hall ? hallFloor() : terrace ? deckPlanks() : midwayStone(), roughness: 1 });
     const plaster = m(0x7d6247);
     const STEP = [
       { z0: D / 2, z1: 6, x: W / 2 },
@@ -322,7 +398,7 @@ export function buildInterior(place) {
       // two café tables on the deck, plus planters, in the near third
       [-2.6, 2.6].forEach((tx, ti) => {
         const g = new THREE.Group();
-        g.position.set(tx, 0, ti ? 4.6 : 8.4);
+        g.position.set(tx, 0, hall ? (ti ? 0.4 : 3.8) : ti ? 4.6 : 8.4);
         const top = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.08, 20), m(0xe6d3b0));
         top.position.y = 0.74;
         g.add(top);
@@ -407,17 +483,30 @@ export function buildInterior(place) {
   // on the midway the marker sits off to one side, away from the base of the painting,
   // and glows gently: dead centre it read as a blown-out white pool on the floor
   hotspot.position.set(deep ? -2.7 : 0, 0, deep ? -D / 2 + 3.4 : -D / 2 + 1.7);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(midway ? 0.9 : 1.2, midway ? 0.07 : 0.09, 8, 24), m(0xffd98a, { emissive: 0xffd98a, emissiveIntensity: midway ? 0.5 : 1.2 }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(deep ? 0.9 : 1.2, deep ? 0.07 : 0.09, 8, 24), m(0xffd98a, { emissive: 0xffd98a, emissiveIntensity: deep ? 0.5 : 1.2 }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   hotspot.add(ring);
-  const pad = new THREE.Mesh(new THREE.CircleGeometry(midway ? 0.55 : 0.75, 20), m(0xffd98a, { emissive: 0xffb347, emissiveIntensity: midway ? 0.35 : 0.9 }));
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(deep ? 0.55 : 0.75, 20), m(0xffd98a, { emissive: 0xffb347, emissiveIntensity: deep ? 0.35 : 0.9 }));
   pad.rotation.x = -Math.PI / 2;
   pad.position.y = 0.03;
   hotspot.add(pad);
   const spot = new THREE.PointLight(0xffc98a, midway ? 2.5 : 5, 6, 2);
   spot.position.set(0, 1.2, 0);
   hotspot.add(spot);
+  if (deep) {
+    // the pool of light on the floor needs a source you can see: a pendant lantern hanging
+    // over it, so it stops reading as a spotlight disc sitting on nothing
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.2, 6), m(0x2a2320));
+    cord.position.y = H - 1.1;
+    hotspot.add(cord);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.42, 12, 1, true), m(0x8a6a3a, { side: THREE.DoubleSide }));
+    shade.position.y = H - 2.3;
+    hotspot.add(shade);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), m(0xffe3b0, { emissive: 0xffc070, emissiveIntensity: 1.6 }));
+    lamp.position.y = H - 2.45;
+    hotspot.add(lamp);
+  }
   scene.add(hotspot);
 
   const ambient = new THREE.HemisphereLight(0xffe6c4, 0x4a3a34, deep ? 1.25 : 0.42);
