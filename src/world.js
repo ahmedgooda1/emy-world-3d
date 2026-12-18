@@ -348,7 +348,7 @@ export function buildWorld(scene) {
         const sideTone = new THREE.Color(baseTone).lerp(new THREE.Color(0x7a5f42), skew).getHex();
         // the parapet is the same plaster as the wall it stands on, so the roof stops reading
         // as a strip of picture laid on a box
-        const capTone = new THREE.Color(sideTone).lerp(new THREE.Color(0xffffff), 0.42).getHex();
+        const capTone = sideTone; // the parapet is the wall's own plaster, no lighter ribbon
         const side = new THREE.MeshStandardMaterial({ color: sideTone, map: plasterTex, roughness: 0.95 });
         const roof = mat(0x9a7f5c);
         const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, roof, side, side, side]);
@@ -488,7 +488,7 @@ export function buildWorld(scene) {
           const capH = plateW / capAspect;
           const capPlane = new THREE.Mesh(
             new THREE.PlaneGeometry(plateW, capH),
-            new THREE.MeshBasicMaterial({ map: capTex, color: capTone, toneMapped: false })
+            new THREE.MeshStandardMaterial({ map: capTex, roughness: 1, metalness: 0 })
           );
           capPlane.position.set(0, h - 0.1 + capH / 2, d / 2 + 0.02);
           group.add(capPlane);
