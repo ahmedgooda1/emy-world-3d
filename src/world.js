@@ -120,8 +120,21 @@ function lampPost() {
   g.add(collar);
   const glass = new THREE.Mesh(
     new THREE.CylinderGeometry(0.15, 0.21, 0.34, 6),
-    new THREE.MeshBasicMaterial({ color: 0xffb45e })
+    new THREE.MeshStandardMaterial({
+      color: 0x7a3f12,
+      emissive: 0xff9d3c,
+      emissiveIntensity: 1.15,
+      roughness: 0.45,
+      metalness: 0,
+    })
   );
+  // a faint pool of light on the pavement, so the lamp belongs to the street
+  const pool = new THREE.Mesh(
+    new THREE.CircleGeometry(1.5, 18),
+    new THREE.MeshBasicMaterial({ color: 0xffb45e, transparent: true, opacity: 0.10, depthWrite: false })
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.y = 0.02;
   glass.position.y = 4.62;
   g.add(glass);
   const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 6), dark);
@@ -130,6 +143,7 @@ function lampPost() {
   const finial = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), dark);
   finial.position.y = 5.0;
   g.add(finial);
+  g.add(pool);
   return g;
 }
 
