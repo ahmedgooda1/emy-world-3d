@@ -552,13 +552,13 @@ function updateStreet(dt) {
   for (const p of PLACES) {
     const spot = world.places.get(p.id);
     const d = Math.hypot(spot.entrance.x - player.root.position.x, spot.entrance.z - player.root.position.z);
-    if (d < 9 && d < best) {
+    if (d < 12 && d < best) {
       best = d;
       nearest = { place: p, spot };
     }
   }
   if (nearest) {
-    if (best < 7) visitStop(nearest.place);
+    if (best < 9) visitStop(nearest.place);
     setAction(nearest.place.enterLabel, () => enterPlace(nearest.place.id));
   } else {
     setAction(null);

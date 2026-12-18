@@ -80,7 +80,7 @@ html, body {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 168px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 132px);
   background: linear-gradient(180deg, #ffd98a, #e2b25f);
   color: var(--plum);
   border: none;
@@ -119,7 +119,7 @@ html, body {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 170px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 224px);
   max-width: 82vw;
   background: rgba(18, 22, 30, 0.86);
   border: 1px solid rgba(255, 217, 138, 0.45);
