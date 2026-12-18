@@ -44,7 +44,7 @@ export const ROOF_CAP = {
 // the cap image runs, bottom to top: the storey under the parapet, the parapet itself, then
 // water tanks, dishes and laundry against sky. only the parapet and the clutter are used, so
 // no painted sky ends up hanging above a real roof
-export const CAP_V_FROM = 0.354;
+export const CAP_V_FROM = 0.46;
 export const CAP_V_TO = 0.86;
 
 const texLoader = new THREE.TextureLoader();
