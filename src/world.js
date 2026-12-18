@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PLACES } from './data/places.js';
+import { buildCairoFacade } from './facade.js';
 import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture } from './signs.js';
 
 export const S = 1.0; // map units -> 3D metres
@@ -342,12 +343,22 @@ export function buildWorld(scene) {
         shadowLine.position.set(0, 0.03, d / 2 + 0.7);
         group.add(shadowLine);
       } else {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), windowMaterial(w, h, cfg.color));
+        // no painted plate: plaster walls and a built front, not a window grid
+        const plasterTex = plasterTexture().clone();
+        plasterTex.needsUpdate = true;
+        plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping;
+        plasterTex.repeat.set(Math.max(1, w / 9), Math.max(1, h / 9));
+        const wallMat = new THREE.MeshStandardMaterial({ color: cfg.color, map: plasterTex, roughness: 0.95 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
         body.position.y = h / 2;
+        body.castShadow = true;
+        body.receiveShadow = true;
         group.add(body);
         const cornice = box(w + 0.6, 0.5, d + 0.6, 0xf3e6c8);
         cornice.position.y = h + 0.2;
         group.add(cornice);
+        const seedNum = [...p.id].reduce((a, c) => a + c.charCodeAt(0), 7);
+        buildCairoFacade(group, { w, h, d, kind: cfg.kind, seed: seedNum, mat });
       }
       addCollider(cx, cz, w, d);
     }
