@@ -3,7 +3,6 @@ import './style.css';
 import { PLACES, TOUR, COPY, byId } from './data/places.js';
 import { buildWorld } from './world.js';
 import { createCharacter } from './character.js';
-import { attachAvatar } from './avatar.js';
 import { buildInterior } from './interiors.js';
 
 await document.fonts.load('700 64px Tajawal').catch(() => {});
@@ -166,12 +165,6 @@ const emy = createCharacter({
 
 scene.add(player.root);
 scene.add(emy.root);
-
-// real rigged mesh over the stand-in, once it arrives; the stand-in stays if it never does
-let avatar = null;
-attachAvatar(player, `${import.meta.env.BASE_URL}models/ahmed.glb`)
-  .then((a) => { avatar = a; window.__avatar = a; })
-  .catch((err) => console.warn('avatar load failed', err));
 shadeAll(player.root);
 shadeAll(emy.root);
 
@@ -788,7 +781,6 @@ function tick() {
   updateCamera(dt);
   player.mixer.update(dt);
   emy.mixer.update(dt);
-  if (avatar && avatar.mixer) avatar.mixer.update(dt);
 
   // the shadow frustum follows the player, so 1k of shadow map covers the block he is on
   const pp = player.root.position;

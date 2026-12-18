@@ -296,7 +296,8 @@ export function buildWorld(scene) {
 
     if (!facadeTex) {
       // sign on the front face (the painted plates already carry their name)
-      const signW = Math.min(w * 0.52, 6.5);
+      // a shop nameplate, not a billboard: a 6.5 m plate filled the phone screen at street level
+      const signW = Math.min(w * 0.2, 2.6);
       const sign = signPanel(p.name, signW, signW * 0.26);
       sign.position.set(0, h > 0 ? Math.min(h * 0.62, h - 1.6) : 2.2, d / 2 + 0.22);
       group.add(sign);
@@ -310,7 +311,7 @@ export function buildWorld(scene) {
         const marquee = box(w * 0.8, 2.2, 1.2, PALETTE.ink);
         marquee.position.set(0, 3.4, d / 2 + 0.7);
         group.add(marquee);
-        const mSign = signPanel(p.name, w * 0.6, 1.4, { bg: '#2B1B3A', fg: '#E2B25F', border: '#E2B25F' });
+        const mSign = signPanel(p.name, Math.min(w * 0.34, 4.4), 1.1, { bg: '#2B1B3A', fg: '#E2B25F', border: '#E2B25F' });
         mSign.position.set(0, 3.4, d / 2 + 1.32);
         group.add(mSign);
         for (let i = 0; i < 4; i++) {
