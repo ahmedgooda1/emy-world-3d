@@ -112,23 +112,23 @@ function lampPost() {
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 0.55, 10), dark);
   base.position.y = 0.27;
   g.add(base);
-  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.21, 3.8, 10), dark);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 3.9, 10), dark);
   column.position.y = 2.4;
   g.add(column);
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.18, 10), dark);
-  collar.position.y = 4.3;
+  collar.position.y = 4.28;
   g.add(collar);
   const glass = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.3, 0.44, 0.66, 6),
-    new THREE.MeshBasicMaterial({ color: 0xffe1a8 })
+    new THREE.CylinderGeometry(0.15, 0.21, 0.34, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffb45e })
   );
-  glass.position.y = 4.76;
+  glass.position.y = 4.62;
   g.add(glass);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.34, 6), dark);
-  cap.position.y = 5.2;
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 6), dark);
+  cap.position.y = 4.86;
   g.add(cap);
-  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), dark);
-  finial.position.y = 5.44;
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), dark);
+  finial.position.y = 5.0;
   g.add(finial);
   return g;
 }
