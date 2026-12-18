@@ -32,7 +32,7 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 // ---------------------------------------------------------------- street scene
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf7c690);
-scene.fog = new THREE.Fog(0xf7c690, 90, 260);
+scene.fog = new THREE.Fog(0xf7c690, 120, 520); // a long falloff, so the far end is haze over a silhouette rather than a flat wall
 
 const SUN_DIR = new THREE.Vector3(-0.62, 0.30, -0.72).normalize();
 
@@ -110,12 +110,13 @@ scene.add(bounce);
 
 // distant city silhouette, so the horizon reads as Cairo and not empty sand
 const skyline = new THREE.Group();
-const farMat = new THREE.MeshBasicMaterial({ color: 0x8a5550, fog: true });
-const farMat2 = new THREE.MeshBasicMaterial({ color: 0x6f4348, fog: true });
-for (let i = 0; i < 84; i++) {
-  const a = (i / 84) * Math.PI * 2 + 0.11;
-  const r = 200 + ((i * 29) % 7) * 9;
-  const hgt = 7 + ((i * 37) % 30);
+const farMat = new THREE.MeshBasicMaterial({ color: 0x7d5a52, fog: true });
+const farMat2 = new THREE.MeshBasicMaterial({ color: 0x66453f, fog: true });
+for (let i = 0; i < 120; i++) {
+  const a = (i / 120) * Math.PI * 2 + 0.11;
+  // three staggered depths, so the horizon steps back in layers instead of standing as one wall
+  const r = 150 + ((i * 29) % 9) * 16;
+  const hgt = 8 + ((i * 37) % 26);
   const bw = 9 + ((i * 13) % 16);
   const b = new THREE.Mesh(new THREE.BoxGeometry(bw, hgt, bw), i % 3 === 0 ? farMat2 : farMat);
   b.position.set(Math.cos(a) * r, hgt / 2 - 1.5, Math.sin(a) * r);
