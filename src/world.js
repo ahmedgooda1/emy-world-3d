@@ -7,6 +7,12 @@ import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandText
 export const S = 1.0; // map units -> 3D metres
 export const FACADE_ASPECT = 4 / 5; // painted facade plate, width / height
 export const PLATE_H_MAX = 10; // a painted street-level band, taller blocks carry plaster above it
+// the plates are painted street scenes: a strip of sky at the top and pavement at the bottom.
+// the wall starts where the building starts, so both strips are cropped off and the painting
+// runs edge to edge on the front, with no border around it
+export const PLATE_CROP_TOP = 0.07;
+export const PLATE_CROP_BOTTOM = 0.19;
+export const PLATE_ASPECT = 1 / (0.8 * (1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM)); // visible width / height
 
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
@@ -197,7 +203,7 @@ export function buildWorld(scene) {
   const WALK = 3.0;
   const GAP = 2.4;
   const DEFAULT_CFG = { w: 14, d: 12, h: 8, color: PALETTE.wall, kind: 'generic' };
-  const widthOf = (pl, cf) => (cf.h > 0 && pl.facade ? Math.min(cf.h, PLATE_H_MAX) * FACADE_ASPECT : cf.w);
+  const widthOf = (pl, cf) => (cf.h > 0 && pl.facade ? Math.min(cf.h, PLATE_H_MAX) * PLATE_ASPECT : cf.w);
 
   const rowSouth = []; // +Z side, front turned to -Z (toward the road)
   const rowNorth = []; // -Z side, front turned to +Z
@@ -279,7 +285,13 @@ export function buildWorld(scene) {
     // the painting fills the street-level band of the front, edge to edge at its own 4:5 shape;
     // above that band a tall block goes on in plaster with real windows, so a shopfront never becomes a tower
     const plateH = facadeTex ? Math.min(h, PLATE_H_MAX) : 0;
-    const w = facadeTex ? plateH * FACADE_ASPECT : cfg.w;
+    const w = facadeTex ? plateH * PLATE_ASPECT : cfg.w;
+    if (facadeTex) {
+      // show only the painted building: no sky strip, no painted pavement
+      facadeTex.wrapS = facadeTex.wrapT = THREE.ClampToEdgeWrapping;
+      facadeTex.repeat.set(1, 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM);
+      facadeTex.offset.set(0, PLATE_CROP_BOTTOM);
+    }
 
     if (h > 0) {
       if (facadeTex) {
@@ -301,14 +313,16 @@ export function buildWorld(scene) {
           new THREE.PlaneGeometry(w, plateH),
           new THREE.MeshBasicMaterial({ map: facadeTex, toneMapped: false })
         );
-        plate.position.set(0, plateH / 2, d / 2 + 0.02);
+        plate.position.set(0, plateH / 2, d / 2 + 0.01);
         group.add(plate);
 
-        // corner pilasters hide the plate's edge and give the front a return
+        // a stone quoin at each corner only, the way a real front returns into its neighbour
         [-1, 1].forEach((sx) => {
-          const pil = box(0.7, h, 0.7, 0xd6bd97);
-          pil.position.set(sx * (w / 2 - 0.1), h / 2, d / 2 - 0.36);
-          group.add(pil);
+          for (let qy = 0.7; qy < h - 0.3; qy += 1.3) {
+            const q = box(0.28, 1.05, 0.3, 0xd9c29b);
+            q.position.set(sx * (w / 2 - 0.04), qy, d / 2 - 0.15);
+            group.add(q);
+          }
         });
 
         // punched windows and sills down both side walls, at a rhythm a real facade has
@@ -351,23 +365,13 @@ export function buildWorld(scene) {
           }
         }
 
-        // stone base course, so the block sits on something
-        const base = box(w + 0.24, 1.0, d + 0.24, 0xbda37c);
-        base.position.y = 0.5;
-        group.add(base);
-
-        // parapet and roof slab
-        const cornice = box(w + 0.9, 0.75, d + 0.9, 0xe8d4ae);
-        cornice.position.y = h + 0.3;
+        // a thin parapet cap at the very top, not a band framing the front
+        const cornice = box(w + 0.24, 0.34, d + 0.24, 0xe8d4ae);
+        cornice.position.y = h + 0.17;
         group.add(cornice);
-        const roofSlab = box(w + 0.2, 0.3, d + 0.2, 0x8b6f4d);
-        roofSlab.position.y = h + 0.8;
+        const roofSlab = box(w + 0.1, 0.25, d + 0.1, 0x8b6f4d);
+        roofSlab.position.y = h + 0.45;
         group.add(roofSlab);
-
-        // plinth so the building sits on the plaza instead of being pasted on it
-        const plinth = box(w + 0.5, 0.7, d + 0.5, 0xb99f78);
-        plinth.position.y = 0.35;
-        group.add(plinth);
 
         const stoop = box(w + 1.4, 0.3, 1.6, 0xdcc9a4);
         stoop.position.set(0, 0.15, d / 2 + 0.7);
