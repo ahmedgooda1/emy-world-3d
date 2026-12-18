@@ -146,7 +146,7 @@ await Promise.race([world.ready, new Promise((res) => setTimeout(res, 5000))]);
 
 // ---------------------------------------------------------------- characters
 const player = createCharacter({
-  height: 1.08,
+  height: 1.49, // 1.7 m: the painted doors and furniture are sized against him
   girl: false,
   skin: 0xe9be97,
   hair: 0x4a3020,
@@ -156,7 +156,7 @@ const player = createCharacter({
 });
 
 const emy = createCharacter({
-  height: 0.94,
+  height: 1.42, // ~1.62 m
   girl: true,
   skin: 0xf3caa4,
   hair: 0x5b3a26,
