@@ -208,6 +208,7 @@ if (params.has('px')) {
   camTarget.set(px, 1.2, pz);
   if (params.has('pyaw')) player.root.rotation.y = parseFloat(params.get('pyaw'));
 }
+const forcePyaw = params.has('pyaw') ? parseFloat(params.get('pyaw')) : null;
 
 function cameraBlocked(p) {
   for (const c of world.colliders) {
@@ -753,6 +754,7 @@ function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (mode === 'street') updateStreet(dt);
   else updateInterior(dt);
+  if (forcePyaw !== null) player.root.rotation.y = forcePyaw;
 
   updateCamera(dt);
   player.mixer.update(dt);
