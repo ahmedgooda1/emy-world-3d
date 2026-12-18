@@ -32,7 +32,7 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 // ---------------------------------------------------------------- street scene
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf7c690);
-scene.fog = new THREE.Fog(0xf7c690, 120, 520); // a long falloff, so the far end is haze over a silhouette rather than a flat wall
+scene.fog = new THREE.Fog(0xf7c690, 110, 420); // a long falloff, so the far end is haze over a silhouette rather than a flat wall
 
 const SUN_DIR = new THREE.Vector3(-0.62, 0.30, -0.72).normalize();
 
@@ -115,8 +115,8 @@ const farMat2 = new THREE.MeshBasicMaterial({ color: 0x66453f, fog: true });
 for (let i = 0; i < 120; i++) {
   const a = (i / 120) * Math.PI * 2 + 0.11;
   // three staggered depths, so the horizon steps back in layers instead of standing as one wall
-  const r = 150 + ((i * 29) % 9) * 16;
-  const hgt = 8 + ((i * 37) % 26);
+  const r = 260 + ((i * 29) % 9) * 18;
+  const hgt = 8 + ((i * 37) % 22);
   const bw = 9 + ((i * 13) % 16);
   const b = new THREE.Mesh(new THREE.BoxGeometry(bw, hgt, bw), i % 3 === 0 ? farMat2 : farMat);
   b.position.set(Math.cos(a) * r, hgt / 2 - 1.5, Math.sin(a) * r);

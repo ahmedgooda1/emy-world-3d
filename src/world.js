@@ -908,13 +908,15 @@ export function buildWorld(scene) {
   // instead of ending on a flat backdrop. Plain plaster facades with real windows, no plates.
   [1, -1].forEach((dir) => {
     let fx = dir > 0 ? streetMaxX + GAP : streetMinX - GAP;
-    for (let i = 0; i < 6; i++) {
+    // the street carries on for a long way past the last place, block after block, so the
+    // eye reads a street receding into haze rather than a wall with a step in it
+    for (let i = 0; i < 15; i++) {
       const bw = 8 + ((i * 7) % 6);
-      const bh = 8 + ((i * 5) % 8);
+      const bh = 8 + ((i * 5) % 9) + (i % 4) * 2;
       const bd = 10 + ((i * 3) % 5);
       [-1, 1].forEach((side) => {
         const fcx = fx + (dir * bw) / 2;
-        const fcz = side * (ROAD_HALF + WALK + bd / 2);
+        const fcz = side * (ROAD_HALF + WALK + bd / 2 + (i % 3) * 1.4);
         const g = new THREE.Group();
         g.position.set(fcx, 0.12, fcz);
         g.rotation.y = side > 0 ? Math.PI : 0;
