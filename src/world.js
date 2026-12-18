@@ -4,6 +4,22 @@ import { signTexture, windowTexture, sandTexture, stoneTexture } from './signs.j
 
 export const S = 1.0; // map units -> 3D metres
 
+const texLoader = new THREE.TextureLoader();
+let pendingTex = 0;
+let readyResolve;
+const ready = new Promise((res) => { readyResolve = res; });
+
+function loadPlate(url) {
+  pendingTex += 1;
+  const t = texLoader.load(url, () => {
+    pendingTex -= 1;
+    if (pendingTex === 0) readyResolve();
+  });
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
 const matCache = new Map();
 function mat(color, extra = {}) {
   const key = color + JSON.stringify(extra);
@@ -166,28 +182,41 @@ export function buildWorld(scene) {
     kerb.renderOrder = -1;
     scene.add(kerb);
 
-    const w = cfg.w, d = cfg.d, h = cfg.h;
+    const d = cfg.d, h = cfg.h;
+    const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
+    const w = facadeTex ? h * 1.013 : cfg.w;
 
     if (h > 0) {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), windowMaterial(w, h, cfg.color));
-      body.position.y = h / 2;
-      group.add(body);
-      const cornice = box(w + 0.6, 0.5, d + 0.6, 0xf3e6c8);
-      cornice.position.y = h + 0.2;
-      group.add(cornice);
+      if (facadeTex) {
+        // the approved painted facade carries the Arabic name and the whole front
+        const side = windowMaterial(w, h, cfg.color);
+        const front = new THREE.MeshBasicMaterial({ map: facadeTex, toneMapped: false });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, side, side, front, side]);
+        body.position.y = h / 2;
+        group.add(body);
+      } else {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), windowMaterial(w, h, cfg.color));
+        body.position.y = h / 2;
+        group.add(body);
+        const cornice = box(w + 0.6, 0.5, d + 0.6, 0xf3e6c8);
+        cornice.position.y = h + 0.2;
+        group.add(cornice);
+      }
       addCollider(cx, cz, w, d);
     }
 
-    // sign on the front face
-    const signW = Math.min(w * 0.52, 6.5);
-    const sign = signPanel(p.name, signW, signW * 0.26);
-    sign.position.set(0, h > 0 ? Math.min(h * 0.62, h - 1.6) : 2.2, d / 2 + 0.22);
-    group.add(sign);
-    const signBack = box(signW + 0.3, signW * 0.26 + 0.3, 0.12, PALETTE.ink);
-    signBack.position.set(0, sign.position.y, d / 2 + 0.06);
-    group.add(signBack);
+    if (!facadeTex) {
+      // sign on the front face (the painted plates already carry their name)
+      const signW = Math.min(w * 0.52, 6.5);
+      const sign = signPanel(p.name, signW, signW * 0.26);
+      sign.position.set(0, h > 0 ? Math.min(h * 0.62, h - 1.6) : 2.2, d / 2 + 0.22);
+      group.add(sign);
+      const signBack = box(signW + 0.3, signW * 0.26 + 0.3, 0.12, PALETTE.ink);
+      signBack.position.set(0, sign.position.y, d / 2 + 0.06);
+      group.add(signBack);
+    }
 
-    switch (cfg.kind) {
+    if (!facadeTex) switch (cfg.kind) {
       case 'cinema': {
         const marquee = box(w * 0.8, 2.2, 1.2, PALETTE.ink);
         marquee.position.set(0, 3.4, d / 2 + 0.7);
@@ -450,6 +479,7 @@ export function buildWorld(scene) {
   };
 
   const update = (dt) => animated.forEach((fn) => fn(dt));
+  if (pendingTex === 0) readyResolve();
 
-  return { colliders, walkables, places, heightAt, update };
+  return { colliders, walkables, places, heightAt, update, ready };
 }

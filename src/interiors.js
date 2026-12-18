@@ -26,7 +26,7 @@ export function buildInterior(place) {
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 22, 42);
 
-  const W = 18, D = 20, H = 4.6;
+  const W = 11, D = 16, H = 6.5;
   const bounds = { minX: -W / 2 + 0.5, maxX: W / 2 - 0.5, minZ: -D / 2 + 0.5, maxZ: D / 2 - 0.5 };
 
   const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0xb08a5e));
@@ -59,6 +59,27 @@ export function buildInterior(place) {
   ceiling.position.y = H;
   scene.add(ceiling);
 
+  // the approved painted interior becomes the room's back wall
+  if (place.interior) {
+    const tex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + place.interior);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const plateAspect = 960 / 1200;
+    const wallAspect = W / H;
+    if (wallAspect > plateAspect) {
+      tex.repeat.set(plateAspect / wallAspect, 1);
+      tex.offset.set((1 - plateAspect / wallAspect) / 2, 0);
+    } else {
+      tex.repeat.set(1, wallAspect / plateAspect);
+      tex.offset.set(0, (1 - wallAspect / plateAspect) / 2);
+    }
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(W - 0.3, H - 0.2),
+      new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })
+    );
+    plate.position.set(0, (H - 0.2) / 2, -D / 2 + 0.18);
+    scene.add(plate);
+  }
+
   // sign over the door
   const nameSign = new THREE.Mesh(
     new THREE.PlaneGeometry(6, 1.7),
@@ -86,12 +107,12 @@ export function buildInterior(place) {
     for (let row = 0; row < 4; row++) {
       for (const side of [-1, 1]) {
         for (let i = 0; i < 3; i++) {
-          const x = side * (1.9 + i * 1.7);
-          const z = -5.4 + row * 1.9;
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.9), m(0x7a2b3e));
+          const x = side * (1.75 + i * 1.25);
+          const z = -4.6 + row * 1.9;
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.9), m(0x7a2b3e));
           seat.position.set(x, 0.45 + row * 0.15, z);
           scene.add(seat);
-          const back = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 0.15), m(0x8c3346));
+          const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.15), m(0x8c3346));
           back.position.set(x, 0.9 + row * 0.15, z - 0.45);
           scene.add(back);
         }
@@ -100,18 +121,18 @@ export function buildInterior(place) {
   } else if (variant === 'gallery') {
     for (let i = 0; i < 4; i++) {
       const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 1.6), m(0xe6d6b8));
-      plinth.position.set(-5.1 + i * 3.4, 0.55, -4.6);
+      plinth.position.set(-3.9 + i * 2.6, 0.55, -4.6);
       scene.add(plinth);
       const glass = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), m(0x9fd6e8, { transparent: true, opacity: 0.35, roughness: 0.1 }));
-      glass.position.set(-5.1 + i * 3.4, 1.8, -4.6);
+      glass.position.set(-3.9 + i * 2.6, 1.8, -4.6);
       scene.add(glass);
       const relic = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 0), m(0xffd98a, { emissive: 0x6a5220 }));
-      relic.position.set(-5.1 + i * 3.4, 1.8, -4.6);
+      relic.position.set(-3.9 + i * 2.6, 1.8, -4.6);
       scene.add(relic);
     }
     [-1, 1].forEach((s) => {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, H, 10), m(0xe6d6b8));
-      col.position.set(s * (W / 2 - 2), H / 2, 2);
+      col.position.set(s * (W / 2 - 0.8), H / 2, 2);
       scene.add(col);
     });
   } else {
@@ -132,7 +153,7 @@ export function buildInterior(place) {
 
   // the hotspot: a glowing marker the player walks up to
   const hotspot = new THREE.Group();
-  hotspot.position.set(0, 0, -D / 2 + 2.6);
+  hotspot.position.set(0, 0, -D / 2 + 1.7);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.09, 8, 24), m(0xffd98a, { emissive: 0xffd98a, emissiveIntensity: 1.2 }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;

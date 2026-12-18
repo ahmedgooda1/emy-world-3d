@@ -65,6 +65,7 @@ fill.position.set(30, 18, 40);
 scene.add(fill);
 
 const world = buildWorld(scene);
+await Promise.race([world.ready, new Promise((res) => setTimeout(res, 5000))]);
 
 // ---------------------------------------------------------------- characters
 const player = createCharacter({
@@ -415,10 +416,10 @@ function enterPlace(id, silent = false) {
   scene.remove(arrowPivot);
   room.scene.add(player.root);
   room.scene.add(emy.root);
-  player.root.position.set(0, 0, 6);
+  player.root.position.set(0, 0, 4.6);
   player.root.rotation.y = Math.PI;
-  emy.root.position.set(1.6, 0, 7.2);
-  camTarget.set(0, 1.1, 6);
+  emy.root.position.set(1.6, 0, 5.6);
+  camTarget.set(0, 1.1, 4.6);
   cam.dist = 5.6;
   cam.yaw = 0;
   el('exitBtn').classList.remove('hidden');
