@@ -520,11 +520,41 @@ function hideOverlay() {
 function buildPlacesMenu() {
   const list = el('placesList');
   list.innerHTML = '';
+  // where the player is standing: the place they are inside, or the nearest one on the map.
+  // between places the row is marked as the nearest, not as the one you are in.
+  let hereId = null;
+  let hereKind = null;
+  if (state.inside) {
+    hereId = state.inside;
+    hereKind = 'in';
+  } else {
+    let bestD = Infinity;
+    PLACES.forEach((p) => {
+      const spot = world.places.get(p.id);
+      if (!spot) return;
+      const d = Math.hypot(spot.center.x - player.root.position.x, spot.center.z - player.root.position.z);
+      if (d < bestD) {
+        bestD = d;
+        hereId = p.id;
+      }
+    });
+    const herePlace = PLACES.find((p) => p.id === hereId);
+    hereKind = herePlace && bestD <= herePlace.radius ? 'in' : 'near';
+  }
+  let hereBtn = null;
   PLACES.forEach((p) => {
+    const isHere = p.id === hereId;
     const btn = document.createElement('button');
-    btn.className = 'place-item' + (state.visited.includes(p.id) ? ' done' : '');
+    btn.className = 'place-item' + (state.visited.includes(p.id) ? ' done' : '') + (isHere ? (hereKind === 'in' ? ' here' : ' near') : '');
+    if (isHere) hereBtn = btn;
     const label = document.createElement('span');
     label.textContent = p.name;
+    if (isHere) {
+      const tag = document.createElement('span');
+      tag.className = 'hereTag';
+      tag.textContent = hereKind === 'in' ? 'إنت هنا' : 'أقرب مكان ليك';
+      label.appendChild(tag);
+    }
     const num = document.createElement('span');
     num.className = 'num';
     num.textContent = p.tour ? AR_NUM(p.tour) : '•';
@@ -543,11 +573,20 @@ function buildPlacesMenu() {
     };
     list.appendChild(btn);
   });
+  // bring the marked row into view, so the answer is on screen when the menu opens
+  if (hereBtn) {
+    const lb = list.getBoundingClientRect();
+    const bb = hereBtn.getBoundingClientRect();
+    if (bb.top < lb.top || bb.bottom > lb.bottom) {
+      list.scrollTop += bb.top - lb.top - list.clientHeight / 2 + bb.height / 2;
+    }
+  }
 }
 
 el('placesBtn').onclick = () => {
-  buildPlacesMenu();
+  // show the panel first, so the marked row can be scrolled into view while it builds
   el('placesPanel').classList.remove('hidden');
+  buildPlacesMenu();
 };
 el('closePlaces').onclick = () => el('placesPanel').classList.add('hidden');
 

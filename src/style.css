@@ -172,6 +172,32 @@ html, body {
 
 .place-item.done { border-color: rgba(154, 196, 138, 0.75); }
 
+/* the place you are standing in, and the nearest one when you are between places */
+.place-item.here {
+  background: rgba(255, 217, 138, 0.24);
+  border-color: rgba(255, 217, 138, 0.95);
+  box-shadow: 0 0 0 1px rgba(255, 217, 138, 0.35) inset;
+}
+.place-item.near {
+  background: rgba(255, 246, 226, 0.12);
+  border-color: rgba(255, 217, 138, 0.55);
+  border-style: dashed;
+}
+.place-item .hereTag {
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--plum);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.place-item.near .hereTag {
+  background: rgba(255, 217, 138, 0.32);
+  color: var(--cream);
+}
+
 .place-item .num {
   min-width: 30px;
   height: 30px;
