@@ -528,18 +528,19 @@ function buildPlacesMenu() {
     hereId = state.inside;
     hereKind = 'in';
   } else {
+    // measured to the entrance, the same distance the on-screen "enter" button uses, so the
+    // menu never names a different place than the one the game is offering to let you into
     let bestD = Infinity;
     PLACES.forEach((p) => {
       const spot = world.places.get(p.id);
       if (!spot) return;
-      const d = Math.hypot(spot.center.x - player.root.position.x, spot.center.z - player.root.position.z);
+      const d = Math.hypot(spot.entrance.x - player.root.position.x, spot.entrance.z - player.root.position.z);
       if (d < bestD) {
         bestD = d;
         hereId = p.id;
       }
     });
-    const herePlace = PLACES.find((p) => p.id === hereId);
-    hereKind = herePlace && bestD <= herePlace.radius ? 'in' : 'near';
+    hereKind = bestD < 3 ? 'in' : 'near';
   }
   let hereBtn = null;
   PLACES.forEach((p) => {
