@@ -32,7 +32,13 @@ export const STOREY_TILE = {
 };
 // rooftop caps: 3:2 paintings of a Cairo parapet with sky above it. the bottom 18% carries
 // part of the storey below the parapet, so it is cropped before the cap goes on
-export const ROOF_CAP = { cafe: 'roof_cairo' };
+export const ROOF_CAP = {
+  cinema: 'roof_cairo', gem: 'roof_cairo', mosque: 'roof_cairo', uni: 'roof_cairo',
+  dorm: 'roof_cairo', ashrafco: 'roof_cairo', villa: 'roof_cairo', cafe: 'roof_cairo',
+  rest: 'roof_cairo', bday: 'roof_cairo', tower: 'roof_cairo', wed: 'roof_cairo',
+  flat: 'roof_cairo', train: 'roof_cairo',
+  mall: 'roof_modern', airport: 'roof_modern',
+};
 export const CAP_CROP_BOTTOM = 0.18;
 
 const texLoader = new THREE.TextureLoader();
@@ -818,7 +824,9 @@ export function buildWorld(scene) {
         g.position.set(fcx, 0.12, fcz);
         g.rotation.y = side > 0 ? Math.PI : 0;
         scene.add(g);
-        const body = box(bw, bh, bd, PALETTE.wall);
+        const FAR_TONE = [0xd9c3a0, 0xcbb391, 0xe3d3b4, 0xc7a98a, 0xd6c2a8, 0xbfa88f];
+        const tone = FAR_TONE[(i * 2 + (side > 0 ? 1 : 0) + (dir > 0 ? 2 : 0)) % FAR_TONE.length];
+        const body = box(bw, bh, bd, tone);
         body.position.y = bh / 2;
         g.add(body);
         buildCairoFacade(g, {
@@ -829,7 +837,7 @@ export function buildWorld(scene) {
         pad.position.set(fcx, 0.09, fcz);
         pad.renderOrder = -1;
         scene.add(pad);
-        const cap = box(bw + 0.5, 0.4, bd + 0.5, 0xb9a68a);
+        const cap = box(bw + 0.5, 0.4, bd + 0.5, 0xa8917a);
         cap.position.set(fcx, bh + 0.2, fcz);
         scene.add(cap);
         addCollider(fcx, fcz, bw, bd);
