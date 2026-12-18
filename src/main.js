@@ -146,6 +146,20 @@ const cam = { yaw: 0, pitch: 0.33, dist: 10.5 };
 const camTarget = new THREE.Vector3(startPos.x, 1.2, startPos.z);
 let lastDragAt = -10;
 
+// a URL can place the camera exactly, for screenshots and for the art pass
+const params = new URLSearchParams(location.search);
+if (params.has('px')) {
+  const px = parseFloat(params.get('px'));
+  const pz = parseFloat(params.get('pz'));
+  const py = world.heightAt(px, pz);
+  player.root.position.set(px, py, pz);
+  emy.root.position.set(px + 1.3, py, pz + 1.7);
+  cam.yaw = parseFloat(params.get('yaw') || '0');
+  cam.pitch = parseFloat(params.get('pitch') || '0.33');
+  cam.dist = parseFloat(params.get('dist') || '10.5');
+  camTarget.set(px, 1.2, pz);
+}
+
 function cameraBlocked(p) {
   for (const c of world.colliders) {
     if (p.x > c.minX - 0.4 && p.x < c.maxX + 0.4 && p.z > c.minZ - 0.4 && p.z < c.maxZ + 0.4) return true;
