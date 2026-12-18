@@ -14,7 +14,7 @@ const VARIANTS = {
   park: 'midway',
   mall: 'room',
   nile: 'terrace',
-  party: 'auditorium',
+  party: 'hall',
 };
 
 function m(color, extra = {}) {
@@ -85,7 +85,10 @@ export function buildInterior(place) {
   // the terrace is the marina's version of the same idea: a deep, narrow run of floor that
   // leads to the painting instead of a room with the plate pressed against your back
   const terrace = variant === 'terrace';
-  const deep = midway || terrace;
+  // the party plate is itself a one-point view down a marquee hall: carpet down the middle,
+  // tables either side, stage at the end. so the hall gets the same deep run of floor
+  const hall = variant === 'hall';
+  const deep = midway || terrace || hall;
   const W = 11, D = deep ? 26 : 13, H = deep ? 7 : 6.5;
   const bounds = { minX: -W / 2 + 0.5, maxX: W / 2 - 0.5, minZ: -D / 2 + 0.5, maxZ: D / 2 - 0.5 };
 
@@ -94,9 +97,9 @@ export function buildInterior(place) {
   runner.position.y = 0.02;
   floor.position.y = -0.1;
   scene.add(floor);
-  if (!deep) scene.add(runner);
+  if (!deep || hall) scene.add(runner);
 
-  const wallMat = m(deep ? (terrace ? 0x6f5a44 : 0x6b5140) : 0x3a2a30);
+  const wallMat = m(deep ? (hall ? 0x6a4a44 : terrace ? 0x6f5a44 : 0x6b5140) : 0x3a2a30);
   if (!deep) {
     const walls = [
       [0, H / 2, -D / 2, W, H, 0.3],
@@ -130,7 +133,12 @@ export function buildInterior(place) {
     tex.colorSpace = THREE.SRGBColorSpace;
     const plateAspect = 960 / 1200;
     const wallAspect = W / H;
-    if (terrace) {
+    if (hall) {
+      // show the middle of the composition: tables, festoon lights and the stage at the end,
+      // with the painted carpet cut where the real runner takes over
+      tex.repeat.set(1, (H / W) * plateAspect);
+      tex.offset.set(0, 0.22);
+    } else if (terrace) {
       // the marina plate is a deck looking out over the water: show its lower half so the
       // painted decking runs into the wooden floor and the awning and river sit ahead
       tex.repeat.set(1, (H / W) * plateAspect);
@@ -248,7 +256,7 @@ export function buildInterior(place) {
   } else if (deep) {
     // the floor is the painting's paving, and the walls step in twice so the corridor narrows
     // the way the one-point view in the plate does
-    floor.material = new THREE.MeshStandardMaterial({ map: terrace ? deckPlanks() : midwayStone(), roughness: 1 });
+    floor.material = new THREE.MeshStandardMaterial({ map: terrace || hall ? deckPlanks() : midwayStone(), roughness: 1 });
     const plaster = m(0x7d6247);
     const STEP = [
       { z0: D / 2, z1: 6, x: W / 2 },
@@ -263,7 +271,7 @@ export function buildInterior(place) {
         scene.add(wall);
         // a striped fascia at eye height on the kiosk side, so the walls are not blank
         if (st.x > W / 2 - 2.5) {
-          const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, len - 0.4), m(terrace ? 0x2f6f7a : 0xb8483f));
+          const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, len - 0.4), m(hall ? 0x8c2f3a : terrace ? 0x2f6f7a : 0xb8483f));
           fascia.position.set(sx * (st.x - 0.24), 2.9, (st.z0 + st.z1) / 2);
           scene.add(fascia);
         }
@@ -310,7 +318,7 @@ export function buildInterior(place) {
     });
     scene.add(bench);
     }
-    if (terrace) {
+    if (terrace || hall) {
       // two café tables on the deck, plus planters, in the near third
       [-2.6, 2.6].forEach((tx, ti) => {
         const g = new THREE.Group();
