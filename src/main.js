@@ -94,7 +94,7 @@ emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
 
 // golden tour arrow that floats over the player and points at the next stop
 const arrow = new THREE.Mesh(
-  new THREE.ConeGeometry(0.34, 0.9, 4),
+  new THREE.ConeGeometry(0.36, 1.0, 10),
   new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffb347, emissiveIntensity: 0.8, roughness: 0.4 })
 );
 arrow.rotation.x = Math.PI / 2;
@@ -103,7 +103,7 @@ arrowPivot.add(arrow);
 scene.add(arrowPivot);
 
 // ---------------------------------------------------------------- camera rig
-const cam = { yaw: 0, pitch: 0.36, dist: 7.4 };
+const cam = { yaw: 0, pitch: 0.4, dist: 11 };
 const camTarget = new THREE.Vector3(startPos.x, 1.2, startPos.z);
 let lastDragAt = -10;
 
@@ -352,7 +352,7 @@ function buildPlacesMenu() {
       if (state.inside) exitInterior(true);
       const spot = world.places.get(p.id);
       player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z);
-      emy.root.position.set(spot.entrance.x + 1.4, 0.12, spot.entrance.z + 1.4);
+      emy.root.position.set(spot.entrance.x + 1.5, 0.12, spot.entrance.z + 1.6);
       camTarget.set(spot.entrance.x, 1.2, spot.entrance.z);
       toast(p.blurb, 5200);
       saveGame();
@@ -389,7 +389,7 @@ function enterPlace(id, silent = false) {
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.4, 0, 3.2);
   camTarget.set(0, 1.1, 2.4);
-  cam.dist = 5.8;
+  cam.dist = 6.6;
   cam.yaw = 0;
   el('exitBtn').classList.remove('hidden');
   setAction(null);
@@ -407,9 +407,9 @@ function exitInterior(silent = false) {
   scene.add(emy.root);
   scene.add(arrowPivot);
   player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z + 1.5);
-  emy.root.position.set(spot.entrance.x + 1.3, 0.12, spot.entrance.z + 2.6);
+  emy.root.position.set(spot.entrance.x + 1.5, 0.12, spot.entrance.z + 2.4);
   camTarget.set(spot.entrance.x, 1.2, spot.entrance.z);
-  cam.dist = 7.4;
+  cam.dist = 11;
   mode = 'street';
   state.inside = null;
   activeInterior = null;
@@ -523,7 +523,7 @@ function updateStreet(dt) {
   }
 
   camTarget.lerp(
-    new THREE.Vector3(player.root.position.x, player.root.position.y + 1.15, player.root.position.z),
+    new THREE.Vector3(player.root.position.x, player.root.position.y + 1.25, player.root.position.z),
     Math.min(1, dt * 8)
   );
 
@@ -595,7 +595,7 @@ function updateInterior(dt) {
   }
 
   camTarget.lerp(
-    new THREE.Vector3(player.root.position.x, player.root.position.y + 1.1, player.root.position.z),
+    new THREE.Vector3(player.root.position.x, player.root.position.y + 1.15, player.root.position.z),
     Math.min(1, dt * 8)
   );
 
