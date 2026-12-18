@@ -105,8 +105,10 @@ export function buildInterior(place) {
     if (midway) {
       // full width of the painting across the end wall, showing its lower half so the paved
       // foreground carries on into the room floor instead of a pale band at the wall base
+      // show the upper half of the painting, so the wheel and the kiosk roofline are what you
+      // walk toward, and only a thin strip of its own paving meets the floor
       tex.repeat.set(1, (H / W) * plateAspect);
-      tex.offset.set(0, 0.04);
+      tex.offset.set(0, 0.47);
     } else if (wallAspect > plateAspect) {
       tex.repeat.set(plateAspect / wallAspect, 1);
       tex.offset.set((1 - plateAspect / wallAspect) / 2, 0);
