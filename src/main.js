@@ -726,6 +726,14 @@ function tick() {
 }
 
 function startFlow() {
+  if (params.has('px')) {
+    // a shot URL never stops at the overlay
+    hideOverlay();
+    state.introSeen = true;
+    hydrated = true;
+    refreshHud();
+    return;
+  }
   const saved = loadSave();
   if (saved && saved.introSeen) {
     showOverlay({
