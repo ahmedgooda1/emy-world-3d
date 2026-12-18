@@ -511,13 +511,13 @@ function enterPlace(id, silent = false) {
   scene.remove(nextMarker);
   room.scene.add(player.root);
   room.scene.add(emy.root);
-  player.root.position.set(0, 0, 4.6);
+  player.root.position.set(0, 0, 1.6);
   player.root.rotation.y = Math.PI;
-  emy.root.position.set(1.6, 0, 5.6);
-  camTarget.set(0, 1.55, 4.6);
-  cam.dist = 6.2;
+  emy.root.position.set(1.7, 0, 2.7);
+  camTarget.set(0, 1.6, 1.6);
+  cam.dist = 6.4;
   cam.yaw = 0;
-  cam.pitch = 0.10;
+  cam.pitch = 0.08;
   el('exitBtn').classList.remove('hidden');
   setAction(null);
   if (!silent) toast(p.blurb, 4200);
