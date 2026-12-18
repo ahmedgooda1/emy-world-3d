@@ -3,6 +3,7 @@ import { PLACES } from './data/places.js';
 import { signTexture, windowTexture, sandTexture, stoneTexture } from './signs.js';
 
 export const S = 1.0; // map units -> 3D metres
+export const FACADE_ASPECT = 560 / 483; // cropped painted facade, width / height
 
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
@@ -184,7 +185,7 @@ export function buildWorld(scene) {
 
     const d = cfg.d, h = cfg.h;
     const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
-    const w = facadeTex ? h * 1.013 : cfg.w;
+    const w = facadeTex ? h * FACADE_ASPECT : cfg.w;
 
     if (h > 0) {
       if (facadeTex) {
@@ -194,6 +195,12 @@ export function buildWorld(scene) {
         const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, side, side, front, side]);
         body.position.y = h / 2;
         group.add(body);
+        const stoop = box(w + 1.4, 0.3, 1.6, 0xdcc9a4);
+        stoop.position.set(0, 0.15, d / 2 + 0.7);
+        group.add(stoop);
+        const shadowLine = box(w + 1.4, 0.06, 1.65, 0x8d7350);
+        shadowLine.position.set(0, 0.03, d / 2 + 0.7);
+        group.add(shadowLine);
       } else {
         const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), windowMaterial(w, h, cfg.color));
         body.position.y = h / 2;

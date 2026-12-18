@@ -98,15 +98,21 @@ player.root.position.copy(startPos);
 player.root.rotation.y = Math.PI;
 emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
 
-// golden tour arrow that floats over the player and points at the next stop
-const arrow = new THREE.Mesh(
-  new THREE.ConeGeometry(0.36, 1.0, 10),
-  new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffb347, emissiveIntensity: 0.8, roughness: 0.4 })
+// a ring of light on the ground at the next stop, instead of anything floating over the player
+const nextMarker = new THREE.Group();
+const markerRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.6, 0.1, 8, 30),
+  new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.95 })
 );
-arrow.rotation.x = Math.PI / 2;
-const arrowPivot = new THREE.Group();
-arrowPivot.add(arrow);
-scene.add(arrowPivot);
+markerRing.rotation.x = -Math.PI / 2;
+markerRing.position.y = 0.16;
+const markerBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.8, 0.8, 8, 14, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+);
+markerBeam.position.y = 4;
+nextMarker.add(markerRing, markerBeam);
+scene.add(nextMarker);
 
 // ---------------------------------------------------------------- camera rig
 const cam = { yaw: 0, pitch: 0.33, dist: 10.5 };
@@ -413,7 +419,7 @@ function enterPlace(id, silent = false) {
   state.inside = id;
   scene.remove(player.root);
   scene.remove(emy.root);
-  scene.remove(arrowPivot);
+  scene.remove(nextMarker);
   room.scene.add(player.root);
   room.scene.add(emy.root);
   player.root.position.set(0, 0, 4.6);
@@ -436,7 +442,7 @@ function exitInterior(silent = false) {
   activeInterior.scene.remove(emy.root);
   scene.add(player.root);
   scene.add(emy.root);
-  scene.add(arrowPivot);
+  scene.add(nextMarker);
   player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z + 2.2);
   emy.root.position.set(spot.entrance.x + 1.5, 0.12, spot.entrance.z + 2.4);
   camTarget.set(spot.entrance.x, 1.2, spot.entrance.z);
@@ -558,17 +564,17 @@ function updateStreet(dt) {
     Math.min(1, dt * 8)
   );
 
-  // tour arrow
+  // the next stop is marked on the ground, with a soft column of light so it is findable from a distance
   const next = nextStop();
   if (next) {
     const spot = world.places.get(next.id);
-    const dx = spot.entrance.x - player.root.position.x;
-    const dz = spot.entrance.z - player.root.position.z;
-    arrowPivot.position.set(player.root.position.x, player.root.position.y + 2.05 + Math.sin(walked * 2) * 0.06, player.root.position.z);
-    arrowPivot.rotation.y = Math.atan2(dx, dz);
-    arrowPivot.visible = true;
+    nextMarker.position.set(spot.entrance.x, 0.12, spot.entrance.z);
+    const pulse = 1 + Math.sin(walked * 1.6) * 0.06;
+    markerRing.scale.setScalar(pulse);
+    markerBeam.material.opacity = 0.1 + Math.sin(walked * 1.6) * 0.03;
+    nextMarker.visible = true;
   } else {
-    arrowPivot.visible = false;
+    nextMarker.visible = false;
   }
 
   // nearest place: walk up and the enter button appears
