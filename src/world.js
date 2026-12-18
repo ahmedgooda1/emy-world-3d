@@ -341,7 +341,14 @@ export function buildWorld(scene) {
         plasterTex.needsUpdate = true;
         plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping;
         plasterTex.repeat.set(Math.max(1, d / 9), Math.max(1, h / 9));
-        const sideTone = PLATE_TONE[p.id] || 0xf0e0c2;
+        const baseTone = PLATE_TONE[p.id] || 0xf0e0c2;
+        // widen the spread: every plate's plaster sat in one narrow cream band, so a row of
+        // flanks read as a single flat wall. each building skews its own tone a little further
+        const skew = [0, 0.16, 0.3, 0.09, 0.22][p.id.length % 5];
+        const sideTone = new THREE.Color(baseTone).lerp(new THREE.Color(0x7a5f42), skew).getHex();
+        // the parapet is the same plaster as the wall it stands on, so the roof stops reading
+        // as a strip of picture laid on a box
+        const capTone = new THREE.Color(sideTone).lerp(new THREE.Color(0xffffff), 0.42).getHex();
         const side = new THREE.MeshStandardMaterial({ color: sideTone, map: plasterTex, roughness: 0.95 });
         const roof = mat(0x9a7f5c);
         const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, roof, side, side, side]);
@@ -367,11 +374,19 @@ export function buildWorld(scene) {
           }
         });
 
+        // a plinth and a cornice line give the flank storeys, so a long side wall is not one slab
+        const flankPlinth = box(w + 0.2, 0.8, d + 0.2, new THREE.Color(sideTone).multiplyScalar(0.82).getHex());
+        flankPlinth.position.y = 0.4;
+        group.add(flankPlinth);
+        const flankCornice = box(w + 0.34, 0.3, d + 0.34, capTone);
+        flankCornice.position.y = h - 0.15;
+        group.add(flankCornice);
+
         // side walls are what a player sees most of on a narrow street, so they get real
         // openings: a stone surround, a window set back inside it, a sill, shutters on some,
         // an AC unit on a few, a downpipe at the corner and a damp stain low on the wall.
         const rows = h > 12 ? 5 : 4;
-        const cols = Math.max(2, Math.floor(d / 3.4));
+        const cols = Math.max(2, Math.round(d / 2.7));
         const STONE = 0xe4d2ae;
         const SHUTTERS = [0x6f7f6c, 0x8a5f42, 0x5f6f7a, 0x9a7a4e];
         [-1, 1].forEach((sx) => {
@@ -473,14 +488,14 @@ export function buildWorld(scene) {
           const capH = plateW / capAspect;
           const capPlane = new THREE.Mesh(
             new THREE.PlaneGeometry(plateW, capH),
-            new THREE.MeshBasicMaterial({ map: capTex, toneMapped: false })
+            new THREE.MeshBasicMaterial({ map: capTex, color: capTone, toneMapped: false })
           );
           capPlane.position.set(0, h - 0.1 + capH / 2, d / 2 + 0.02);
           group.add(capPlane);
         }
 
         // a thin parapet cap at the very top, not a band framing the front
-        const cornice = box(w + 0.24, 0.34, d + 0.24, 0xe8d4ae);
+        const cornice = box(w + 0.24, 0.34, d + 0.24, capTone);
         cornice.position.y = h + 0.17;
         group.add(cornice);
         const roofSlab = box(w + 0.1, 0.25, d + 0.1, 0x8b6f4d);
