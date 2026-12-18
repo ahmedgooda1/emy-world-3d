@@ -114,6 +114,9 @@ const farMat = new THREE.MeshBasicMaterial({ color: 0x7d5a52, fog: true });
 const farMat2 = new THREE.MeshBasicMaterial({ color: 0x66453f, fog: true });
 for (let i = 0; i < 120; i++) {
   const a = (i / 120) * Math.PI * 2 + 0.11;
+  // keep the ring out of the street corridor: the avenue ends in its own receding blocks,
+  // not on a single silhouette slab standing across the road
+  if (Math.abs(Math.sin(a)) < 0.2) continue;
   // three staggered depths, so the horizon steps back in layers instead of standing as one wall
   const r = 260 + ((i * 29) % 9) * 18;
   const hgt = 8 + ((i * 37) % 22);
