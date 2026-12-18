@@ -184,8 +184,8 @@ export function createCharacter(opts = {}) {
   ];
   for (const spec of lockSpec) {
     const lock = new THREE.Mesh(new THREE.CapsuleGeometry(spec.r, spec.len, 3, 8), hairMat);
-    lock.position.set(spec.x, spec.y, R * 0.84);
-    lock.rotation.set(0.34, spec.ry, spec.rz);
+    lock.position.set(spec.x, spec.y + 0.006, R * 0.84);
+    lock.rotation.set(0.16, spec.ry, spec.rz);
     lock.scale.set(1, 1, 0.8);
     head.add(lock);
   }
@@ -227,7 +227,7 @@ export function createCharacter(opts = {}) {
     brow.rotation.z = -0.10 * sgn;
     brow.rotation.y = 0.16 * sgn;
   }
-  const mouth = addMesh(head, new THREE.BoxGeometry(0.026, 0.0045, 0.006), std(0x9a5a52, { roughness: 0.5 }), CY - 0.030, 0, R * 0.93);
+  const mouth = addMesh(head, new THREE.BoxGeometry(0.030, 0.006, 0.008), std(0x7d3f3a, { roughness: 0.5 }), CY - 0.026, 0, R * 0.94);
   mouth.rotation.x = -0.1;
 
   // arms, hanging with a slight bend at the elbow
