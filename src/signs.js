@@ -241,3 +241,67 @@ export function sideWindowTexture(variant = 'plain') {
   texCache.set(key, t);
   return t;
 }
+
+// Cairo plaster: warm sand and ochre, mottled rather than blocked, with patchy
+// staining and a few repaired patches. No repeating brick grid.
+export function plasterTexture() {
+  const key = 'plaster';
+  if (texCache.has(key)) return texCache.get(key);
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const g = c.getContext('2d');
+  const base = g.createLinearGradient(0, 0, 0, S);
+  base.addColorStop(0, '#dcc49a');
+  base.addColorStop(0.5, '#d3b98d');
+  base.addColorStop(1, '#c9ad82');
+  g.fillStyle = base;
+  g.fillRect(0, 0, S, S);
+
+  // large soft blotches, so the wall varies at a scale bigger than the texture
+  for (let i = 0; i < 90; i += 1) {
+    const x = Math.random() * S;
+    const y = Math.random() * S;
+    const r = 24 + Math.random() * 90;
+    const light = Math.random() > 0.5;
+    const rad = g.createRadialGradient(x, y, 0, x, y, r);
+    rad.addColorStop(0, light ? 'rgba(238,222,190,0.30)' : 'rgba(160,132,96,0.24)');
+    rad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rad;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // staining running down the wall
+  for (let i = 0; i < 26; i += 1) {
+    const x = Math.random() * S;
+    const w = 3 + Math.random() * 14;
+    const h = 40 + Math.random() * 200;
+    const y = Math.random() * (S - h);
+    const st = g.createLinearGradient(0, y, 0, y + h);
+    st.addColorStop(0, 'rgba(120,95,66,0.20)');
+    st.addColorStop(1, 'rgba(120,95,66,0)');
+    g.fillStyle = st;
+    g.fillRect(x, y, w, h);
+  }
+
+  // a few repaired patches, slightly off in tone
+  for (let i = 0; i < 6; i += 1) {
+    const x = Math.random() * (S - 120);
+    const y = Math.random() * (S - 90);
+    const w = 40 + Math.random() * 90;
+    const h = 30 + Math.random() * 70;
+    g.fillStyle = Math.random() > 0.5 ? 'rgba(226,206,172,0.55)' : 'rgba(188,160,120,0.45)';
+    g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgba(150,124,88,0.35)';
+    g.lineWidth = 1.5;
+    g.strokeRect(x, y, w, h);
+  }
+
+  const t = canvasTex(c, [1, 1]);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  texCache.set(key, t);
+  return t;
+}

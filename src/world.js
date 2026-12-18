@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PLACES } from './data/places.js';
-import { signTexture, windowTexture, sideWindowTexture, sandTexture, stoneTexture } from './signs.js';
+import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture } from './signs.js';
 
 export const S = 1.0; // map units -> 3D metres
 export const FACADE_ASPECT = 560 / 434; // cropped painted facade, width / height
@@ -206,11 +206,11 @@ export function buildWorld(scene) {
       if (facadeTex) {
         // the approved painted facade carries the Arabic name and the whole front;
         // the sides and roof continue the plate's sandstone so the block has real depth
-        const plasterTex = stoneTexture().clone();
+        const plasterTex = plasterTexture().clone();
         plasterTex.needsUpdate = true;
         plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping;
-        plasterTex.repeat.set(Math.max(2, Math.round(d / 3)), Math.max(2, Math.round(h / 3)));
-        const side = new THREE.MeshStandardMaterial({ color: 0xd6bd97, map: plasterTex, roughness: 0.95 });
+        plasterTex.repeat.set(Math.max(1, d / 9), Math.max(1, h / 9));
+        const side = new THREE.MeshStandardMaterial({ color: 0xf0e0c2, map: plasterTex, roughness: 0.95 });
         const roof = mat(0x9a7f5c);
         const front = new THREE.MeshBasicMaterial({ map: facadeTex, toneMapped: false });
         const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, roof, side, front, side]);
@@ -224,12 +224,12 @@ export function buildWorld(scene) {
           group.add(pil);
         });
 
-        // punched windows and sills down both side walls
-        const rows = h > 12 ? 3 : 2;
-        const cols = Math.max(2, Math.min(4, Math.floor(d / 4.5)));
+        // punched windows and sills down both side walls, at a rhythm a real facade has
+        const rows = h > 12 ? 4 : 3;
+        const cols = Math.max(3, Math.floor(d / 2.6));
         [-1, 1].forEach((sx) => {
           for (let r = 0; r < rows; r++) {
-            const wy = h * 0.3 + r * (h * 0.3);
+            const wy = 2.6 + r * ((h - 3.6) / Math.max(1, rows - 1));
             for (let c = 0; c < cols; c++) {
               const wz = -d / 2 + (d / (cols + 1)) * (c + 1);
               const variant = (r + c) % 3 === 1 ? 'shutters' : (r + c) % 3 === 2 ? 'mashrabiya' : 'plain';
@@ -244,6 +244,11 @@ export function buildWorld(scene) {
             }
           }
         });
+
+        // stone base course, so the block sits on something
+        const base = box(w + 0.24, 1.0, d + 0.24, 0xbda37c);
+        base.position.y = 0.5;
+        group.add(base);
 
         // parapet and roof slab
         const cornice = box(w + 0.9, 0.75, d + 0.9, 0xe8d4ae);
