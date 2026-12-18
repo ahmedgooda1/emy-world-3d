@@ -30,7 +30,7 @@ export const STOREY_TILE = {
   cinema: 'stone3', gem: 'stone3', uni: 'stone3', train: 'stone3', tower: 'stone3', ashrafco: 'stone3',
   dorm: 'apart70', flat: 'apart70', station: 'apart70', rest: 'apart70',
   cafe: 'plaster3', mosque: 'plaster3', villa: 'plaster3', bday: 'plaster3',
-  mall: 'modern3', airport: 'modern3',
+  mall: 'modern3', airport: 'modern3', nile: 'nileside',
 };
 // rooftop caps: 3:2 paintings of a Cairo parapet with sky above it. the bottom 18% carries
 // part of the storey below the parapet, so it is cropped before the cap goes on
@@ -40,7 +40,7 @@ export const ROOF_CAP = {
   rest: 'roof_cairo', bday: 'roof_cairo', tower: 'roof_cairo', wed: 'roof_cairo',
   flat: 'roof_cairo', train: 'roof_cairo',
   mall: 'roof_modern', airport: 'roof_modern',
-  park: 'roof_cairo',
+  park: 'roof_cairo', nile: 'roof_cairo',
 };
 // the cap image runs, bottom to top: the storey under the parapet, the parapet itself, then
 // water tanks, dishes and laundry against sky. only the parapet and the clutter are used, so
@@ -103,7 +103,9 @@ const CFG = {
   // up off the shopfront band so the arch and its sign read at park-gate size
   park: { w: 34, d: 16, h: 6.1, kind: 'fair', band: 1.6 },
   mall: { w: 18, d: 14, h: 12, color: 0xe6d6bc, kind: 'mall' },
-  nile: { w: 40, d: 26, h: 0, kind: 'nile', open: true },
+  // the marina is a real Nile-side building now: the painted jetty plate is its front, with
+  // the arched Nile-side storey tile above it
+  nile: { w: 40, d: 16, h: 12, kind: 'nile', band: 1.6 },
   party: { w: 22, d: 16, h: 0, kind: 'stage', open: true },
   rest: { w: 14, d: 12, h: 7, color: 0xdcb894, kind: 'generic' },
   zoo: { w: 24, d: 18, h: 5, color: 0xd6c6a4, kind: 'zoo', open: true },
@@ -758,23 +760,8 @@ export function buildWorld(scene) {
         break;
       }
       case 'nile': {
-        const water = new THREE.Mesh(
-          new THREE.PlaneGeometry(46, 30),
-          new THREE.MeshStandardMaterial({ color: 0x3f7fa8, roughness: 0.15, metalness: 0.35 })
-        );
-        water.rotation.x = -Math.PI / 2;
-        water.position.set(0, 0.2, 6);
-        group.add(water);
-        const hull = box(1.8, 0.7, 6.5, 0x8b5e3c);
-        hull.position.set(2, 0.7, 4);
-        group.add(hull);
-        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 7, 6), mat(0x6b5540));
-        mast.position.set(2, 4, 1.5);
-        group.add(mast);
-        const sail = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 5.4), mat(0xfff6e2, { side: THREE.DoubleSide }));
-        sail.position.set(2, 4.4, 2.6);
-        sail.rotation.y = Math.PI / 2;
-        group.add(sail);
+        // the painted jetty plate is the marina's front now, so the stand-in props are gone:
+        // no boat floating on a flat blue plane, no sign hanging on a post
         break;
       }
       case 'stage': {
