@@ -19,6 +19,13 @@ export const PLATE_ASPECT = 0.8 / (1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM); // v
 // the street, and any front wider than the painting is filled with the building's own plaster
 export const PLATE_BAND_H = 3.8; // the cafe's painted door measures 1.89 m at 3.4, so 3.8 puts it at a real 2.1 m
 
+// upper storeys: each tile paints three Cairo floors, cornice at its top edge and a string
+// course at its bottom edge, so a stack reads as floor bands. The ground floor stays the
+// painted plate, so the building grows upwards from the band and never stretches the shop.
+export const STOREY_FLOOR = 3.1; // one painted floor in metres
+export const STOREY_FLOORS_PER_TILE = 3;
+export const STOREY_TILE = { cafe: 'plaster3' };
+
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
 let readyResolve;
@@ -284,9 +291,13 @@ export function buildWorld(scene) {
     kerb.renderOrder = -1;
     scene.add(kerb);
 
-    const d = cfg.d, h = cfg.h;
+    const d = cfg.d;
+    const tileId = p.facade ? STOREY_TILE[p.id] : null;
+    const tileH = tileId ? STOREY_FLOOR * STOREY_FLOORS_PER_TILE : 0;
+    const h = tileId ? PLATE_BAND_H + tileH + 0.5 : cfg.h;
     if (h > 0) doors.push({ x: cx, side: Math.sign(cz) || 1 });
     const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
+    const tileTex = tileId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + tileId + '.webp') : null;
     // the painting fills the street-level band of the front, edge to edge at its own 4:5 shape;
     // above that band a tall block goes on in plaster with real windows, so a shopfront never becomes a tower
     const plateH = facadeTex ? Math.min(h, PLATE_BAND_H) : 0;
@@ -352,8 +363,24 @@ export function buildWorld(scene) {
           }
         });
 
+        // the painted upper floors: the tile is the wall, cropped to the front's width so the
+        // ground floor keeps the scale the door set, and every painted floor stays 3.1 m
+        if (tileTex) {
+          tileTex.wrapS = tileTex.wrapT = THREE.ClampToEdgeWrapping;
+          const natW = tileH * 0.8;
+          const uFrac = Math.min(1, plateW / natW);
+          tileTex.repeat.set(uFrac, 1);
+          tileTex.offset.set((1 - uFrac) / 2, 0);
+          const upper = new THREE.Mesh(
+            new THREE.PlaneGeometry(plateW, tileH),
+            new THREE.MeshBasicMaterial({ map: tileTex, toneMapped: false })
+          );
+          upper.position.set(0, plateH + tileH / 2, d / 2 + 0.012);
+          group.add(upper);
+        }
+
         // floors above the painted band, so a tall block reads as a building and not a stretched shop
-        if (h > plateH + 1.4) {
+        if (!tileTex && h > plateH + 1.4) {
           const fCols = Math.max(2, Math.round(w / 2.2));
           for (let fy = plateH + 1.5; fy + 1.2 < h; fy += 3.0) {
             for (let c = 0; c < fCols; c++) {
