@@ -275,9 +275,14 @@ function updateCamera(dt) {
   desired.y = Math.max(desired.y, 1.0);
   if (mode === 'interior' && activeInterior) {
     const b = activeInterior.bounds;
-    desired.x = THREE.MathUtils.clamp(desired.x, b.minX + 0.4, b.maxX - 0.4);
-    desired.z = THREE.MathUtils.clamp(desired.z, b.minZ + 0.4, b.maxZ - 0.4);
-    desired.y = Math.min(desired.y, 3.9);
+    const cx = THREE.MathUtils.clamp(desired.x, b.minX + 0.4, b.maxX - 0.4);
+    const cz = THREE.MathUtils.clamp(desired.z, b.minZ + 0.4, b.maxZ - 0.4);
+    // if a wall shortens the pull-back, rise instead: look down the room from above
+    // rather than shoving the camera into the character's back
+    const lost = Math.hypot(desired.x - cx, desired.z - cz);
+    desired.x = cx;
+    desired.z = cz;
+    desired.y = Math.min(desired.y + lost * 0.8, 5.4);
   }
   // last guard: never leave the camera inside geometry, whatever else happened above
   if (cameraBlocked(desired)) {
@@ -623,9 +628,9 @@ function enterPlace(id, silent = false) {
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.7, 0, 2.7);
   camTarget.set(0, 1.6, 1.6);
-  cam.dist = 6.4;
+  cam.dist = 11;
   cam.yaw = 0;
-  cam.pitch = 0.08;
+  cam.pitch = 0.33;
   el('exitBtn').classList.remove('hidden');
   setAction(null);
   if (!silent) toast(p.blurb, 4200);

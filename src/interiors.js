@@ -68,7 +68,7 @@ export function buildInterior(place) {
   scene.add(floor);
   if (!midway) scene.add(runner);
 
-  const wallMat = m(0x3a2a30);
+  const wallMat = m(midway ? 0x6b5140 : 0x3a2a30);
   if (!midway) {
     const walls = [
       [0, H / 2, -D / 2, W, H, 0.3],
@@ -92,7 +92,7 @@ export function buildInterior(place) {
   lintel.position.set(0, H - 0.4, D / 2);
   scene.add(lintel);
 
-  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0x241a20));
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(midway ? 0x4a3a30 : 0x241a20));
   ceiling.position.y = H;
   scene.add(ceiling);
 
@@ -339,9 +339,9 @@ export function buildInterior(place) {
   hotspot.add(spot);
   scene.add(hotspot);
 
-  const ambient = new THREE.HemisphereLight(0xffe0b8, 0x2a2030, midway ? 0.85 : 0.42);
+  const ambient = new THREE.HemisphereLight(0xffe6c4, 0x4a3a34, midway ? 1.25 : 0.42);
   scene.add(ambient);
-  const warm = new THREE.PointLight(0xffc98a, midway ? 26 : 14, midway ? 26 : 18, 2);
+  const warm = new THREE.PointLight(0xffc98a, midway ? 34 : 14, midway ? 26 : 18, 2);
   warm.position.set(0, H - 0.6, midway ? 6 : 1);
   scene.add(warm);
   const screenLight = new THREE.PointLight(0xa8c0ff, 40, 20, 2);
