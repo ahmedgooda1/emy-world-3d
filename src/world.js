@@ -4,7 +4,7 @@ import { PLACES } from './data/places.js';
 import { buildCairoFacade } from './facade.js';
 import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture } from './signs.js';
 import { PLATE_TONE } from './data/tones.js';
-import { CAP_TINT } from './data/capTones.js';
+import { CAP_TINT, TILE_TONE } from './data/capTones.js';
 
 export const S = 1.0; // map units -> 3D metres
 export const FACADE_ASPECT = 4 / 5; // painted facade plate, width / height
@@ -379,9 +379,12 @@ export function buildWorld(scene) {
         const flankPlinth = box(w + 0.2, 0.8, d + 0.2, new THREE.Color(sideTone).multiplyScalar(0.82).getHex());
         flankPlinth.position.y = 0.4;
         group.add(flankPlinth);
-        const flankCornice = box(w + 0.34, 0.3, d + 0.34, capTone);
-        flankCornice.position.y = h - 0.15;
-        group.add(flankCornice);
+        // the flank cornice stops at the corner, so it never draws a pale line across the front
+        [-1, 1].forEach((sx) => {
+          const fc = box(0.32, 0.3, d + 0.34, capTone);
+          fc.position.set(sx * (w / 2 + 0.05), h - 0.15, 0);
+          group.add(fc);
+        });
 
         // side walls are what a player sees most of on a narrow street, so they get real
         // openings: a stone surround, a window set back inside it, a sill, shutters on some,
@@ -498,7 +501,9 @@ export function buildWorld(scene) {
         }
 
         // a thin parapet cap at the very top, not a band framing the front
-        const cornice = box(w + 0.24, 0.34, d + 0.24, capTone);
+        // the roofline ring takes the tone of the painted front it stands on, not the flank
+        // plaster, so the top of the building does not end in a pale ribbon
+        const cornice = box(w + 0.24, 0.34, d + 0.24, TILE_TONE[p.id] || capTone);
         cornice.position.y = h + 0.17;
         group.add(cornice);
         const roofSlab = box(w + 0.1, 0.25, d + 0.1, 0x8b6f4d);
