@@ -187,12 +187,65 @@ export function buildWorld(scene) {
     colliders.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
   };
 
+  // ---------------------------------------------------------------- street plan
+  // one avenue along X with buildings on both sides facing it, so the street has
+  // two walls, a road surface, kerbs and a raised walk in front of every facade
+  const ROAD_HALF = 5.2;
+  const WALK = 3.0;
+  const GAP = 2.4;
+  const DEFAULT_CFG = { w: 14, d: 12, h: 8, color: PALETTE.wall, kind: 'generic' };
+  const widthOf = (pl, cf) => (cf.h > 0 && pl.facade ? cf.h * FACADE_ASPECT : cf.w);
+
+  const rowSouth = []; // +Z side, front turned to -Z (toward the road)
+  const rowNorth = []; // -Z side, front turned to +Z
+  const openLots = [];
+  PLACES.forEach((pl, i) => {
+    const cf = CFG[pl.id] || DEFAULT_CFG;
+    const item = { pl, cf, w: widthOf(pl, cf) };
+    if (cf.h > 0) (i % 2 === 0 ? rowSouth : rowNorth).push(item);
+    else openLots.push(item);
+  });
+
+  const layout = new Map();
+  let streetMinX = 0;
+  let streetMaxX = 0;
+  function layRow(items, facing) {
+    const total = items.reduce((sum, it) => sum + it.w, 0) + GAP * Math.max(0, items.length - 1);
+    let x = -total / 2;
+    streetMinX = Math.min(streetMinX, x);
+    for (const it of items) {
+      const cxRow = x + it.w / 2;
+      const side = facing === 0 ? -1 : 1;
+      layout.set(it.pl.id, { x: cxRow, z: side * (ROAD_HALF + WALK + it.cf.d / 2), facing });
+      x += it.w + GAP;
+      streetMaxX = Math.max(streetMaxX, x);
+    }
+  }
+  layRow(rowSouth, Math.PI);
+  layRow(rowNorth, 0);
+  // open ground (parks, the nile, the pyramids) sits behind the rows, still walkable
+  openLots.forEach((it, i) => {
+    const side = i % 2 === 0 ? 1 : -1;
+    layout.set(it.pl.id, {
+      x: -70 + i * 42,
+      z: side * (ROAD_HALF + WALK + it.cf.d / 2 + 46),
+      facing: side > 0 ? Math.PI : 0,
+    });
+  });
+
   for (const p of PLACES) {
-    const cfg = CFG[p.id] || { w: 14, d: 12, h: 8, color: PALETTE.wall, kind: 'generic' };
-    const cx = p.x * S;
-    const cz = p.z * S;
+    const cfg = CFG[p.id] || DEFAULT_CFG;
+    const spot = layout.get(p.id) || { x: p.x * S, z: p.z * S, facing: 0 };
+    const cx = spot.x;
+    const cz = spot.z;
+    const facing = spot.facing;
+    const cosF = Math.cos(facing);
+    const sinF = Math.sin(facing);
+    // local offsets inside a rotated group still need world coordinates for colliders
+    const toWorld = (lx, lz) => ({ x: cx + lx * cosF + lz * sinF, z: cz - lx * sinF + lz * cosF });
     const group = new THREE.Group();
     group.position.set(cx, 0.12, cz);
+    group.rotation.y = facing;
     scene.add(group);
 
     // stone plaza pad
@@ -399,7 +452,8 @@ export function buildWorld(scene) {
         const wall = box(w + 6, 1.4, 0.3, 0xe8d9bc);
         wall.position.set(0, 0.7, d / 2 + 8);
         group.add(wall);
-        addCollider(cx, cz + d / 2 + 8, w + 6, 0.4);
+        const villaWall = toWorld(0, d / 2 + 8);
+        addCollider(villaWall.x, villaWall.z, w + 6, 0.4);
         break;
       }
       case 'cafe': {
@@ -486,7 +540,8 @@ export function buildWorld(scene) {
           spot.rotation.x = 0.5;
           group.add(spot);
         });
-        addCollider(cx, cz, 14, 9);
+        const stageC = toWorld(0, 0);
+        addCollider(stageC.x, stageC.z, 14, 9);
         break;
       }
       case 'zoo': {
@@ -534,21 +589,159 @@ export function buildWorld(scene) {
     // plaza furniture
     if (cfg.kind !== 'nile') {
       const palmL = palm(4.6);
-      palmL.position.set(-padW / 2 + 2.2, 0.12, padD / 2 - 2.2);
+      const palmLp = toWorld(-padW / 2 + 2.2, padD / 2 - 2.2);
+      palmL.position.set(palmLp.x, 0.12, palmLp.z);
       scene.add(palmL);
-      addCollider(cx - padW / 2 + 2.2, cz + padD / 2 - 2.2, 0.6, 0.6);
+      addCollider(palmLp.x, palmLp.z, 0.6, 0.6);
       const palmR = palm(4.0);
-      palmR.position.set(padW / 2 - 2.2, 0.12, padD / 2 - 2.2);
+      const palmRp = toWorld(padW / 2 - 2.2, padD / 2 - 2.2);
+      palmR.position.set(palmRp.x, 0.12, palmRp.z);
       scene.add(palmR);
-      addCollider(cx + padW / 2 - 2.2, cz + padD / 2 - 2.2, 0.6, 0.6);
+      addCollider(palmRp.x, palmRp.z, 0.6, 0.6);
       const lamp = lampPost();
-      lamp.position.set(padW / 2 - 1.2, 0.12, -padD / 2 + 1.2);
+      const lampp = toWorld(padW / 2 - 1.2, -padD / 2 + 1.2);
+      lamp.position.set(lampp.x, 0.12, lampp.z);
       scene.add(lamp);
-      addCollider(cx + padW / 2 - 1.2, cz - padD / 2 + 1.2, 0.5, 0.5);
+      addCollider(lampp.x, lampp.z, 0.5, 0.5);
     }
 
-    const entrance = { x: cx, z: cz + d / 2 + 2.5 };
+    const entranceLocal = toWorld(0, d / 2 + 2.5);
+    const entrance = { x: entranceLocal.x, z: entranceLocal.z };
     places.set(p.id, { place: p, center: { x: cx, z: cz }, entrance, group });
+  }
+
+  // ---------------------------------------------------------------- the avenue
+  const roadLen = streetMaxX - streetMinX + 26;
+  const roadCx = (streetMinX + streetMaxX) / 2;
+  const roadTex = stoneTexture().clone();
+  roadTex.needsUpdate = true;
+  roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
+  roadTex.repeat.set(roadLen / 8, 1.6);
+  const road = new THREE.Mesh(
+    new THREE.BoxGeometry(roadLen, 0.12, ROAD_HALF * 2),
+    new THREE.MeshStandardMaterial({ color: 0x9a9083, map: roadTex, roughness: 1 })
+  );
+  road.position.set(roadCx, 0, 0);
+  road.receiveShadow = true;
+  scene.add(road);
+  walkables.push({ minX: roadCx - roadLen / 2, maxX: roadCx + roadLen / 2, minZ: -ROAD_HALF, maxZ: ROAD_HALF, h: 0.06 });
+
+  // kerb stones down both sides, so the road has an edge
+  [-1, 1].forEach((sz) => {
+    const kerbLine = new THREE.Mesh(new THREE.BoxGeometry(roadLen, 0.18, 0.34), mat(0xcfc3a6));
+    kerbLine.position.set(roadCx, 0.09, sz * (ROAD_HALF + 0.17));
+    kerbLine.receiveShadow = true;
+    scene.add(kerbLine);
+  });
+
+  // ---------------------------------------------------------------- street life
+  const WOOD = 0x8a6a44;
+  const WOOD_D = 0x6b4f31;
+  function crate(x, z, size = 0.62, ry = 0) {
+    const g = new THREE.Group();
+    const b = box(size, size, size, WOOD);
+    b.position.y = size / 2;
+    g.add(b);
+    [-1, 1].forEach((sx) => {
+      const slat = box(size * 0.08, size * 0.9, size * 1.02, WOOD_D);
+      slat.position.set(sx * size * 0.32, size / 2, 0);
+      g.add(slat);
+    });
+    const lid = box(size * 1.02, size * 0.08, size * 1.02, WOOD_D);
+    lid.position.y = size * 0.96;
+    g.add(lid);
+    g.position.set(x, 0.12, z);
+    g.rotation.y = ry;
+    scene.add(g);
+    addCollider(x, z, size, size);
+    return g;
+  }
+
+  function bench(x, z, ry) {
+    const g = new THREE.Group();
+    const seat = box(1.7, 0.09, 0.46, WOOD);
+    seat.position.y = 0.45;
+    g.add(seat);
+    const back = box(1.7, 0.42, 0.08, WOOD);
+    back.position.set(0, 0.72, -0.19);
+    g.add(back);
+    [-0.72, 0.72].forEach((lx) => {
+      const leg = box(0.1, 0.45, 0.42, WOOD_D);
+      leg.position.set(lx, 0.22, 0);
+      g.add(leg);
+    });
+    g.position.set(x, 0.12, z);
+    g.rotation.y = ry;
+    scene.add(g);
+    addCollider(x, z, 1.7, 0.6);
+    return g;
+  }
+
+  function cart(x, z, ry) {
+    const g = new THREE.Group();
+    const bed = box(2.0, 0.16, 1.1, WOOD);
+    bed.position.y = 0.78;
+    g.add(bed);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+      const rail = box(0.08, 0.34, 0.08, WOOD_D);
+      rail.position.set(sx * 0.92, 0.98, sz * 0.48);
+      g.add(rail);
+    });
+    [-0.72, 0.72].forEach((wx) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 14), mat(0x4a3524));
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(wx, 0.42, 0.6);
+      g.add(wheel);
+    });
+    const handle = box(0.08, 0.08, 1.5, WOOD_D);
+    handle.position.set(0, 0.62, -1.2);
+    handle.rotation.x = -0.16;
+    g.add(handle);
+    [[-0.4, 0], [0.15, 0.1], [0.6, -0.05]].forEach(([sx, sz], i) => {
+      const sack = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), mat(i % 2 ? 0xc9a878 : 0xd8c39a));
+      sack.scale.set(1, 0.8, 0.9);
+      sack.position.set(sx, 0.98, sz);
+      g.add(sack);
+    });
+    g.position.set(x, 0.12, z);
+    g.rotation.y = ry;
+    scene.add(g);
+    addCollider(x, z, 2.0, 1.2);
+    return g;
+  }
+
+  function streetTree(x, z, height = 4.4) {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, height * 0.55, 8), mat(0x7a5a3a));
+    trunk.position.y = height * 0.28;
+    g.add(trunk);
+    const leafMat = mat(0x5c7f42, { roughness: 1 });
+    [[0, 0.62, 0, 1.0], [-0.5, 0.5, 0.2, 0.7], [0.5, 0.55, -0.15, 0.75], [0.1, 0.8, 0.1, 0.62]].forEach(([lx, ly, lz, sc]) => {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(1.0 * sc, 10, 8), leafMat);
+      leaf.position.set(lx, height * ly, lz);
+      leaf.scale.set(1.1, 0.9, 1.1);
+      g.add(leaf);
+    });
+    g.position.set(x, 0.12, z);
+    scene.add(g);
+    addCollider(x, z, 0.5, 0.5);
+    return g;
+  }
+
+  // a scatter of things at human scale down both pavements
+  const walkZ = ROAD_HALF + 1.35;
+  const props = [
+    ['crate', -34, 1, 0.2], ['cart', -27, -1, 0], ['bench', -21, -1, 0],
+    ['tree', -14, 1, 4.6], ['crate', -9, 1, 0.6], ['tree', 3, -1, 4.2],
+    ['bench', 9, 1, 0], ['crate', 15, -1, 0.1], ['cart', 22, 1, 0],
+    ['tree', 30, -1, 4.8], ['bench', 37, -1, 0], ['crate', 44, 1, 0.4],
+  ];
+  for (const [kind, px, side, extra] of props) {
+    const z = side * walkZ;
+    if (kind === 'crate') crate(px, z, 0.6, extra);
+    else if (kind === 'bench') bench(px, z, side > 0 ? Math.PI : 0);
+    else if (kind === 'cart') cart(px, z, side > 0 ? Math.PI : 0);
+    else streetTree(px, z, extra);
   }
 
   // parked cars are parked (they read as green boxes at phone distance); they come
