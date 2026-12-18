@@ -78,7 +78,7 @@ export function buildInterior(place) {
 
   if (variant === 'auditorium') {
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.4), new THREE.MeshBasicMaterial({ color: 0xfff2cf }));
-    screen.position.set(0, 2.6, -D / 2 + 0.2);
+    screen.position.set(0, 2.6, -D / 2 + 0.3);
     scene.add(screen);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(11.8, 6.2, 0.3), m(0x1b1220));
     frame.position.set(0, 2.6, -D / 2 + 0.05);
