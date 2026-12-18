@@ -325,16 +325,18 @@ export function buildInterior(place) {
 
   // the hotspot: a glowing marker the player walks up to
   const hotspot = new THREE.Group();
-  hotspot.position.set(0, 0, -D / 2 + 1.7);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.09, 8, 24), m(0xffd98a, { emissive: 0xffd98a, emissiveIntensity: 1.2 }));
+  // on the midway the marker sits off to one side, away from the base of the painting,
+  // and glows gently: dead centre it read as a blown-out white pool on the floor
+  hotspot.position.set(midway ? -2.7 : 0, 0, midway ? -D / 2 + 3.4 : -D / 2 + 1.7);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(midway ? 0.9 : 1.2, midway ? 0.07 : 0.09, 8, 24), m(0xffd98a, { emissive: 0xffd98a, emissiveIntensity: midway ? 0.5 : 1.2 }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   hotspot.add(ring);
-  const pad = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), m(0xffd98a, { emissive: 0xffb347, emissiveIntensity: 0.9 }));
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(midway ? 0.55 : 0.75, 20), m(0xffd98a, { emissive: 0xffb347, emissiveIntensity: midway ? 0.35 : 0.9 }));
   pad.rotation.x = -Math.PI / 2;
   pad.position.y = 0.03;
   hotspot.add(pad);
-  const spot = new THREE.PointLight(0xffc98a, 5, 6, 2);
+  const spot = new THREE.PointLight(0xffc98a, midway ? 2.5 : 5, 6, 2);
   spot.position.set(0, 1.2, 0);
   hotspot.add(spot);
   scene.add(hotspot);
