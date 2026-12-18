@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PLACES } from './data/places.js';
 import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture } from './signs.js';
 
@@ -251,9 +252,13 @@ export function buildWorld(scene) {
     // stone plaza pad
     const padW = cfg.w + 6;
     const padD = cfg.d + 6;
+    const padTex = stoneTexture().clone();
+    padTex.needsUpdate = true;
+    padTex.wrapS = padTex.wrapT = THREE.RepeatWrapping;
+    padTex.repeat.set(padW / 2, padD / 4); // one slab about a metre across
     const pad = new THREE.Mesh(
       new THREE.BoxGeometry(padW, 0.12, padD),
-      new THREE.MeshStandardMaterial({ color: 0xcbb392, map: stoneTexture(), roughness: 1 })
+      new THREE.MeshStandardMaterial({ color: 0xcbb392, map: padTex, roughness: 1 })
     );
     pad.position.set(cx, 0.06, cz);
     scene.add(pad);
@@ -598,7 +603,7 @@ export function buildWorld(scene) {
   const roadTex = stoneTexture().clone();
   roadTex.needsUpdate = true;
   roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
-  roadTex.repeat.set(roadLen / 8, 1.6);
+  roadTex.repeat.set(roadLen / 4, (ROAD_HALF * 2) / 4);
   const road = new THREE.Mesh(
     new THREE.BoxGeometry(roadLen, 0.12, ROAD_HALF * 2),
     new THREE.MeshStandardMaterial({ color: 0x9a9083, map: roadTex, roughness: 1 })
@@ -608,11 +613,19 @@ export function buildWorld(scene) {
   scene.add(road);
   walkables.push({ minX: roadCx - roadLen / 2, maxX: roadCx + roadLen / 2, minZ: -ROAD_HALF, maxZ: ROAD_HALF, h: 0.06 });
 
-  // kerb stones down both sides, so the road has an edge
+  // kerb stones as individual units down both sides, so the road has a real edge
+  const KERB_LEN = 1.15;
   [-1, 1].forEach((sz) => {
-    const kerbLine = new THREE.Mesh(new THREE.BoxGeometry(roadLen, 0.18, 0.34), mat(0xcfc3a6));
-    kerbLine.position.set(roadCx, 0.09, sz * (ROAD_HALF + 0.17));
+    const geos = [];
+    for (let kx = roadCx - roadLen / 2; kx < roadCx + roadLen / 2; kx += KERB_LEN + 0.06) {
+      const g = new THREE.BoxGeometry(KERB_LEN, 0.2, 0.36);
+      g.translate(kx + KERB_LEN / 2, 0.1, sz * (ROAD_HALF + 0.18));
+      geos.push(g);
+    }
+    const merged = mergeGeometries(geos, false);
+    const kerbLine = new THREE.Mesh(merged, mat(0xcfc3a6));
     kerbLine.receiveShadow = true;
+    kerbLine.castShadow = true;
     scene.add(kerbLine);
   });
 
