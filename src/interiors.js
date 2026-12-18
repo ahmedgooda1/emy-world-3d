@@ -13,7 +13,7 @@ const VARIANTS = {
   cafe: 'room',
   park: 'midway',
   mall: 'room',
-  nile: 'gallery',
+  nile: 'terrace',
   party: 'auditorium',
 };
 
@@ -49,6 +49,30 @@ function midwayStone() {
   return stoneTex;
 }
 
+let deckTex = null;
+function deckPlanks() {
+  if (deckTex) return deckTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6b4a30';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 8; i++) {
+    const shade = 118 + ((i * 11) % 4) * 10;
+    g.fillStyle = `rgb(${shade + 26},${shade - 6},${shade - 40})`;
+    g.fillRect(0, i * 32 + 1, 256, 30);
+    g.fillStyle = 'rgba(40,24,14,0.45)';
+    g.fillRect(0, i * 32, 256, 2);
+    g.fillStyle = 'rgba(255,226,180,0.07)';
+    g.fillRect(0, i * 32 + 3, 256, 3);
+  }
+  deckTex = new THREE.CanvasTexture(c);
+  deckTex.colorSpace = THREE.SRGBColorSpace;
+  deckTex.wrapS = deckTex.wrapT = THREE.RepeatWrapping;
+  deckTex.repeat.set(4, 14);
+  return deckTex;
+}
+
 export function buildInterior(place) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
@@ -58,7 +82,11 @@ export function buildInterior(place) {
   // the midway is a corridor you walk down to the painted view, not a room: deep, so the
   // painting sits at the far end instead of pressed against your back
   const midway = variant === 'midway';
-  const W = 11, D = midway ? 26 : 13, H = midway ? 7 : 6.5;
+  // the terrace is the marina's version of the same idea: a deep, narrow run of floor that
+  // leads to the painting instead of a room with the plate pressed against your back
+  const terrace = variant === 'terrace';
+  const deep = midway || terrace;
+  const W = 11, D = deep ? 26 : 13, H = deep ? 7 : 6.5;
   const bounds = { minX: -W / 2 + 0.5, maxX: W / 2 - 0.5, minZ: -D / 2 + 0.5, maxZ: D / 2 - 0.5 };
 
   const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0x4a3a30));
@@ -66,10 +94,10 @@ export function buildInterior(place) {
   runner.position.y = 0.02;
   floor.position.y = -0.1;
   scene.add(floor);
-  if (!midway) scene.add(runner);
+  if (!deep) scene.add(runner);
 
-  const wallMat = m(midway ? 0x6b5140 : 0x3a2a30);
-  if (!midway) {
+  const wallMat = m(deep ? (terrace ? 0x6f5a44 : 0x6b5140) : 0x3a2a30);
+  if (!deep) {
     const walls = [
       [0, H / 2, -D / 2, W, H, 0.3],
       [-W / 2, H / 2, 0, 0.3, H, D],
@@ -92,7 +120,7 @@ export function buildInterior(place) {
   lintel.position.set(0, H - 0.4, D / 2);
   scene.add(lintel);
 
-  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(midway ? 0x4a3a30 : 0x241a20));
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(deep ? 0x4a3a30 : 0x241a20));
   ceiling.position.y = H;
   scene.add(ceiling);
 
@@ -102,7 +130,12 @@ export function buildInterior(place) {
     tex.colorSpace = THREE.SRGBColorSpace;
     const plateAspect = 960 / 1200;
     const wallAspect = W / H;
-    if (midway) {
+    if (terrace) {
+      // the marina plate is a deck looking out over the water: show its lower half so the
+      // painted decking runs into the wooden floor and the awning and river sit ahead
+      tex.repeat.set(1, (H / W) * plateAspect);
+      tex.offset.set(0, 0.30);
+    } else if (midway) {
       // full width of the painting across the end wall, showing its lower half so the paved
       // foreground carries on into the room floor instead of a pale band at the wall base
       // show the upper half of the painting, so the wheel and the kiosk roofline are what you
@@ -212,10 +245,10 @@ export function buildInterior(place) {
         }
       }
     }
-  } else if (variant === 'midway') {
+  } else if (deep) {
     // the floor is the painting's paving, and the walls step in twice so the corridor narrows
     // the way the one-point view in the plate does
-    floor.material = new THREE.MeshStandardMaterial({ map: midwayStone(), roughness: 1 });
+    floor.material = new THREE.MeshStandardMaterial({ map: terrace ? deckPlanks() : midwayStone(), roughness: 1 });
     const plaster = m(0x7d6247);
     const STEP = [
       { z0: D / 2, z1: 6, x: W / 2 },
@@ -230,7 +263,7 @@ export function buildInterior(place) {
         scene.add(wall);
         // a striped fascia at eye height on the kiosk side, so the walls are not blank
         if (st.x > W / 2 - 2.5) {
-          const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, len - 0.4), m(0xb8483f));
+          const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, len - 0.4), m(terrace ? 0x2f6f7a : 0xb8483f));
           fascia.position.set(sx * (st.x - 0.24), 2.9, (st.z0 + st.z1) / 2);
           scene.add(fascia);
         }
@@ -242,6 +275,7 @@ export function buildInterior(place) {
     scene.add(endWall);
 
     // two props in the near third, echoing what is painted: a striped kiosk and a bench
+    if (midway) {
     const kiosk = new THREE.Group();
     kiosk.position.set(-3.1, 0, 7.5);
     const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.5, 2.2), m(0xf0e2c8));
@@ -275,6 +309,43 @@ export function buildInterior(place) {
       bench.add(leg);
     });
     scene.add(bench);
+    }
+    if (terrace) {
+      // two café tables on the deck, plus planters, in the near third
+      [-2.6, 2.6].forEach((tx, ti) => {
+        const g = new THREE.Group();
+        g.position.set(tx, 0, ti ? 4.6 : 8.4);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.08, 20), m(0xe6d3b0));
+        top.position.y = 0.74;
+        g.add(top);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.74, 8), m(0x4a3a2c));
+        col.position.y = 0.37;
+        g.add(col);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 12), m(0x3a2e24));
+        foot.position.y = 0.03;
+        g.add(foot);
+        [-1, 1].forEach((cs) => {
+          const chair = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), m(0x8a6a44));
+          chair.position.set(cs * 0.95, 0.46, 0);
+          g.add(chair);
+          const cb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.5), m(0x8a6a44));
+          cb.position.set(cs * 1.18, 0.72, 0);
+          g.add(cb);
+          const cl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.06), m(0x6b4f31));
+          cl.position.set(cs * 0.95, 0.22, 0);
+          g.add(cl);
+        });
+        scene.add(g);
+      });
+      [-1, 1].forEach((sx) => {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.32, 0.7, 10), m(0xa8694a));
+        pot.position.set(sx * (W / 2 - 1.6), 0.35, 2.2);
+        scene.add(pot);
+        const bush = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), m(0x3f6b3a));
+        bush.position.set(sx * (W / 2 - 1.6), 1.05, 2.2);
+        scene.add(bush);
+      });
+    }
 
     // lamp posts down the midway, so the corridor has pools of light and nothing is a silhouette
     [8, 1, -6].forEach((lz) => {
@@ -327,7 +398,7 @@ export function buildInterior(place) {
   const hotspot = new THREE.Group();
   // on the midway the marker sits off to one side, away from the base of the painting,
   // and glows gently: dead centre it read as a blown-out white pool on the floor
-  hotspot.position.set(midway ? -2.7 : 0, 0, midway ? -D / 2 + 3.4 : -D / 2 + 1.7);
+  hotspot.position.set(deep ? -2.7 : 0, 0, deep ? -D / 2 + 3.4 : -D / 2 + 1.7);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(midway ? 0.9 : 1.2, midway ? 0.07 : 0.09, 8, 24), m(0xffd98a, { emissive: 0xffd98a, emissiveIntensity: midway ? 0.5 : 1.2 }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
@@ -341,10 +412,10 @@ export function buildInterior(place) {
   hotspot.add(spot);
   scene.add(hotspot);
 
-  const ambient = new THREE.HemisphereLight(0xffe6c4, 0x4a3a34, midway ? 1.25 : 0.42);
+  const ambient = new THREE.HemisphereLight(0xffe6c4, 0x4a3a34, deep ? 1.25 : 0.42);
   scene.add(ambient);
-  const warm = new THREE.PointLight(0xffc98a, midway ? 15 : 14, midway ? 22 : 18, 2);
-  warm.position.set(0, H - 0.6, midway ? 6 : 1);
+  const warm = new THREE.PointLight(0xffc98a, deep ? 15 : 14, deep ? 22 : 18, 2);
+  warm.position.set(0, H - 0.6, deep ? 6 : 1);
   scene.add(warm);
   const screenLight = new THREE.PointLight(0xa8c0ff, 40, 20, 2);
   screenLight.position.set(0, 3.0, -D / 2 + 1.4);

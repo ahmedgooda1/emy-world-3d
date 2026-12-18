@@ -824,8 +824,10 @@ function updateInterior(dt) {
     const before = player.root.position.clone();
     moveCharacter(player, tmpDir, speed, dt, [], () => 0);
     const b = activeInterior.bounds;
+    // keep 1.6 m off the door wall: the camera pulls back behind the player, and at the door
+    // line it would have no room left and go over his head. The exit is the button anyway.
     player.root.position.x = THREE.MathUtils.clamp(player.root.position.x, b.minX, b.maxX);
-    player.root.position.z = THREE.MathUtils.clamp(player.root.position.z, b.minZ, b.maxZ);
+    player.root.position.z = THREE.MathUtils.clamp(player.root.position.z, b.minZ, b.maxZ - 1.6);
     player.play('walk');
     player.mixer.timeScale = THREE.MathUtils.clamp(speed / 1.60, 0.7, 1.9);
 
