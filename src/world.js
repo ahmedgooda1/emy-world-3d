@@ -17,7 +17,7 @@ export const PLATE_ASPECT = 0.8 / (1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM); // v
 // two thirds of the band, so a 3.4 m band puts the door at about 2.2 m, right for a 1.7 m
 // avatar standing beside it. the building is not sized by the plate, the plate is sized by
 // the street, and any front wider than the painting is filled with the building's own plaster
-export const PLATE_BAND_H = 3.4;
+export const PLATE_BAND_H = 3.8; // the cafe's painted door measures 1.89 m at 3.4, so 3.8 puts it at a real 2.1 m
 
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
