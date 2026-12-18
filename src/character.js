@@ -14,6 +14,39 @@ function std(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...extra });
 }
 
+// cloth read from a texture: soft vertical folds and a weave, so the clothing has
+// surface without spending polygons on geometry folds
+function clothTexture(seed = 1) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 128, 128);
+  let st = seed * 9301 + 49297;
+  const rnd = () => ((st = (st * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 22; i++) {
+    const x = rnd() * 128;
+    const w = 3 + rnd() * 8;
+    const d = 0.74 + rnd() * 0.18;
+    const grad = g.createLinearGradient(x - w, 0, x + w, 0);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.5, `rgba(${Math.round(255 * d)},${Math.round(252 * d)},${Math.round(248 * d)},0.6)`);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(x - w, 0, w * 2, 128);
+  }
+  for (let i = 0; i < 2200; i++) {
+    const a = 0.04 + rnd() * 0.07;
+    g.fillStyle = rnd() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a * 0.85})`;
+    g.fillRect(rnd() * 128, rnd() * 128, 1, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.2, 2.2);
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function joint(parent, name, x, y, z) {
   const g = new THREE.Group();
   g.name = name;
@@ -47,11 +80,14 @@ export function createCharacter(opts = {}) {
   body.name = 'body';
   root.add(body);
 
-  const skinMat = std(skin);
+  const skinMat = std(skin, { roughness: 0.72 });
   const hairMat = std(hair, { roughness: 0.9 });
-  const topMat = std(top);
-  const lowerMat = std(lower);
+  const cloth = clothTexture(3);
+  const topMat = std(top, { roughness: 0.92, map: cloth });
+  const lowerMat = std(lower, { roughness: 0.92, map: cloth });
   const shoeMat = std(shoe, { roughness: 0.6 });
+  const trimMat = std(new THREE.Color(top).multiplyScalar(0.82).getHex(), { roughness: 0.9, map: cloth });
+  const lowerTrim = std(new THREE.Color(lower).multiplyScalar(0.84).getHex(), { roughness: 0.9, map: cloth });
 
   const hips = joint(body, 'hips', 0, 0.62, 0);
   const torso = joint(hips, 'torso', 0, 0, 0);
@@ -71,10 +107,22 @@ export function createCharacter(opts = {}) {
     slope.scale.set(1.1, 0.75, 0.85);
     torso.add(slope);
   }
-  // collar
+  // collar: a stand with a folded edge, open a little at the front
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.055, 0.045, 14), topMat);
   collar.position.y = 0.286;
   torso.add(collar);
+  const collarEdge = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.007, 6, 16), trimMat);
+  collarEdge.position.y = 0.306;
+  collarEdge.rotation.x = Math.PI / 2;
+  torso.add(collarEdge);
+  const placket = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.10, 0.008), trimMat);
+  placket.position.set(0, 0.225, 0.070);
+  torso.add(placket);
+
+  // shirt hem over the waistband
+  const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.082, 0.026, 16), trimMat);
+  hem.position.y = 0.004;
+  torso.add(hem);
 
   // hips: skirt for the girl, shorts for the boy
   if (girl) {
@@ -122,6 +170,26 @@ export function createCharacter(opts = {}) {
   fringe.position.set(0.004, CY + 0.020, 0.002);
   fringe.rotation.set(0.16, 0.08, 0.05);
   head.add(fringe);
+  // mass at the back of the skull, so the silhouette is not a helmet
+  const backMass = new THREE.Mesh(new THREE.SphereGeometry(R * 0.94, 16, 12), hairMat);
+  backMass.position.set(0, CY - 0.006, -0.026);
+  backMass.scale.set(0.96, 1.02, 0.82);
+  head.add(backMass);
+  // the fringe is cut into locks with a part to one side
+  const lockSpec = [
+    { x: -0.042, y: CY + 0.008, rz: 0.62, ry: -0.34, len: 0.050, r: 0.011 },
+    { x: -0.018, y: CY + 0.024, rz: 0.24, ry: -0.14, len: 0.058, r: 0.012 },
+    { x: 0.008, y: CY + 0.026, rz: -0.10, ry: 0.10, len: 0.056, r: 0.012 },
+    { x: 0.034, y: CY + 0.012, rz: -0.52, ry: 0.32, len: 0.048, r: 0.011 },
+  ];
+  for (const spec of lockSpec) {
+    const lock = new THREE.Mesh(new THREE.CapsuleGeometry(spec.r, spec.len, 3, 8), hairMat);
+    lock.position.set(spec.x, spec.y, R * 0.84);
+    lock.rotation.set(0.34, spec.ry, spec.rz);
+    lock.scale.set(1, 1, 0.8);
+    head.add(lock);
+  }
+
   // volume at the sides so the head is not a ball
   for (const sgn of [1, -1]) {
     const side = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), hairMat);
@@ -165,13 +233,34 @@ export function createCharacter(opts = {}) {
     const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.12, 3, 9), topMat);
     upper.position.y = -0.082;
     shoulder.add(upper);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.029, 0.022, 12), trimMat);
+    cuff.position.y = -0.158;
+    shoulder.add(cuff);
     const elbow = joint(shoulder, `elbow${side}`, 0, -0.165, 0);
     elbow.rotation.x = 0.16;
     const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.10, 3, 9), skinMat);
     fore.position.y = -0.072;
     elbow.add(fore);
-    const hand = addMesh(elbow, new THREE.SphereGeometry(0.030, 10, 8), skinMat, -0.145);
-    hand.scale.set(0.85, 1.1, 0.7);
+    // hand: palm, four fingers and a thumb, hanging open
+    const hand = new THREE.Group();
+    hand.name = `hand${side}`;
+    hand.position.y = -0.140;
+    const palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.0165, 0.026, 3, 8), skinMat);
+    palm.position.y = -0.012;
+    palm.scale.set(1.05, 1, 0.62);
+    hand.add(palm);
+    for (let i = 0; i < 4; i++) {
+      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.028, 2, 6), skinMat);
+      f.position.set(-0.0105 + i * 0.0072, -0.044, 0.001);
+      f.rotation.z = (i - 1.5) * 0.06;
+      f.rotation.x = 0.10;
+      hand.add(f);
+    }
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0065, 0.022, 2, 6), skinMat);
+    thumb.position.set(0.017, -0.022, 0.006);
+    thumb.rotation.z = -0.95;
+    hand.add(thumb);
+    elbow.add(hand);
     return { shoulder, elbow };
   }
   arm('L');
@@ -184,6 +273,11 @@ export function createCharacter(opts = {}) {
     const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.040, 0.20, 3, 9), girl ? skinMat : lowerMat);
     thigh.position.y = -0.12;
     hip.add(thigh);
+    if (!girl) {
+      const legHem = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.036, 0.020, 12), lowerTrim);
+      legHem.position.y = -0.255;
+      hip.add(legHem);
+    }
     const knee = joint(hip, `knee${side}`, 0, -0.28, 0);
     const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.20, 3, 9), skinMat);
     shin.position.y = -0.11;
@@ -257,19 +351,38 @@ function q(name, prop, times, values) {
 function makeClips() {
   const T = [0, 0.25, 0.5, 0.75, 1];
 
+  // nine keys per stride: heel strike, weight over the foot, toe off, swing through
+  const W = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+  const shift = (arr) => arr.slice(4, 8).concat(arr.slice(0, 5));
+  const hipL = [0.46, 0.34, 0.14, -0.12, -0.34, -0.16, 0.06, 0.32, 0.46];
+  const hipR = shift(hipL);
+  const kneeL = [0.10, 0.16, 0.12, 0.26, 0.52, 0.95, 0.72, 0.22, 0.10];
+  const kneeR = shift(kneeL);
+  const ankleL = [-0.16, 0.02, 0.06, 0.20, 0.38, -0.10, -0.22, -0.16, -0.16];
+  const ankleR = shift(ankleL);
+  const shoulderL = [-0.34, -0.20, -0.02, 0.18, 0.34, 0.20, 0.02, -0.18, -0.34];
+  const shoulderR = shift(shoulderL);
+  const elbowL = [-0.30, -0.24, -0.20, -0.26, -0.34, -0.40, -0.42, -0.36, -0.30];
+  const elbowR = shift(elbowL);
+  const bob = [0.598, 0.614, 0.606, 0.594, 0.598, 0.614, 0.606, 0.594, 0.598];
+  const sway = [0.03, 0.012, 0.0, -0.012, -0.03, -0.012, 0.0, 0.012, 0.03];
+
   const walk = new THREE.AnimationClip('walk', 0.95, [
-    q('hipL', 'rotation[x]', T, [0.5, 0, -0.5, 0, 0.5]),
-    q('hipR', 'rotation[x]', T, [-0.5, 0, 0.5, 0, -0.5]),
-    q('kneeL', 'rotation[x]', T, [0.08, 0.06, 0.3, 0.85, 0.08]),
-    q('kneeR', 'rotation[x]', T, [0.3, 0.85, 0.08, 0.06, 0.3]),
-    q('shoulderL', 'rotation[x]', T, [-0.42, 0, 0.42, 0, -0.42]),
-    q('shoulderR', 'rotation[x]', T, [0.42, 0, -0.42, 0, 0.42]),
-    q('elbowL', 'rotation[x]', T, [-0.28, -0.14, -0.28, -0.42, -0.28]),
-    q('elbowR', 'rotation[x]', T, [-0.28, -0.42, -0.28, -0.14, -0.28]),
-    q('hips', 'position[y]', T, [0.6, 0.622, 0.6, 0.622, 0.6]),
-    q('torso', 'rotation[z]', T, [0.045, 0, -0.045, 0, 0.045]),
-    q('torso', 'rotation[y]', T, [-0.06, 0, 0.06, 0, -0.06]),
-    q('head', 'rotation[z]', T, [-0.03, 0, 0.03, 0, -0.03]),
+    q('hipL', 'rotation[x]', W, hipL),
+    q('hipR', 'rotation[x]', W, hipR),
+    q('kneeL', 'rotation[x]', W, kneeL),
+    q('kneeR', 'rotation[x]', W, kneeR),
+    q('ankleL', 'rotation[x]', W, ankleL),
+    q('ankleR', 'rotation[x]', W, ankleR),
+    q('shoulderL', 'rotation[x]', W, shoulderL),
+    q('shoulderR', 'rotation[x]', W, shoulderR),
+    q('elbowL', 'rotation[x]', W, elbowL),
+    q('elbowR', 'rotation[x]', W, elbowR),
+    q('hips', 'position[y]', W, bob),
+    q('hips', 'rotation[z]', W, sway),
+    q('torso', 'rotation[y]', W, [0.07, 0.035, 0, -0.035, -0.07, -0.035, 0, 0.035, 0.07]),
+    q('torso', 'rotation[x]', W, [0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03]),
+    q('head', 'rotation[y]', W, [-0.04, -0.02, 0, 0.02, 0.04, 0.02, 0, -0.02, -0.04]),
   ]);
 
   const run = new THREE.AnimationClip('run', 0.62, [
