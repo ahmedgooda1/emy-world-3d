@@ -5,7 +5,7 @@ import { buildCairoFacade } from './facade.js';
 import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture } from './signs.js';
 
 export const S = 1.0; // map units -> 3D metres
-export const FACADE_ASPECT = 560 / 434; // cropped painted facade, width / height
+export const FACADE_ASPECT = 4 / 5; // painted facade plate, width / height
 
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
