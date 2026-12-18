@@ -168,9 +168,12 @@ scene.add(emy.root);
 shadeAll(player.root);
 shadeAll(emy.root);
 
-const startPos = new THREE.Vector3(-58, 0.12, 76);
+// spawn out on the plaza with the city in front of him and the villa behind, so the
+// opening frame has depth instead of the villa's own wall
+const START_YAW = -Math.PI / 2 + 0.30 + Math.PI;
+const startPos = new THREE.Vector3(-44, 0.12, 96);
 player.root.position.copy(startPos);
-player.root.rotation.y = Math.PI;
+player.root.rotation.y = START_YAW;
 emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
 
 // a ring of light on the ground at the next stop, instead of anything floating over the player
@@ -190,7 +193,7 @@ nextMarker.add(markerRing, markerBeam);
 scene.add(nextMarker);
 
 // ---------------------------------------------------------------- camera rig
-const cam = { yaw: 0, pitch: 0.33, dist: 10.5 };
+const cam = { yaw: START_YAW + Math.PI, pitch: 0.33, dist: 10.5 };
 const camTarget = new THREE.Vector3(startPos.x, 1.2, startPos.z);
 let lastDragAt = -10;
 
@@ -452,7 +455,8 @@ function resetProgress() {
   player.root.position.copy(startPos);
   emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
   camTarget.set(startPos.x, 1.2, startPos.z);
-  cam.yaw = 0;
+  player.root.rotation.y = START_YAW;
+  cam.yaw = START_YAW + Math.PI;
   refreshHud();
 }
 
