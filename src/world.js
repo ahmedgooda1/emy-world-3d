@@ -586,25 +586,7 @@ export function buildWorld(scene) {
         break;
     }
 
-    // plaza furniture
-    if (cfg.kind !== 'nile') {
-      const palmL = palm(4.6);
-      const palmLp = toWorld(-padW / 2 + 2.2, padD / 2 - 2.2);
-      palmL.position.set(palmLp.x, 0.12, palmLp.z);
-      scene.add(palmL);
-      addCollider(palmLp.x, palmLp.z, 0.6, 0.6);
-      const palmR = palm(4.0);
-      const palmRp = toWorld(padW / 2 - 2.2, padD / 2 - 2.2);
-      palmR.position.set(palmRp.x, 0.12, palmRp.z);
-      scene.add(palmR);
-      addCollider(palmRp.x, palmRp.z, 0.6, 0.6);
-      const lamp = lampPost();
-      const lampp = toWorld(padW / 2 - 1.2, -padD / 2 + 1.2);
-      lamp.position.set(lampp.x, 0.12, lampp.z);
-      scene.add(lamp);
-      addCollider(lampp.x, lampp.z, 0.5, 0.5);
-    }
-
+    // (palms and lamps are placed along the street itself, not per building)
     const entranceLocal = toWorld(0, d / 2 + 2.5);
     const entrance = { x: entranceLocal.x, z: entranceLocal.z };
     places.set(p.id, { place: p, center: { x: cx, z: cz }, entrance, group });
@@ -726,6 +708,29 @@ export function buildWorld(scene) {
     scene.add(g);
     addCollider(x, z, 0.5, 0.5);
     return g;
+  }
+
+  // lamps belong to the street, not to each building: one every 14 m on each side,
+  // set just inside the kerb, and a few palms in the gaps between facades
+  const lampStep = 14;
+  const lampFrom = Math.ceil((roadCx - roadLen / 2 + 6) / lampStep) * lampStep;
+  for (let lx = lampFrom; lx < roadCx + roadLen / 2 - 6; lx += lampStep) {
+    [-1, 1].forEach((side) => {
+      const lp = lampPost();
+      const lz = side * (ROAD_HALF + 0.75);
+      lp.position.set(lx + (side > 0 ? 0 : lampStep / 2), 0.12, lz);
+      scene.add(lp);
+      addCollider(lp.position.x, lz, 0.5, 0.5);
+    });
+  }
+  for (let px = lampFrom - 5; px < roadCx + roadLen / 2 - 8; px += 27) {
+    [-1, 1].forEach((side) => {
+      const pt = palm(5.2);
+      const pz = side * (ROAD_HALF + 2.4);
+      pt.position.set(px + (side > 0 ? 9 : 0), 0.12, pz);
+      scene.add(pt);
+      addCollider(pt.position.x, pz, 0.6, 0.6);
+    });
   }
 
   // a scatter of things at human scale down both pavements
