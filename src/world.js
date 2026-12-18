@@ -208,7 +208,7 @@ export function buildWorld(scene) {
   const WALK = 3.0;
   const GAP = 2.4;
   const DEFAULT_CFG = { w: 14, d: 12, h: 8, color: PALETTE.wall, kind: 'generic' };
-  const widthOf = (pl, cf) => cf.w;
+  const widthOf = (pl, cf) => (cf.h > 0 && pl.facade ? Math.min(cf.h, PLATE_BAND_H) * PLATE_ASPECT : cf.w);
 
   const rowSouth = []; // +Z side, front turned to -Z (toward the road)
   const rowNorth = []; // -Z side, front turned to +Z
@@ -291,7 +291,7 @@ export function buildWorld(scene) {
     // above that band a tall block goes on in plaster with real windows, so a shopfront never becomes a tower
     const plateH = facadeTex ? Math.min(h, PLATE_BAND_H) : 0;
     const plateW = plateH * PLATE_ASPECT;
-    const w = cfg.w;
+    const w = facadeTex ? plateW : cfg.w;
     if (facadeTex) {
       // show only the painted building: no sky strip, no painted pavement
       facadeTex.wrapS = facadeTex.wrapT = THREE.ClampToEdgeWrapping;
