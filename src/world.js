@@ -410,9 +410,9 @@ export function buildWorld(scene) {
     // so it gets a low entrance pavilion at the edge of the lot: a visitor walks up to it,
     // and the painted plate with its name is on the front
     if (h === 0 && p.facade) {
-      const ph = 5.2;
-      const pd = 6;
-      const pw = ph * PLATE_ASPECT;
+      const ph = PLATE_BAND_H + 0.5; // a low gatehouse, the painted band plus its cap
+      const pd = 5;
+      const pw = PLATE_BAND_H * PLATE_ASPECT;
       const pTex = loadPlate(import.meta.env.BASE_URL + p.facade);
       pTex.wrapS = pTex.wrapT = THREE.ClampToEdgeWrapping;
       pTex.repeat.set(1, 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM);
