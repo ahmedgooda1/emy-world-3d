@@ -40,6 +40,7 @@ export const ROOF_CAP = {
   rest: 'roof_cairo', bday: 'roof_cairo', tower: 'roof_cairo', wed: 'roof_cairo',
   flat: 'roof_cairo', train: 'roof_cairo',
   mall: 'roof_modern', airport: 'roof_modern',
+  park: 'roof_cairo',
 };
 // the cap image runs, bottom to top: the storey under the parapet, the parapet itself, then
 // water tanks, dishes and laundry against sky. only the parapet and the clutter are used, so
@@ -98,7 +99,9 @@ const CFG = {
   ashrafco: { w: 14, d: 12, h: 7, color: 0xc9bba6, kind: 'warehouse' },
   villa: { w: 14, d: 12, h: 7, color: 0xf0e2c8, kind: 'villa' },
   cafe: { w: 12, d: 10, h: 6, color: 0xd9a97a, kind: 'cafe' },
-  park: { w: 34, d: 28, h: 0, kind: 'fair', open: true },
+  // the park is a real gateway building now: its painted front is the entrance arch, scaled
+  // up off the shopfront band so the arch and its sign read at park-gate size
+  park: { w: 34, d: 16, h: 6.1, kind: 'fair', band: 1.6 },
   mall: { w: 18, d: 14, h: 12, color: 0xe6d6bc, kind: 'mall' },
   nile: { w: 40, d: 26, h: 0, kind: 'nile', open: true },
   party: { w: 22, d: 16, h: 0, kind: 'stage', open: true },
@@ -326,7 +329,8 @@ export function buildWorld(scene) {
     const capTex = capId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + capId + '.webp') : null;
     // the painting fills the street-level band of the front, edge to edge at its own 4:5 shape;
     // above that band a tall block goes on in plaster with real windows, so a shopfront never becomes a tower
-    const plateH = facadeTex ? Math.min(h, PLATE_BAND_H) : 0;
+    const bandH = PLATE_BAND_H * (cfg.band || 1);
+    const plateH = facadeTex ? Math.min(h, bandH) : 0;
     const plateW = plateH * PLATE_ASPECT;
     const w = facadeTex ? plateW : cfg.w;
     if (facadeTex) {
@@ -748,37 +752,9 @@ export function buildWorld(scene) {
         break;
       }
       case 'fair': {
-        // the rim has to clear a head: the lowest gondola hangs at 4.5 m, and the wheel
-        // sits back from the middle of the lot where the player arrives
-        const wheel = new THREE.Group();
-        wheel.position.set(-6, 12, -7);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(7, 0.25, 8, 32), mat(0xd65c80));
-        wheel.add(rim);
-        for (let i = 0; i < 8; i++) {
-          const spoke = box(0.14, 14, 0.14, 0xf6ecd8);
-          spoke.rotation.z = (i / 8) * Math.PI;
-          wheel.add(spoke);
-          const gond = box(1.1, 1.0, 1.1, i % 2 ? 0xffd98a : 0x6fa8d6);
-          gond.position.set(Math.cos((i / 8) * Math.PI * 2) * 7, Math.sin((i / 8) * Math.PI * 2) * 7, 0);
-          wheel.add(gond);
-        }
-        group.add(wheel);
-        animated.push((dt) => { wheel.rotation.z += dt * 0.18; });
-        [-1, 1].forEach((s) => {
-          const leg = box(0.4, 12, 0.4, 0xb8a68a);
-          leg.position.set(-6, 6, -7 + s * 3);
-          leg.rotation.x = s * 0.22;
-          group.add(leg);
-        });
-        const carousel = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.2, 0.6, 16), mat(0xffd98a));
-        carousel.position.set(8, 0.4, 2);
-        group.add(carousel);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 4.4, 8), mat(PALETTE.rose));
-        pole.position.set(8, 2.6, 2);
-        group.add(pole);
-        const canopy = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2.2, 16), mat(0xd65c80));
-        canopy.position.set(8, 5.4, 2);
-        group.add(canopy);
+        // the painted front is the park's own entrance arch now, so the stand-in props are
+        // gone: no giant wheel, no flat black sign lying on the sand. nothing stands in the
+        // lot behind the gate.
         break;
       }
       case 'nile': {
