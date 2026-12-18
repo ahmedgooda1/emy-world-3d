@@ -103,9 +103,10 @@ const CFG = {
   // up off the shopfront band so the arch and its sign read at park-gate size
   park: { w: 34, d: 16, h: 6.1, kind: 'fair', band: 1.6 },
   mall: { w: 18, d: 14, h: 12, color: 0xe6d6bc, kind: 'mall' },
-  // the marina is a real Nile-side building now: the painted jetty plate is its front, with
-  // the arched Nile-side storey tile above it
-  nile: { w: 40, d: 16, h: 12, kind: 'nile', band: 1.6 },
+  // the marina front is sized off its plate, the way the park gate is: the jetty painting is
+  // the whole front at its own 4:5 shape, no storey tile stacked above it and no wide lot
+  // leaving it standing back across a plaza
+  nile: { w: 34, d: 16, h: 6.1, kind: 'nile', band: 1.6 },
   // the party is a real building now: its painted front is the entrance, same pipeline as
   // the park gate and the marina
   party: { w: 26, d: 16, h: 7.5, kind: 'party', band: 1.6 },
