@@ -29,36 +29,63 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 
 // ---------------------------------------------------------------- street scene
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf0b072);
-scene.fog = new THREE.Fog(0xf3b982, 70, 190);
+scene.background = new THREE.Color(0xf7c690);
+scene.fog = new THREE.Fog(0xf7c690, 80, 240);
+
+const SUN_DIR = new THREE.Vector3(-0.62, 0.30, -0.72).normalize();
 
 const sky = new THREE.Mesh(
-  new THREE.SphereGeometry(320, 24, 16),
+  new THREE.SphereGeometry(320, 32, 20),
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      top: { value: new THREE.Color(0x3c2a5e) },
-      mid: { value: new THREE.Color(0xe8895a) },
-      bot: { value: new THREE.Color(0xffd98a) },
+      top: { value: new THREE.Color(0x4a3d7a) },
+      mid: { value: new THREE.Color(0xe07a5f) },
+      low: { value: new THREE.Color(0xffb87a) },
+      bot: { value: new THREE.Color(0xffe0b0) },
+      sunDir: { value: SUN_DIR },
     },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `
-      uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP;
+      uniform vec3 top; uniform vec3 mid; uniform vec3 low; uniform vec3 bot; uniform vec3 sunDir;
+      varying vec3 vP;
       void main(){
-        float h = clamp(normalize(vP).y * 0.5 + 0.5, 0.0, 1.0);
-        vec3 c = mix(bot, mid, smoothstep(0.35, 0.62, h));
-        c = mix(c, top, smoothstep(0.62, 1.0, h));
+        vec3 dir = normalize(vP);
+        float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 c = mix(bot, low, smoothstep(0.47, 0.55, h));
+        c = mix(c, mid, smoothstep(0.55, 0.70, h));
+        c = mix(c, top, smoothstep(0.70, 0.94, h));
+        float sd = max(dot(dir, sunDir), 0.0);
+        c += vec3(1.0, 0.60, 0.26) * pow(sd, 5.0) * 0.55;
+        c += vec3(1.0, 0.84, 0.58) * pow(sd, 70.0) * 1.1;
+        float band = smoothstep(0.50, 0.575, h) * (1.0 - smoothstep(0.63, 0.80, h));
+        float n = 0.5 + 0.5 * sin(dir.x * 8.0 + sin(dir.z * 4.5) * 2.2);
+        c = mix(c, vec3(1.0, 0.82, 0.70), band * n * 0.30);
         gl_FragColor = vec4(c, 1.0);
       }`,
   })
 );
 scene.add(sky);
 
+// the sun itself, plus its haze
+const sunDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(9, 32),
+  new THREE.MeshBasicMaterial({ color: 0xfff4cf, transparent: true, opacity: 0.95, fog: false, depthWrite: false })
+);
+const sunHaze = new THREE.Mesh(
+  new THREE.CircleGeometry(30, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffb066, transparent: true, opacity: 0.30, fog: false, depthWrite: false, blending: THREE.AdditiveBlending })
+);
+sunDisc.renderOrder = -2;
+sunHaze.renderOrder = -3;
+scene.add(sunHaze);
+scene.add(sunDisc);
+
 const hemi = new THREE.HemisphereLight(0xffd9a8, 0x8a6a4a, 1.35);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffc27a, 2.1);
-sun.position.set(-46, 62, -34);
+sun.position.copy(SUN_DIR).multiplyScalar(120);
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0x9fb6e0, 0.5);
 fill.position.set(30, 18, 40);
@@ -666,6 +693,13 @@ function tick() {
   updateCamera(dt);
   player.mixer.update(dt);
   emy.mixer.update(dt);
+
+  // sky and sun ride with the camera so the horizon never clips
+  sky.position.copy(camera.position);
+  sunHaze.position.copy(camera.position).addScaledVector(SUN_DIR, 300);
+  sunDisc.position.copy(camera.position).addScaledVector(SUN_DIR, 300);
+  sunHaze.lookAt(camera.position);
+  sunDisc.lookAt(camera.position);
 
   renderer.render(mode === 'street' ? scene : activeInterior.scene, camera);
 

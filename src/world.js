@@ -189,12 +189,39 @@ export function buildWorld(scene) {
 
     if (h > 0) {
       if (facadeTex) {
-        // the approved painted facade carries the Arabic name and the whole front
-        const side = windowMaterial(w, h, cfg.color);
+        // the approved painted facade carries the Arabic name and the whole front;
+        // the sides and roof continue the plate's sandstone so the block has real depth
+        const plasterTex = stoneTexture().clone();
+        plasterTex.needsUpdate = true;
+        plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping;
+        plasterTex.repeat.set(Math.max(2, Math.round(d / 3)), Math.max(2, Math.round(h / 3)));
+        const side = new THREE.MeshStandardMaterial({ color: 0xd6bd97, map: plasterTex, roughness: 0.95 });
+        const roof = mat(0x9a7f5c);
         const front = new THREE.MeshBasicMaterial({ map: facadeTex, toneMapped: false });
-        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, side, side, front, side]);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, roof, side, front, side]);
         body.position.y = h / 2;
         group.add(body);
+
+        // corner pilasters hide the plate's edge and give the front a return
+        [-1, 1].forEach((sx) => {
+          const pil = box(0.7, h, 0.7, 0xcbb08b);
+          pil.position.set(sx * (w / 2 - 0.05), h / 2, d / 2 - 0.05);
+          group.add(pil);
+        });
+
+        // parapet and roof slab
+        const cornice = box(w + 0.9, 0.75, d + 0.9, 0xe8d4ae);
+        cornice.position.y = h + 0.3;
+        group.add(cornice);
+        const roofSlab = box(w + 0.2, 0.3, d + 0.2, 0x8b6f4d);
+        roofSlab.position.y = h + 0.8;
+        group.add(roofSlab);
+
+        // plinth so the building sits on the plaza instead of being pasted on it
+        const plinth = box(w + 0.5, 0.7, d + 0.5, 0xb99f78);
+        plinth.position.y = 0.35;
+        group.add(plinth);
+
         const stoop = box(w + 1.4, 0.3, 1.6, 0xdcc9a4);
         stoop.position.set(0, 0.15, d / 2 + 0.7);
         group.add(stoop);
