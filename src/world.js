@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { PLACES } from './data/places.js';
 import { signTexture, windowTexture, sandTexture, stoneTexture } from './signs.js';
 
-export const S = 0.5; // map units -> 3D metres
+export const S = 1.0; // map units -> 3D metres
 
 const matCache = new Map();
 function mat(color, extra = {}) {
@@ -150,8 +150,8 @@ export function buildWorld(scene) {
     scene.add(group);
 
     // stone plaza pad
-    const padW = cfg.w + 10;
-    const padD = cfg.d + 10;
+    const padW = cfg.w + 6;
+    const padD = cfg.d + 6;
     const pad = new THREE.Mesh(
       new THREE.BoxGeometry(padW, 0.12, padD),
       new THREE.MeshStandardMaterial({ color: PALETTE.stone, map: stoneTexture(), roughness: 1 })
@@ -428,7 +428,7 @@ export function buildWorld(scene) {
       addCollider(cx + padW / 2 - 1.2, cz - padD / 2 + 1.2, 0.5, 0.5);
     }
 
-    const entrance = { x: cx, z: cz + d / 2 + 4 };
+    const entrance = { x: cx, z: cz + d / 2 + 2.5 };
     places.set(p.id, { place: p, center: { x: cx, z: cz }, entrance, group });
   }
 

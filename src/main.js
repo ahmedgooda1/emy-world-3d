@@ -92,7 +92,7 @@ const emy = createCharacter({
 scene.add(player.root);
 scene.add(emy.root);
 
-const startPos = new THREE.Vector3(-29, 0.12, 45);
+const startPos = new THREE.Vector3(-58, 0.12, 76);
 player.root.position.copy(startPos);
 player.root.rotation.y = Math.PI;
 emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
