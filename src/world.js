@@ -4,6 +4,7 @@ import { PLACES } from './data/places.js';
 import { buildCairoFacade } from './facade.js';
 import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture } from './signs.js';
 import { PLATE_TONE } from './data/tones.js';
+import { CAP_TINT } from './data/capTones.js';
 
 export const S = 1.0; // map units -> 3D metres
 export const FACADE_ASPECT = 4 / 5; // painted facade plate, width / height
@@ -486,9 +487,11 @@ export function buildWorld(scene) {
           capTex.offset.set(0, CAP_V_FROM);
           const capAspect = 1.5 / vSpan;
           const capH = plateW / capAspect;
+          // the painted parapet is multiplied by a per-building factor measured off that
+          // building's own graded tile, so the cap lands on the tone of the front under it
           const capPlane = new THREE.Mesh(
             new THREE.PlaneGeometry(plateW, capH),
-            new THREE.MeshStandardMaterial({ map: capTex, roughness: 1, metalness: 0 })
+            new THREE.MeshStandardMaterial({ map: capTex, color: CAP_TINT[p.id] || 0xffffff, roughness: 1, metalness: 0 })
           );
           capPlane.position.set(0, h - 0.1 + capH / 2, d / 2 + 0.02);
           group.add(capPlane);
