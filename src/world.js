@@ -3,7 +3,7 @@ import { PLACES } from './data/places.js';
 import { signTexture, windowTexture, sandTexture, stoneTexture } from './signs.js';
 
 export const S = 1.0; // map units -> 3D metres
-export const FACADE_ASPECT = 560 / 483; // cropped painted facade, width / height
+export const FACADE_ASPECT = 560 / 434; // cropped painted facade, width / height
 
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
@@ -171,7 +171,7 @@ export function buildWorld(scene) {
     const padD = cfg.d + 6;
     const pad = new THREE.Mesh(
       new THREE.BoxGeometry(padW, 0.12, padD),
-      new THREE.MeshStandardMaterial({ color: PALETTE.stone, map: stoneTexture(), roughness: 1 })
+      new THREE.MeshStandardMaterial({ color: 0xcbb392, map: stoneTexture(), roughness: 1 })
     );
     pad.position.set(cx, 0.06, cz);
     scene.add(pad);
