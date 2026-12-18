@@ -40,7 +40,7 @@ export const ROOF_CAP = {
   rest: 'roof_cairo', bday: 'roof_cairo', tower: 'roof_cairo', wed: 'roof_cairo',
   flat: 'roof_cairo', train: 'roof_cairo',
   mall: 'roof_modern', airport: 'roof_modern',
-  park: 'roof_cairo', nile: 'roof_cairo',
+  park: 'roof_cairo', nile: 'roof_cairo', party: 'roof_cairo',
 };
 // the cap image runs, bottom to top: the storey under the parapet, the parapet itself, then
 // water tanks, dishes and laundry against sky. only the parapet and the clutter are used, so
@@ -106,7 +106,9 @@ const CFG = {
   // the marina is a real Nile-side building now: the painted jetty plate is its front, with
   // the arched Nile-side storey tile above it
   nile: { w: 40, d: 16, h: 12, kind: 'nile', band: 1.6 },
-  party: { w: 22, d: 16, h: 0, kind: 'stage', open: true },
+  // the party is a real building now: its painted front is the entrance, same pipeline as
+  // the park gate and the marina
+  party: { w: 26, d: 16, h: 7.5, kind: 'party', band: 1.6 },
   rest: { w: 14, d: 12, h: 7, color: 0xdcb894, kind: 'generic' },
   zoo: { w: 24, d: 18, h: 5, color: 0xd6c6a4, kind: 'zoo', open: true },
   station: { w: 16, d: 14, h: 6, color: 0xcfc6b4, kind: 'gas', open: true },
@@ -765,6 +767,8 @@ export function buildWorld(scene) {
         break;
       }
       case 'stage': {
+        // stand-in stage props are gone: the painted party front is the entrance now
+        break;
         const deck = box(14, 0.8, 9, 0x4a3a55);
         deck.position.set(0, 0.4, 0);
         group.add(deck);
