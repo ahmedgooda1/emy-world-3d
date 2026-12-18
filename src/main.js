@@ -833,7 +833,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene };
+window.__dbg = { player, emy, cam, camera, scene, enterPlace, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

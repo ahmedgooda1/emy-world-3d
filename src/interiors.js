@@ -109,22 +109,67 @@ export function buildInterior(place) {
       frame.position.set(0, 2.6, -D / 2 + 0.05);
       scene.add(frame);
     }
-    for (let row = 0; row < 4; row++) {
+    const seatMat = m(0x6d2333);
+    const seatBackMat = m(0x7d2b3d);
+    const frameMat = m(0x3b1420);
+    const rows = 5;
+    const perSide = 4;
+    // a few seats are taken, so the hall is not empty
+    const taken = new Set(['1-1-0', '2-1-2', '2-0-1', '3-0-3', '3-1-1']);
+    const personTop = m(0x2b3550);
+    const personSkin = m(0x8a5f45);
+    for (let row = 0; row < rows; row++) {
       for (const side of [-1, 1]) {
-        for (let i = 0; i < 3; i++) {
-          const x = side * (1.75 + i * 1.25);
-          const z = -4.6 + row * 1.9;
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.9), m(0x7a2b3e));
-          seat.position.set(x, 0.45 + row * 0.15, z);
-          scene.add(seat);
-          const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.15), m(0x8c3346));
-          back.position.set(x, 0.9 + row * 0.15, z - 0.45);
-          scene.add(back);
-          [-1, 1].forEach((ax) => {
-            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.95), m(0x5e2130));
-            arm.position.set(x + ax * 0.62, 0.62 + row * 0.15, z);
-            scene.add(arm);
-          });
+        for (let i = 0; i < perSide; i++) {
+          const x = side * (1.7 + i * 0.92);
+          const z = -4.9 + row * 1.5;
+          const floorY = 0.06 + row * 0.13;
+          const g = new THREE.Group();
+          g.position.set(x, floorY, z);
+          scene.add(g);
+          // plinth under the seat
+          const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.66, floorY + 0.06, 0.7), frameMat);
+          plinth.position.y = -(floorY + 0.06) / 2 + 0.02;
+          g.add(plinth);
+          // cushion
+          const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.16, 0.6), seatMat);
+          cushion.position.set(0, 0.30, 0.02);
+          g.add(cushion);
+          // back, leaning back a little
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.62, 0.13), seatBackMat);
+          back.position.set(0, 0.60, -0.24);
+          back.rotation.x = -0.14;
+          g.add(back);
+          // headrest
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.14), seatMat);
+          head.position.set(0, 0.92, -0.28);
+          head.rotation.x = -0.14;
+          g.add(head);
+          // arms
+          for (const ax of [-1, 1]) {
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.58), frameMat);
+            arm.position.set(ax * 0.365, 0.44, 0.0);
+            g.add(arm);
+          }
+          if (taken.has(`${row}-${side > 0 ? 1 : 0}-${i}`)) {
+            // a seated silhouette: shoulders, head, and knees
+            const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.22, 3, 10), personTop);
+            body.position.set(0, 0.62, -0.06);
+            body.scale.set(1, 1, 0.7);
+            g.add(body);
+            const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), personSkin);
+            headMesh.position.set(0, 0.94, -0.08);
+            g.add(headMesh);
+            const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(0.098, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), m(0x2a1c14));
+            hairMesh.position.set(0, 0.95, -0.09);
+            g.add(hairMesh);
+            for (const kx of [-1, 1]) {
+              const knee = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.22, 3, 8), personTop);
+              knee.position.set(kx * 0.10, 0.40, 0.20);
+              knee.rotation.x = Math.PI * 0.42;
+              g.add(knee);
+            }
+          }
         }
       }
     }
