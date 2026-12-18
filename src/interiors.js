@@ -271,7 +271,9 @@ export function buildInterior(place) {
   );
   nameSign.position.set(0, H - 0.9, D / 2 - 0.16);
   nameSign.rotation.y = Math.PI;
-  scene.add(nameSign);
+  // the name board used to hang inside over the door, right where the doorway sliver now
+  // shows the real sign over the entrance: two signs in one doorway. it is gone.
+  // scene.add(nameSign);
 
   // exit marker on the floor
   const exitPad = new THREE.Mesh(new THREE.CircleGeometry(1.2, 20), m(0x6fa8d6, { emissive: 0x1c3348 }));
