@@ -447,12 +447,12 @@ export function buildWorld(scene) {
       }
       case 'villa': {
         const pool = new THREE.Mesh(new THREE.BoxGeometry(7, 0.3, 4), mat(0x6fb3d6, { roughness: 0.2, metalness: 0.1 }));
-        pool.position.set(6, 0.05, d / 2 + 5);
+        pool.position.set(6, 0.05, -(d / 2 + 5)); // garden sits behind the house, off the street
         group.add(pool);
         const wall = box(w + 6, 1.4, 0.3, 0xe8d9bc);
-        wall.position.set(0, 0.7, d / 2 + 8);
+        wall.position.set(0, 0.7, -(d / 2 + 8));
         group.add(wall);
-        const villaWall = toWorld(0, d / 2 + 8);
+        const villaWall = toWorld(0, -(d / 2 + 8));
         addCollider(villaWall.x, villaWall.z, w + 6, 0.4);
         break;
       }
