@@ -92,7 +92,8 @@ export function createCharacter(opts = {}) {
   hairSkirt.position.y = 0.070;
   head.add(hairSkirt);
   // crown sheen so the top catches the low sun instead of reading as a flat black dome
-  const sheenMat = std(0x7a4f31, { roughness: 0.55 });
+  const sheenColor = new THREE.Color(hair).lerp(new THREE.Color(0xffffff), 0.34);
+  const sheenMat = std(sheenColor.getHex(), { roughness: 0.55 });
   const sheen = new THREE.Mesh(
     new THREE.SphereGeometry(0.148, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.26),
     sheenMat,
