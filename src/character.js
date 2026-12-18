@@ -60,15 +60,16 @@ export function createCharacter(opts = {}) {
   const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.076, 0.12, 16), topMat);
   waist.position.y = 0.06;
   torso.add(waist);
-  const ribcage = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.080, 0.19, 16), topMat);
+  const ribcage = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.080, 0.19, 16), topMat);
   ribcage.position.y = 0.195;
-  ribcage.scale.set(1, 1, 0.74);
+  ribcage.scale.set(1, 1, 0.70);
   torso.add(ribcage);
+  // sloped shoulders rather than ball joints
   for (const sgn of [1, -1]) {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 10), topMat);
-    cap.position.set(0.086 * sgn, 0.262, 0);
-    cap.scale.set(1, 0.92, 0.88);
-    torso.add(cap);
+    const slope = new THREE.Mesh(new THREE.SphereGeometry(0.030, 12, 10), topMat);
+    slope.position.set(0.088 * sgn, 0.262, 0);
+    slope.scale.set(1.1, 0.75, 0.85);
+    torso.add(slope);
   }
   // collar
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.055, 0.045, 14), topMat);
