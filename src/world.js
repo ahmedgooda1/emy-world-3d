@@ -24,7 +24,12 @@ export const PLATE_BAND_H = 3.8; // the cafe's painted door measures 1.89 m at 3
 // painted plate, so the building grows upwards from the band and never stretches the shop.
 export const STOREY_FLOOR = 3.1; // one painted floor in metres
 export const STOREY_FLOORS_PER_TILE = 3;
-export const STOREY_TILE = { cafe: 'plaster3' };
+export const STOREY_TILE = {
+  cinema: 'stone3', gem: 'stone3', uni: 'stone3', train: 'stone3', tower: 'stone3', ashrafco: 'stone3',
+  dorm: 'apart70', flat: 'apart70', station: 'apart70', rest: 'apart70',
+  cafe: 'plaster3', mosque: 'plaster3', villa: 'plaster3', bday: 'plaster3',
+  mall: 'modern3', airport: 'modern3',
+};
 // rooftop caps: 3:2 paintings of a Cairo parapet with sky above it. the bottom 18% carries
 // part of the storey below the parapet, so it is cropped before the cap goes on
 export const ROOF_CAP = { cafe: 'roof_cairo' };
@@ -298,10 +303,12 @@ export function buildWorld(scene) {
     const d = cfg.d;
     const tileId = p.facade ? STOREY_TILE[p.id] : null;
     const tileH = tileId ? STOREY_FLOOR * STOREY_FLOORS_PER_TILE : 0;
-    const h = tileId ? PLATE_BAND_H + tileH + 0.5 : cfg.h;
+    // enough tiles to reach the height the place already had, and never fewer than one
+    const nTiles = tileId ? Math.max(1, Math.min(3, Math.round((cfg.h - PLATE_BAND_H) / tileH))) : 0;
+    const h = tileId ? PLATE_BAND_H + nTiles * tileH + 0.5 : cfg.h;
     if (h > 0) doors.push({ x: cx, side: Math.sign(cz) || 1 });
     const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
-    const tileTex = tileId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + tileId + '.webp') : null;
+    const tileTex = tileId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/g_' + p.id + '.webp') : null;
     const capId = p.facade ? ROOF_CAP[p.id] : null;
     const capTex = capId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + capId + '.webp') : null;
     // the painting fills the street-level band of the front, edge to edge at its own 4:5 shape;
@@ -372,17 +379,23 @@ export function buildWorld(scene) {
         // the painted upper floors: the tile is the wall, cropped to the front's width so the
         // ground floor keeps the scale the door set, and every painted floor stays 3.1 m
         if (tileTex) {
-          tileTex.wrapS = tileTex.wrapT = THREE.ClampToEdgeWrapping;
           const natW = tileH * 0.8;
           const uFrac = Math.min(1, plateW / natW);
-          tileTex.repeat.set(uFrac, 1);
-          tileTex.offset.set((1 - uFrac) / 2, 0);
-          const upper = new THREE.Mesh(
-            new THREE.PlaneGeometry(plateW, tileH),
-            new THREE.MeshBasicMaterial({ map: tileTex, toneMapped: false })
-          );
-          upper.position.set(0, plateH + tileH / 2, d / 2 + 0.012);
-          group.add(upper);
+          for (let ti = 0; ti < nTiles; ti++) {
+            // every second copy is mirrored, so the laundry and the shutters do not repeat
+            const tex = ti === 0 ? tileTex : tileTex.clone();
+            tex.needsUpdate = true;
+            tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+            const mirrored = ti % 2 === 1;
+            tex.repeat.set(mirrored ? -uFrac : uFrac, 1);
+            tex.offset.set(mirrored ? (1 + uFrac) / 2 : (1 - uFrac) / 2, 0);
+            const upper = new THREE.Mesh(
+              new THREE.PlaneGeometry(plateW, tileH),
+              new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })
+            );
+            upper.position.set(0, plateH + tileH * (ti + 0.5), d / 2 + 0.012 + ti * 0.002);
+            group.add(upper);
+          }
         }
 
         // floors above the painted band, so a tall block reads as a building and not a stretched shop
