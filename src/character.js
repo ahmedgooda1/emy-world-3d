@@ -85,12 +85,12 @@ export function createCharacter(opts = {}) {
   crown.position.y = 0.004;
   head.add(crown);
   // skirt: back and sides only, so the face stays open below the brow line
-  const skirt = new THREE.Mesh(
+  const hairSkirt = new THREE.Mesh(
     new THREE.SphereGeometry(0.152, 24, 14, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.28, Math.PI * 0.46),
     hairMat,
   );
-  skirt.position.y = 0.004;
-  head.add(skirt);
+  hairSkirt.position.y = 0.004;
+  head.add(hairSkirt);
   // crown sheen so the top catches the low sun instead of reading as a flat black dome
   const sheenMat = std(0x9c6c48, { roughness: 0.5 });
   const sheen = new THREE.Mesh(
