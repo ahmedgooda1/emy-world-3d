@@ -109,17 +109,17 @@ function palm(height = 5) {
 function lampPost() {
   const g = new THREE.Group();
   const dark = mat(0x33303a);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.27, 0.40, 10), dark);
-  base.position.y = 0.20;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.34, 10), dark);
+  base.position.y = 0.17;
   g.add(base);
-  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 3.6, 10), dark);
-  column.position.y = 2.2;
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 2.45, 10), dark);
+  column.position.y = 1.52;
   g.add(column);
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.12, 10), dark);
-  collar.position.y = 3.98;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.10, 10), dark);
+  collar.position.y = 2.70;
   g.add(collar);
   const glass = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.095, 0.135, 0.26, 6),
+    new THREE.CylinderGeometry(0.075, 0.105, 0.20, 6),
     new THREE.MeshStandardMaterial({
       color: 0x7a3f12,
       emissive: 0xff9d3c,
@@ -135,13 +135,13 @@ function lampPost() {
   );
   pool.rotation.x = -Math.PI / 2;
   pool.position.y = 0.02;
-  glass.position.y = 4.22;
+  glass.position.y = 2.86;
   g.add(glass);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.165, 0.15, 6), dark);
-  cap.position.y = 4.42;
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.12, 6), dark);
+  cap.position.y = 3.01;
   g.add(cap);
-  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), dark);
-  finial.position.y = 4.53;
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), dark);
+  finial.position.y = 3.10;
   g.add(finial);
   g.add(pool);
   return g;
