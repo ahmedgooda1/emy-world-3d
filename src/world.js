@@ -942,6 +942,25 @@ export function buildWorld(scene) {
     return farTex;
   }
 
+  // a texture shown n times across a face, cached so 60 dressed blocks share a handful of
+  // GPU textures instead of one per face
+  const texCache = new Map();
+  function croppedTex(tex, nx, ny, offY) {
+    const key = tex.uuid + '|' + nx + '|' + ny + '|' + offY;
+    let t = texCache.get(key);
+    if (!t) {
+      t = tex.clone();
+      t.needsUpdate = true;
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.repeat.set(nx, ny);
+      t.offset.set(0, offY);
+      texCache.set(key, t);
+    }
+    return t;
+  }
+  const PLATED = PLACES.filter((pl) => pl.facade);
+
   // ---------------------------------------------------------------- the avenue runs on
   // the rows stop where the places stop, so blocks carry on past both ends of the street on
   // both sides, each set a little further out: the view down the avenue recedes into a street
@@ -961,42 +980,37 @@ export function buildWorld(scene) {
         g.position.set(fcx, 0.12, fcz);
         g.rotation.y = side > 0 ? Math.PI : 0;
         scene.add(g);
-        const FAR_TONE = [0xc2a07a, 0xb08c68, 0xcaa982, 0xa8875f, 0xbb9a76, 0xb3936e];
-        const tone = FAR_TONE[(i * 2 + (side > 0 ? 1 : 0) + (dir > 0 ? 2 : 0)) % FAR_TONE.length];
-        const texX = farFacadeTexture().clone();
-        texX.needsUpdate = true;
-        texX.repeat.set(Math.max(1, bd / 6), Math.max(1, bh / 6));
-        const texZ = farFacadeTexture().clone();
-        texZ.needsUpdate = true;
-        texZ.repeat.set(Math.max(1, bw / 6), Math.max(1, bh / 6));
-        const mX = new THREE.MeshStandardMaterial({ color: tone, map: texX, roughness: 1 });
-        const mZ = new THREE.MeshStandardMaterial({ color: tone, map: texZ, roughness: 1 });
-        const mR = mat(0x9a7f5c);
-        const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), [mX, mX, mR, mR, mZ, mZ]);
-        body.castShadow = true;
-        body.receiveShadow = true;
-        body.position.y = bh / 2;
-        g.add(body);
-        buildCairoFacade(g, {
-          w: bw, h: bh, d: bd, kind: 'generic', mat,
-          seed: i * 37 + (side > 0 ? 11 : 0) + (dir > 0 ? 3 : 0),
-        });
-        const pad = box(bw + 1.2, 0.18, bd + 1.2, 0xc4ae86);
-        pad.position.set(fcx, 0.09, fcz);
-        pad.renderOrder = -1;
-        scene.add(pad);
-        const cap = box(bw + 0.5, 0.4, bd + 0.5, 0xa8917a);
-        cap.position.set(fcx, bh + 0.2, fcz);
-        scene.add(cap);
-        // a plinth and a string course break the flank into storeys, so a block seen edge-on
-        // down the street reads as a building rather than a cream slab
-        const plinth = box(bw + 0.34, 0.9, bd + 0.34, 0x8f7454);
-        plinth.position.set(fcx, 0.45, fcz);
-        scene.add(plinth);
-        for (let sc = 1; sc < 3; sc++) {
-          const band = box(bw + 0.22, 0.22, bd + 0.22, 0xb59a76);
-          band.position.set(fcx, (bh / 3) * sc, fcz);
-          scene.add(band);
+        // the blocks past the street ends used to be canvas-window boxes. now they wear the
+        // same painted plates as the street: a shopfront band on all four sides, painted upper
+        // floors above it, so no face of any block is bare plaster.
+        const pl = PLATED[(i * 5 + (side > 0 ? 3 : 0) + (dir > 0 ? 7 : 0)) % PLATED.length];
+        const plateTex = loadPlate(import.meta.env.BASE_URL + pl.facade);
+        const tileTex = loadPlate(import.meta.env.BASE_URL + 'art/storeys/g_' + pl.id + '.webp');
+        // a per-block tone skew, the same trick the flanks use, so a row of blocks is not one colour
+        const TONE_SKEW = [0xffffff, 0xf6ecdc, 0xeadcc6, 0xfdf4e6, 0xefe1cd, 0xf2e4d2];
+        const tone = TONE_SKEW[(i + (side > 0 ? 2 : 0) + (dir > 0 ? 4 : 0)) % TONE_SKEW.length];
+        const bandH = Math.min(PLATE_BAND_H, Math.max(2.6, bh - 2.2));
+        const upperH = Math.max(0, bh - bandH);
+        const plateW = bandH * PLATE_ASPECT;
+        const tileH = STOREY_FLOOR * STOREY_FLOORS_PER_TILE;
+        const bandFace = (faceW) =>
+          new THREE.MeshBasicMaterial({
+            map: croppedTex(plateTex, Math.max(1, Math.round(faceW / plateW)), 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM, PLATE_CROP_BOTTOM),
+            color: tone, toneMapped: false,
+          });
+        const upperFace = (faceW) =>
+          new THREE.MeshBasicMaterial({
+            map: croppedTex(tileTex, Math.max(1, Math.round(faceW / (tileH * 0.8))), Math.max(1, Math.round(upperH / tileH)), 0),
+            color: tone, toneMapped: false,
+          });
+        const plain = mat(0x9a7f5c);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(bw, bandH, bd), [bandFace(bd), bandFace(bd), plain, plain, bandFace(bw), bandFace(bw)]);
+        band.position.y = bandH / 2;
+        g.add(band);
+        if (upperH > 0.4) {
+          const upper = new THREE.Mesh(new THREE.BoxGeometry(bw, upperH, bd), [upperFace(bd), upperFace(bd), plain, plain, upperFace(bw), upperFace(bw)]);
+          upper.position.y = bandH + upperH / 2;
+          g.add(upper);
         }
         addCollider(fcx, fcz, bw, bd);
       });
