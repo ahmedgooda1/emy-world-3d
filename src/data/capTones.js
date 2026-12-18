@@ -1,25 +1,24 @@
 // per-building multiplier that brings the painted parapet to the tone of that building's
 // own painted upper floors, so the cap stops reading as a lighter band on the front
+// multiplier that brings the painted parapet to the tone of the wall strip just under it
 export const CAP_TINT = {
-  airport: 0xb8d8fa,
+  airport: 0xd0f1ff,
   ashrafco: 0xffffff,
   bday: 0xffffff,
-  cafe: 0xfbffff,
-  cinema: 0xf6ffff,
+  cafe: 0xffffff,
+  cinema: 0xe7ffff,
   dorm: 0xffffff,
-  flat: 0xd9f8ff,
+  flat: 0xd9f9ff,
   gem: 0xffffff,
-  mall: 0xa6aea7,
+  mall: 0xb9c2b2,
   mosque: 0xffffff,
   rest: 0xefffff,
-  tower: 0xffffff,
+  tower: 0xf5ffff,
   train: 0xffffff,
-  uni: 0xffffff,
-  villa: 0xe8ffff,
+  uni: 0xf2ffff,
+  villa: 0xf1ffff,
 };
 
-// the mean colour of each graded tile, used where a piece of the building has to be the
-// front's own tone rather than the flank plaster (the cornice under the parapet)
 export const TILE_TONE = {
   airport: 0x7c6b60,
   ashrafco: 0xa8876a,
