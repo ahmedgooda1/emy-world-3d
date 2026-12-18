@@ -26,7 +26,7 @@ export function buildInterior(place) {
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 22, 42);
 
-  const W = 17, D = 15, H = 4.4;
+  const W = 18, D = 20, H = 4.6;
   const bounds = { minX: -W / 2 + 0.5, maxX: W / 2 - 0.5, minZ: -D / 2 + 0.5, maxZ: D / 2 - 0.5 };
 
   const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0xb08a5e));
@@ -69,9 +69,9 @@ export function buildInterior(place) {
   scene.add(nameSign);
 
   // exit marker on the floor
-  const exitPad = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), m(0x6fa8d6, { emissive: 0x2a4a66 }));
+  const exitPad = new THREE.Mesh(new THREE.CircleGeometry(1.2, 20), m(0x6fa8d6, { emissive: 0x1c3348 }));
   exitPad.rotation.x = -Math.PI / 2;
-  exitPad.position.set(0, 0.02, D / 2 - 1.6);
+  exitPad.position.set(0, 0.02, D / 2 - 1.8);
   scene.add(exitPad);
 
   const variant = VARIANTS[place.id] || 'room';
@@ -84,25 +84,29 @@ export function buildInterior(place) {
     frame.position.set(0, 2.6, -D / 2 + 0.05);
     scene.add(frame);
     for (let row = 0; row < 4; row++) {
-      for (let i = 0; i < 7; i++) {
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 0.9), m(0x7a2b3e));
-        seat.position.set(-5.4 + i * 1.8, 0.45 + row * 0.18, -2 + row * 1.9);
-        scene.add(seat);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 0.15), m(0x8c3346));
-        back.position.set(-5.4 + i * 1.8, 0.85 + row * 0.18, -2.45 + row * 1.9);
-        scene.add(back);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const x = side * (1.9 + i * 1.7);
+          const z = -5.4 + row * 1.9;
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.9), m(0x7a2b3e));
+          seat.position.set(x, 0.45 + row * 0.15, z);
+          scene.add(seat);
+          const back = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 0.15), m(0x8c3346));
+          back.position.set(x, 0.9 + row * 0.15, z - 0.45);
+          scene.add(back);
+        }
       }
     }
   } else if (variant === 'gallery') {
     for (let i = 0; i < 4; i++) {
       const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 1.6), m(0xe6d6b8));
-      plinth.position.set(-5 + i * 3.4, 0.55, -3);
+      plinth.position.set(-5.1 + i * 3.4, 0.55, -4.6);
       scene.add(plinth);
       const glass = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), m(0x9fd6e8, { transparent: true, opacity: 0.35, roughness: 0.1 }));
-      glass.position.set(-5 + i * 3.4, 1.8, -3);
+      glass.position.set(-5.1 + i * 3.4, 1.8, -4.6);
       scene.add(glass);
       const relic = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 0), m(0xffd98a, { emissive: 0x6a5220 }));
-      relic.position.set(-5 + i * 3.4, 1.8, -3);
+      relic.position.set(-5.1 + i * 3.4, 1.8, -4.6);
       scene.add(relic);
     }
     [-1, 1].forEach((s) => {
@@ -112,23 +116,23 @@ export function buildInterior(place) {
     });
   } else {
     const table = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.15, 16), m(0xe6d6b8));
-    table.position.set(0, 0.9, -2.5);
+    table.position.set(0, 0.9, -4.5);
     scene.add(table);
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.9, 8), m(0x6b5540));
-    leg.position.set(0, 0.45, -2.5);
+    leg.position.set(0, 0.45, -4.5);
     scene.add(leg);
     const shelf = new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, 0.5), m(0x8b6b4a));
     shelf.position.set(-5, 1.2, -D / 2 + 0.5);
     scene.add(shelf);
     const rug = new THREE.Mesh(new THREE.CircleGeometry(2.4, 20), m(0xd65c80));
     rug.rotation.x = -Math.PI / 2;
-    rug.position.set(0, 0.02, -1.5);
+    rug.position.set(0, 0.02, -2.5);
     scene.add(rug);
   }
 
   // the hotspot: a glowing marker the player walks up to
   const hotspot = new THREE.Group();
-  hotspot.position.set(0, 0, -D / 2 + 3.2);
+  hotspot.position.set(0, 0, -D / 2 + 2.6);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.09, 8, 24), m(0xffd98a, { emissive: 0xffd98a, emissiveIntensity: 1.2 }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
@@ -158,7 +162,7 @@ export function buildInterior(place) {
   return {
     scene,
     bounds,
-    hotspot: { x: hotspot.position.x, z: hotspot.position.z, r: 2.4 },
+    hotspot: { x: hotspot.position.x, z: hotspot.position.z, r: 2.6 },
     door: { x: 0, z: D / 2 - 1.2, r: 1.6 },
     update,
   };

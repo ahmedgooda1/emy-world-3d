@@ -120,6 +120,12 @@ function updateCamera(dt) {
   ).multiplyScalar(cam.dist);
   const desired = camTarget.clone().add(off);
   desired.y = Math.max(desired.y, 1.0);
+  if (mode === 'interior' && activeInterior) {
+    const b = activeInterior.bounds;
+    desired.x = THREE.MathUtils.clamp(desired.x, b.minX + 0.4, b.maxX - 0.4);
+    desired.z = THREE.MathUtils.clamp(desired.z, b.minZ + 0.4, b.maxZ - 0.4);
+    desired.y = Math.min(desired.y, 3.9);
+  }
   const k = 1 - Math.pow(0.0015, dt);
   camera.position.lerp(desired, k);
   camera.lookAt(camTarget);
@@ -391,11 +397,11 @@ function enterPlace(id, silent = false) {
   scene.remove(arrowPivot);
   room.scene.add(player.root);
   room.scene.add(emy.root);
-  player.root.position.set(0, 0, 2.4);
+  player.root.position.set(0, 0, 6);
   player.root.rotation.y = Math.PI;
-  emy.root.position.set(1.4, 0, 3.2);
-  camTarget.set(0, 1.1, 2.4);
-  cam.dist = 6.6;
+  emy.root.position.set(1.6, 0, 7.2);
+  camTarget.set(0, 1.1, 6);
+  cam.dist = 5.6;
   cam.yaw = 0;
   el('exitBtn').classList.remove('hidden');
   setAction(null);
