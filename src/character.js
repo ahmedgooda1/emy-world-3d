@@ -53,127 +53,124 @@ export function createCharacter(opts = {}) {
   const lowerMat = std(lower);
   const shoeMat = std(shoe, { roughness: 0.6 });
 
-  const hips = joint(body, 'hips', 0, 0.60, 0);
+  const hips = joint(body, 'hips', 0, 0.62, 0);
   const torso = joint(hips, 'torso', 0, 0, 0);
 
-  // torso / bodice
-  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.16, 3, 10), topMat);
-  chest.position.y = 0.15;
-  chest.scale.set(1, 1, 0.8);
-  torso.add(chest);
+  // torso: narrow waist, wider ribcage, real shoulder line
+  const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.076, 0.12, 16), topMat);
+  waist.position.y = 0.06;
+  torso.add(waist);
+  const ribcage = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.080, 0.19, 16), topMat);
+  ribcage.position.y = 0.195;
+  ribcage.scale.set(1, 1, 0.74);
+  torso.add(ribcage);
+  for (const sgn of [1, -1]) {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.050, 12, 10), topMat);
+    cap.position.set(0.094 * sgn, 0.272, 0);
+    cap.scale.set(1, 0.9, 0.86);
+    torso.add(cap);
+  }
+  // collar
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.055, 0.045, 14), topMat);
+  collar.position.y = 0.286;
+  torso.add(collar);
 
-  // dress skirt (or shorts for the boy)
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.21, 0.26, 12, 1, true), lowerMat);
-  skirt.position.y = -0.10;
-  skirt.material.side = THREE.DoubleSide;
-  hips.add(skirt);
-
-  // neck + head
-  const neck = joint(torso, 'neck', 0, 0.30, 0);
-  addMesh(neck, new THREE.CylinderGeometry(0.035, 0.04, 0.05, 8), skinMat, 0.01);
-  const head = joint(neck, 'head', 0, 0.10, 0);
-  addMesh(head, new THREE.SphereGeometry(0.145, 18, 14), skinMat, 0.07);
-
-  // hair: a cap that wraps the back and sides only, so the face stays open
-  const FRONT = Math.PI / 2; // +z is the face side of the sphere
-  const gap = 1.55;
-  // crown: a full skull cap, stopping just above the brows at the front
-  const crown = new THREE.Mesh(
-    new THREE.SphereGeometry(0.152, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.38),
-    hairMat,
-  );
-  crown.position.y = 0.070;
-  head.add(crown);
-  // skirt: back and sides only, so the face stays open below the brow line
-  const hairSkirt = new THREE.Mesh(
-    new THREE.SphereGeometry(0.152, 24, 14, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.28, Math.PI * 0.46),
-    hairMat,
-  );
-  hairSkirt.position.y = 0.070;
-  head.add(hairSkirt);
-  // crown sheen so the top catches the low sun instead of reading as a flat black dome
-  const sheenColor = new THREE.Color(hair).lerp(new THREE.Color(0xffffff), 0.34);
-  const sheenMat = std(sheenColor.getHex(), { roughness: 0.55 });
-  const sheen = new THREE.Mesh(
-    new THREE.SphereGeometry(0.148, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.26),
-    sheenMat,
-  );
-  sheen.position.y = 0.078;
-  head.add(sheen);
-  // fringe: a soft band over the forehead, stopping above the brows
-  const fringe = new THREE.Mesh(
-    new THREE.SphereGeometry(0.150, 18, 10, FRONT - 0.78, 1.56, 0, Math.PI * 0.30),
-    hairMat,
-  );
-  fringe.position.set(0, 0.118, 0.004);
-  fringe.rotation.x = 0.08;
-  head.add(fringe);
+  // hips: skirt for the girl, shorts for the boy
   if (girl) {
-    // chin-length hair that falls in front of the shoulders on both sides
-    const sideGeo = new THREE.CapsuleGeometry(0.045, hairLength, 4, 9);
-    for (const sgn of [1, -1]) {
-      const side = new THREE.Mesh(sideGeo, hairMat);
-      side.position.set(0.115 * sgn, 0.075 - hairLength * 0.5, 0.028);
-      side.rotation.z = 0.06 * sgn;
-      head.add(side);
-    }
-    const bob = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.150, 0.158, hairLength, 18, 1, true, FRONT + gap / 2, Math.PI * 2 - gap),
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.155, 0.26, 18, 1, true), lowerMat);
+    skirt.position.y = -0.115;
+    skirt.material.side = THREE.DoubleSide;
+    hips.add(skirt);
+  } else {
+    const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.098, 0.17, 14), lowerMat);
+    shorts.position.y = -0.06;
+    hips.add(shorts);
+  }
+
+  // neck + head, head about one seventh of the whole figure
+  const neck = joint(torso, 'neck', 0, 0.30, 0);
+  addMesh(neck, new THREE.CylinderGeometry(0.026, 0.030, 0.055, 10), skinMat, 0.018);
+  const head = joint(neck, 'head', 0, 0.055, 0);
+  const R = 0.075;
+  const CY = R * 0.9;
+  const skull = addMesh(head, new THREE.SphereGeometry(R, 22, 18), skinMat, CY);
+  skull.scale.set(0.90, 1.06, 0.94);
+
+  // hair: a mass with a silhouette, front left open below the fringe
+  const FRONT = Math.PI / 2;
+  const gap = 1.5;
+  const crown = new THREE.Mesh(
+    new THREE.SphereGeometry(R * 1.045, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.40),
+    hairMat,
+  );
+  crown.position.y = CY + 0.002;
+  crown.scale.set(0.94, 1.06, 0.97);
+  head.add(crown);
+  const backHair = new THREE.Mesh(
+    new THREE.SphereGeometry(R * 1.045, 22, 14, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.30, Math.PI * 0.52),
+    hairMat,
+  );
+  backHair.position.y = CY;
+  backHair.scale.set(0.94, 1.06, 0.97);
+  head.add(backHair);
+  // fringe: a soft wedge over the brow, cut slightly to one side
+  const fringe = new THREE.Mesh(
+    new THREE.SphereGeometry(R * 1.05, 18, 10, FRONT - 0.72, 1.44, 0, Math.PI * 0.34),
+    hairMat,
+  );
+  fringe.position.set(0.004, CY + 0.020, 0.002);
+  fringe.rotation.set(0.16, 0.08, 0.05);
+  head.add(fringe);
+  // volume at the sides so the head is not a ball
+  for (const sgn of [1, -1]) {
+    const side = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), hairMat);
+    side.position.set(0.062 * sgn, CY - 0.006, -0.008);
+    side.scale.set(0.9, 1.25, 1.1);
+    head.add(side);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), skinMat);
+    ear.position.set(0.070 * sgn, CY - 0.004, -0.004);
+    ear.scale.set(0.5, 1, 0.8);
+    head.add(ear);
+  }
+  if (girl) {
+    // hair falling past the jaw to the shoulders, back and sides only
+    const fall = new THREE.Mesh(
+      new THREE.CylinderGeometry(R * 0.99, R * 1.06, hairLength, 18, 1, true, FRONT + gap / 2, Math.PI * 2 - gap),
       hairMat,
     );
-    bob.position.set(0, 0.075 - hairLength / 2, -0.004);
-    bob.material.side = THREE.DoubleSide;
-    head.add(bob);
-    // wavy ends at the hem, back and sides only
-    const lockGeo = new THREE.CapsuleGeometry(0.028, 0.06, 3, 7);
-    for (let i = 0; i < 7; i += 1) {
-      const a = FRONT + gap / 2 + (i / 6) * (Math.PI * 2 - gap);
-      const lock = new THREE.Mesh(lockGeo, hairMat);
-      lock.position.set(-Math.cos(a) * 0.146, 0.075 - hairLength - 0.015, Math.sin(a) * 0.146);
-      lock.rotation.set(0.1, 0, Math.sin(i * 1.7) * 0.2);
-      lock.scale.set(1, 1 + (i % 3) * 0.16, 1);
+    fall.position.set(0, CY - hairLength / 2 + 0.004, -0.004);
+    fall.material.side = THREE.DoubleSide;
+    head.add(fall);
+    for (const sgn of [1, -1]) {
+      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, hairLength * 0.9, 4, 9), hairMat);
+      lock.position.set(0.066 * sgn, CY - hairLength * 0.55, 0.020);
+      lock.rotation.z = 0.05 * sgn;
       head.add(lock);
     }
   }
 
-  // face: eyes with a light catch, brows, nose, mouth, all sized to read at walking distance
-  const eyeWhite = std(0xf7ece2, { roughness: 0.35 });
-  const eyeMat = std(C.eye, { roughness: 0.3 });
+  // face: two dark eyes, nothing else
+  const eyeMat = std(0x241a14, { roughness: 0.35 });
   for (const sgn of [1, -1]) {
-    const socket = addMesh(head, new THREE.SphereGeometry(0.028, 10, 8), eyeWhite, 0.030, 0.028 * sgn, 0.126);
-    socket.scale.set(0.85, 1, 0.55);
-    const iris = addMesh(head, new THREE.SphereGeometry(0.016, 8, 6), eyeMat, 0.030, 0.034 * sgn, 0.142);
-    iris.scale.set(1, 1, 0.6);
-    const glint = addMesh(head, new THREE.SphereGeometry(0.006, 6, 5), std(0xffffff, { roughness: 0.2 }), 0.037, 0.040 * sgn, 0.148);
-    glint.scale.set(1, 1, 0.6);
-    // brow
-    const brow = addMesh(head, new THREE.BoxGeometry(0.040, 0.009, 0.012), std(0x4a3123, { roughness: 1 }), 0.036, 0.030 * sgn, 0.130);
-    brow.rotation.z = -0.12 * sgn;
-    // cheek blush
-    addMesh(head, new THREE.SphereGeometry(0.020, 8, 6), std(0xdd8b80, { roughness: 1 }), 0.030, 0.078 * sgn, 0.116);
-    // ear
-    addMesh(head, new THREE.SphereGeometry(0.026, 8, 6), skinMat, 0.004, 0.142 * sgn, -0.004);
+    const eye = addMesh(head, new THREE.SphereGeometry(0.0105, 10, 8), eyeMat, CY + 0.010, 0.026 * sgn, R * 0.90);
+    eye.scale.set(1, 1.06, 0.55);
   }
-  // nose
-  const nose = addMesh(head, new THREE.ConeGeometry(0.016, 0.040, 7), skinMat, 0.004, 0, 0.150);
-  nose.rotation.x = Math.PI * 0.5;
-  // mouth
-  const mouth = addMesh(head, new THREE.SphereGeometry(0.024, 10, 6), std(0xa9584f, { roughness: 0.9 }), -0.052, 0, 0.128);
-  mouth.scale.set(1.0, 0.32, 0.5);
 
-  // arms
+  // arms, hanging with a slight bend at the elbow
   function arm(side) {
     const s = side === 'L' ? 1 : -1;
-    const shoulder = joint(torso, `shoulder${side}`, 0.115 * s, 0.245, 0);
-    shoulder.rotation.z = 0.14 * s;
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.14, 3, 8), topMat);
-    upper.position.y = -0.10;
+    const shoulder = joint(torso, `shoulder${side}`, 0.094 * s, 0.265, 0);
+    shoulder.rotation.z = 0.09 * s;
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.12, 3, 9), topMat);
+    upper.position.y = -0.082;
     shoulder.add(upper);
-    const elbow = joint(shoulder, `elbow${side}`, 0, -0.20, 0);
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.033, 0.12, 3, 8), skinMat);
-    fore.position.y = -0.085;
+    const elbow = joint(shoulder, `elbow${side}`, 0, -0.165, 0);
+    elbow.rotation.x = 0.16;
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.10, 3, 9), skinMat);
+    fore.position.y = -0.072;
     elbow.add(fore);
-    addMesh(elbow, new THREE.SphereGeometry(0.042, 8, 6), skinMat, -0.175);
+    const hand = addMesh(elbow, new THREE.SphereGeometry(0.030, 10, 8), skinMat, -0.145);
+    hand.scale.set(0.85, 1.1, 0.7);
     return { shoulder, elbow };
   }
   arm('L');
@@ -182,17 +179,17 @@ export function createCharacter(opts = {}) {
   // legs
   function leg(side) {
     const s = side === 'L' ? 1 : -1;
-    const hip = joint(hips, `hip${side}`, 0.058 * s, -0.02, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.17, 3, 8), skinMat);
-    thigh.position.y = -0.13;
+    const hip = joint(hips, `hip${side}`, 0.046 * s, -0.02, 0);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.040, 0.20, 3, 9), girl ? skinMat : lowerMat);
+    thigh.position.y = -0.12;
     hip.add(thigh);
-    const knee = joint(hip, `knee${side}`, 0, -0.26, 0);
-    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.16, 3, 8), skinMat);
-    shin.position.y = -0.10;
+    const knee = joint(hip, `knee${side}`, 0, -0.28, 0);
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.20, 3, 9), skinMat);
+    shin.position.y = -0.11;
     knee.add(shin);
-    const ankle = joint(knee, `ankle${side}`, 0, -0.26, 0);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.055, 0.14), shoeMat);
-    foot.position.set(0, -0.015, 0.03);
+    const ankle = joint(knee, `ankle${side}`, 0, -0.28, 0);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.070, 0.045, 0.125), shoeMat);
+    foot.position.set(0, -0.014, 0.028);
     ankle.add(foot);
     return { hip, knee, ankle };
   }
