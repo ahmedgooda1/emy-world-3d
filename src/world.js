@@ -500,13 +500,11 @@ export function buildWorld(scene) {
           group.add(capPlane);
         }
 
-        // a thin parapet cap at the very top, not a band framing the front
-        // the roofline ring takes the tone of the painted front it stands on, not the flank
-        // plaster, so the top of the building does not end in a pale ribbon
-        const cornice = box(w + 0.24, 0.34, d + 0.24, TILE_TONE[p.id] || capTone);
-        cornice.position.y = h + 0.17;
-        group.add(cornice);
-        const roofSlab = box(w + 0.1, 0.25, d + 0.1, 0x8b6f4d);
+        // no ring box at the roofline: the wall meets the painted cap directly, so the
+        // parapet is the building's own plaster and the only thing above it is the clutter
+        // the roof slab stays, but set back behind the cap plane so it never draws a line
+        // across the front
+        const roofSlab = box(w - 0.24, 0.25, d - 0.24, 0x8b6f4d);
         roofSlab.position.y = h + 0.45;
         group.add(roofSlab);
 
