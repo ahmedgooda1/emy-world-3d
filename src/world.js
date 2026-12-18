@@ -148,7 +148,7 @@ export function buildWorld(scene) {
 
   // ground
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(520, 520),
+    new THREE.PlaneGeometry(900, 900),
     new THREE.MeshStandardMaterial({ color: PALETTE.sand, map: sandTexture(), roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;

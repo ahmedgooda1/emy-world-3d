@@ -30,7 +30,7 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 // ---------------------------------------------------------------- street scene
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf7c690);
-scene.fog = new THREE.Fog(0xf7c690, 80, 240);
+scene.fog = new THREE.Fog(0xf7c690, 90, 260);
 
 const SUN_DIR = new THREE.Vector3(-0.62, 0.30, -0.72).normalize();
 
@@ -40,8 +40,8 @@ const sky = new THREE.Mesh(
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      top: { value: new THREE.Color(0x4a3d7a) },
-      mid: { value: new THREE.Color(0xe07a5f) },
+      top: { value: new THREE.Color(0x3b2f66) },
+      mid: { value: new THREE.Color(0xc9615e) },
       low: { value: new THREE.Color(0xffb87a) },
       bot: { value: new THREE.Color(0xffe0b0) },
       sunDir: { value: SUN_DIR },
@@ -53,13 +53,13 @@ const sky = new THREE.Mesh(
       void main(){
         vec3 dir = normalize(vP);
         float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
-        vec3 c = mix(bot, low, smoothstep(0.47, 0.55, h));
-        c = mix(c, mid, smoothstep(0.55, 0.70, h));
-        c = mix(c, top, smoothstep(0.70, 0.94, h));
+        vec3 c = mix(bot, low, smoothstep(0.500, 0.525, h));
+        c = mix(c, mid, smoothstep(0.525, 0.575, h));
+        c = mix(c, top, smoothstep(0.575, 0.660, h));
         float sd = max(dot(dir, sunDir), 0.0);
-        c += vec3(1.0, 0.60, 0.26) * pow(sd, 5.0) * 0.55;
-        c += vec3(1.0, 0.84, 0.58) * pow(sd, 70.0) * 1.1;
-        float band = smoothstep(0.50, 0.575, h) * (1.0 - smoothstep(0.63, 0.80, h));
+        c += vec3(1.0, 0.58, 0.24) * pow(sd, 3.0) * 0.75;
+        c += vec3(1.0, 0.86, 0.62) * pow(sd, 40.0) * 1.2;
+        float band = smoothstep(0.505, 0.545, h) * (1.0 - smoothstep(0.575, 0.660, h));
         float n = 0.5 + 0.5 * sin(dir.x * 8.0 + sin(dir.z * 4.5) * 2.2);
         c = mix(c, vec3(1.0, 0.82, 0.70), band * n * 0.30);
         gl_FragColor = vec4(c, 1.0);
@@ -90,6 +90,27 @@ scene.add(sun);
 const fill = new THREE.DirectionalLight(0x9fb6e0, 0.5);
 fill.position.set(30, 18, 40);
 scene.add(fill);
+
+// distant city silhouette, so the horizon reads as Cairo and not empty sand
+const skyline = new THREE.Group();
+const farMat = new THREE.MeshBasicMaterial({ color: 0x8a5550, fog: true });
+const farMat2 = new THREE.MeshBasicMaterial({ color: 0x6f4348, fog: true });
+for (let i = 0; i < 84; i++) {
+  const a = (i / 84) * Math.PI * 2 + 0.11;
+  const r = 200 + ((i * 29) % 7) * 9;
+  const hgt = 7 + ((i * 37) % 30);
+  const bw = 9 + ((i * 13) % 16);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(bw, hgt, bw), i % 3 === 0 ? farMat2 : farMat);
+  b.position.set(Math.cos(a) * r, hgt / 2 - 1.5, Math.sin(a) * r);
+  b.rotation.y = -a;
+  skyline.add(b);
+  if (i % 7 === 0) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.5, hgt + 14, 8), farMat2);
+    m.position.set(Math.cos(a) * r + 6, (hgt + 14) / 2 - 1.5, Math.sin(a) * r);
+    skyline.add(m);
+  }
+}
+scene.add(skyline);
 
 const world = buildWorld(scene);
 await Promise.race([world.ready, new Promise((res) => setTimeout(res, 5000))]);
