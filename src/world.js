@@ -52,10 +52,11 @@ let pendingTex = 0;
 let readyResolve;
 const ready = new Promise((res) => { readyResolve = res; });
 
-function loadPlate(url) {
+function loadPlate(url, onLoad) {
   pendingTex += 1;
   const t = texLoader.load(url, () => {
     pendingTex -= 1;
+    if (onLoad) onLoad(t);
     if (pendingTex === 0) readyResolve();
   });
   t.colorSpace = THREE.SRGBColorSpace;
@@ -942,10 +943,11 @@ export function buildWorld(scene) {
     return farTex;
   }
 
-  // a texture shown n times across a face, cached so 60 dressed blocks share a handful of
-  // GPU textures instead of one per face
+  // a texture shown n times across a face, cloned only once its image is in hand, and cached
+  // so 60 dressed blocks share a handful of GPU textures. cloning before the image arrives
+  // leaves an empty (black) map, which is what put black slabs in the far blocks.
   const texCache = new Map();
-  function croppedTex(tex, nx, ny, offY) {
+  function croppedFrom(tex, nx, ny, offY) {
     const key = tex.uuid + '|' + nx + '|' + ny + '|' + offY;
     let t = texCache.get(key);
     if (!t) {
@@ -958,6 +960,23 @@ export function buildWorld(scene) {
       texCache.set(key, t);
     }
     return t;
+  }
+  // load each plate once, then hand the loaded texture to every block that wants it
+  const plateLoads = new Map();
+  function loadPlateOnce(url, fn) {
+    let e = plateLoads.get(url);
+    if (!e) {
+      e = { done: false, subs: [], tex: null };
+      plateLoads.set(url, e);
+      loadPlate(url, (tx) => {
+        e.tex = tx;
+        e.done = true;
+        e.subs.forEach((f) => f(tx));
+        e.subs.length = 0;
+      });
+    }
+    if (e.done) fn(e.tex);
+    else e.subs.push(fn);
   }
   const PLATED = PLACES.filter((pl) => pl.facade);
 
@@ -984,8 +1003,8 @@ export function buildWorld(scene) {
         // same painted plates as the street: a shopfront band on all four sides, painted upper
         // floors above it, so no face of any block is bare plaster.
         const pl = PLATED[(i * 5 + (side > 0 ? 3 : 0) + (dir > 0 ? 7 : 0)) % PLATED.length];
-        const plateTex = loadPlate(import.meta.env.BASE_URL + pl.facade);
-        const tileTex = loadPlate(import.meta.env.BASE_URL + 'art/storeys/g_' + pl.id + '.webp');
+        const plateUrl = import.meta.env.BASE_URL + pl.facade;
+        const tileUrl = import.meta.env.BASE_URL + 'art/storeys/g_' + pl.id + '.webp';
         // a per-block tone skew, the same trick the flanks use, so a row of blocks is not one colour
         const TONE_SKEW = [0xffffff, 0xf6ecdc, 0xeadcc6, 0xfdf4e6, 0xefe1cd, 0xf2e4d2];
         const tone = TONE_SKEW[(i + (side > 0 ? 2 : 0) + (dir > 0 ? 4 : 0)) % TONE_SKEW.length];
@@ -993,25 +1012,40 @@ export function buildWorld(scene) {
         const upperH = Math.max(0, bh - bandH);
         const plateW = bandH * PLATE_ASPECT;
         const tileH = STOREY_FLOOR * STOREY_FLOORS_PER_TILE;
-        const bandFace = (faceW) =>
-          new THREE.MeshBasicMaterial({
-            map: croppedTex(plateTex, Math.max(1, Math.round(faceW / plateW)), 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM, PLATE_CROP_BOTTOM),
-            color: tone, toneMapped: false,
-          });
-        const upperFace = (faceW) =>
-          new THREE.MeshBasicMaterial({
-            map: croppedTex(tileTex, Math.max(1, Math.round(faceW / (tileH * 0.8))), Math.max(1, Math.round(upperH / tileH)), 0),
-            color: tone, toneMapped: false,
-          });
         const plain = mat(0x9a7f5c);
-        const band = new THREE.Mesh(new THREE.BoxGeometry(bw, bandH, bd), [bandFace(bd), bandFace(bd), plain, plain, bandFace(bw), bandFace(bw)]);
+        // the four vertical faces, in box material order (+x, -x, +z, -z)
+        const faces = [
+          { i: 0, w: bd }, { i: 1, w: bd }, { i: 4, w: bw }, { i: 5, w: bw },
+        ];
+        const bandMats = [plain, plain, plain, plain, plain, plain];
+        const upperMats = [plain, plain, plain, plain, plain, plain];
+        faces.forEach((f) => {
+          bandMats[f.i] = new THREE.MeshBasicMaterial({ color: tone, toneMapped: false });
+          upperMats[f.i] = new THREE.MeshBasicMaterial({ color: tone, toneMapped: false });
+        });
+        const band = new THREE.Mesh(new THREE.BoxGeometry(bw, bandH, bd), bandMats);
         band.position.y = bandH / 2;
         g.add(band);
         if (upperH > 0.4) {
-          const upper = new THREE.Mesh(new THREE.BoxGeometry(bw, upperH, bd), [upperFace(bd), upperFace(bd), plain, plain, upperFace(bw), upperFace(bw)]);
+          const upper = new THREE.Mesh(new THREE.BoxGeometry(bw, upperH, bd), upperMats);
           upper.position.y = bandH + upperH / 2;
           g.add(upper);
         }
+        loadPlateOnce(plateUrl, (tx) => {
+          faces.forEach((f) => {
+            const m = bandMats[f.i];
+            m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / plateW)), 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM, PLATE_CROP_BOTTOM);
+            m.needsUpdate = true;
+          });
+        });
+        loadPlateOnce(tileUrl, (tx) => {
+          if (upperH <= 0.4) return;
+          faces.forEach((f) => {
+            const m = upperMats[f.i];
+            m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / (tileH * 0.8))), Math.max(1, Math.round(upperH / tileH)), 0);
+            m.needsUpdate = true;
+          });
+        });
         addCollider(fcx, fcz, bw, bd);
       });
       fx += dir * (bw + GAP);
