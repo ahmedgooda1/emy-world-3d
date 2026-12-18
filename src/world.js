@@ -108,15 +108,28 @@ function palm(height = 5) {
 
 function lampPost() {
   const g = new THREE.Group();
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.4, 6), mat(0x3d3a44));
-  pole.position.y = 2.2;
-  g.add(pole);
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.28, 10, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffd98a })
+  const dark = mat(0x33303a);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 0.55, 10), dark);
+  base.position.y = 0.27;
+  g.add(base);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.21, 3.8, 10), dark);
+  column.position.y = 2.4;
+  g.add(column);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.18, 10), dark);
+  collar.position.y = 4.3;
+  g.add(collar);
+  const glass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.44, 0.66, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffe1a8 })
   );
-  head.position.y = 4.5;
-  g.add(head);
+  glass.position.y = 4.76;
+  g.add(glass);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.34, 6), dark);
+  cap.position.y = 5.2;
+  g.add(cap);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), dark);
+  finial.position.y = 5.44;
+  g.add(finial);
   return g;
 }
 
@@ -207,8 +220,26 @@ export function buildWorld(scene) {
         // corner pilasters hide the plate's edge and give the front a return
         [-1, 1].forEach((sx) => {
           const pil = box(0.7, h, 0.7, 0xd6bd97);
-          pil.position.set(sx * (w / 2 - 0.05), h / 2, d / 2 - 0.05);
+          pil.position.set(sx * (w / 2 - 0.1), h / 2, d / 2 - 0.36);
           group.add(pil);
+        });
+
+        // punched windows and sills down both side walls
+        const rows = h > 12 ? 3 : 2;
+        const cols = Math.max(2, Math.min(4, Math.floor(d / 4.5)));
+        [-1, 1].forEach((sx) => {
+          for (let r = 0; r < rows; r++) {
+            const wy = h * 0.3 + r * (h * 0.3);
+            for (let c = 0; c < cols; c++) {
+              const wz = -d / 2 + (d / (cols + 1)) * (c + 1);
+              const win = box(0.14, 1.6, 1.05, 0x392f2b);
+              win.position.set(sx * (w / 2 + 0.02), wy, wz);
+              group.add(win);
+              const sill = box(0.26, 0.14, 1.35, 0xe8d4ae);
+              sill.position.set(sx * (w / 2 + 0.06), wy - 0.86, wz);
+              group.add(sill);
+            }
+          }
         });
 
         // parapet and roof slab
@@ -497,14 +528,8 @@ export function buildWorld(scene) {
     places.set(p.id, { place: p, center: { x: cx, z: cz }, entrance, group });
   }
 
-  // a couple of parked cars for street life
-  [[-6, -2, 0x6fa8d6], [6.5, 12, 0xd65c80], [-14, 30, 0xf0e2c8], [12, -18, 0x9ac48a]].forEach(([x, z, c]) => {
-    const cv = car(c);
-    cv.position.set(x, 0.12, z);
-    cv.rotation.y = Math.PI / 2;
-    scene.add(cv);
-    addCollider(x, z, 3.6, 1.8);
-  });
+  // parked cars are parked (they read as green boxes at phone distance); they come
+  // back when they are modelled properly
 
   const heightAt = (x, z) => {
     let h = 0;
