@@ -247,7 +247,6 @@ export function buildWorld(scene) {
     const sinF = Math.sin(facing);
     // local offsets inside a rotated group still need world coordinates for colliders
     const toWorld = (lx, lz) => ({ x: cx + lx * cosF + lz * sinF, z: cz - lx * sinF + lz * cosF });
-    if (h > 0) doors.push({ x: cx, side: Math.sign(cz) || 1 });
     const group = new THREE.Group();
     group.position.set(cx, 0.12, cz);
     group.rotation.y = facing;
@@ -275,6 +274,7 @@ export function buildWorld(scene) {
     scene.add(kerb);
 
     const d = cfg.d, h = cfg.h;
+    if (h > 0) doors.push({ x: cx, side: Math.sign(cz) || 1 });
     const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
     // the painting fills the street-level band of the front, edge to edge at its own 4:5 shape;
     // above that band a tall block goes on in plaster with real windows, so a shopfront never becomes a tower
@@ -810,9 +810,9 @@ export function buildWorld(scene) {
     ['bench', 9, 1, 0], ['crate', 15, -1, 0.1], ['cart', 22, 1, 0],
     ['tree', 30, -1, 4.8], ['bench', 37, -1, 0], ['crate', 44, 1, 0.4],
   ];
-  for (const [kind, px, side, extra] of props) {
+  for (const [kind, px0, side, extra] of props) {
     const z = side * walkZ;
-    px = clearOfDoors(px, side);
+    const px = clearOfDoors(px0, side);
     if (kind === 'crate') crate(px, z, 0.6, extra);
     else if (kind === 'bench') bench(px, z, side > 0 ? Math.PI : 0);
     else if (kind === 'cart') cart(px, z, side > 0 ? Math.PI : 0);
