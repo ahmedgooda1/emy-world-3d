@@ -77,27 +77,35 @@ export function createCharacter(opts = {}) {
   // hair: a cap that wraps the back and sides only, so the face stays open
   const FRONT = Math.PI / 2; // +z is the face side of the sphere
   const gap = 1.55;
-  const cap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.152, 22, 14, FRONT + gap / 2, Math.PI * 2 - gap, 0, Math.PI * 0.66),
+  // crown: a full skull cap, stopping just above the brows at the front
+  const crown = new THREE.Mesh(
+    new THREE.SphereGeometry(0.152, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.38),
     hairMat,
   );
-  cap.position.y = 0.012;
-  head.add(cap);
+  crown.position.y = 0.004;
+  head.add(crown);
+  // skirt: back and sides only, so the face stays open below the brow line
+  const skirt = new THREE.Mesh(
+    new THREE.SphereGeometry(0.152, 24, 14, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.28, Math.PI * 0.46),
+    hairMat,
+  );
+  skirt.position.y = 0.004;
+  head.add(skirt);
   // crown sheen so the top catches the low sun instead of reading as a flat black dome
   const sheenMat = std(0x9c6c48, { roughness: 0.5 });
   const sheen = new THREE.Mesh(
-    new THREE.SphereGeometry(0.149, 18, 12, FRONT + gap / 2 - 0.15, Math.PI * 2 - gap + 0.3, 0, Math.PI * 0.34),
+    new THREE.SphereGeometry(0.148, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.26),
     sheenMat,
   );
-  sheen.position.y = 0.02;
+  sheen.position.y = 0.012;
   head.add(sheen);
   // fringe: a soft band over the forehead, stopping above the brows
   const fringe = new THREE.Mesh(
     new THREE.SphereGeometry(0.150, 18, 10, FRONT - 0.78, 1.56, 0, Math.PI * 0.30),
     hairMat,
   );
-  fringe.position.set(0, 0.048, 0.004);
-  fringe.rotation.x = 0.10;
+  fringe.position.set(0, 0.052, 0.004);
+  fringe.rotation.x = 0.08;
   head.add(fringe);
   if (girl) {
     // chin-length hair that falls in front of the shoulders on both sides
