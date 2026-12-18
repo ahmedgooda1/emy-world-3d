@@ -833,6 +833,8 @@ function startFlow() {
   refreshHud();
 }
 
+window.__dbg = { player, emy, cam, camera, scene };
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
