@@ -204,7 +204,7 @@ export function buildWorld(scene) {
 
         // corner pilasters hide the plate's edge and give the front a return
         [-1, 1].forEach((sx) => {
-          const pil = box(0.7, h, 0.7, 0xcbb08b);
+          const pil = box(0.7, h, 0.7, 0xd6bd97);
           pil.position.set(sx * (w / 2 - 0.05), h / 2, d / 2 - 0.05);
           group.add(pil);
         });

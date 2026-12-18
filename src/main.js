@@ -57,8 +57,8 @@ const sky = new THREE.Mesh(
         c = mix(c, mid, smoothstep(0.525, 0.575, h));
         c = mix(c, top, smoothstep(0.575, 0.660, h));
         float sd = max(dot(dir, sunDir), 0.0);
-        c += vec3(1.0, 0.58, 0.24) * pow(sd, 3.0) * 0.75;
-        c += vec3(1.0, 0.86, 0.62) * pow(sd, 40.0) * 1.2;
+        c += vec3(1.0, 0.58, 0.24) * pow(sd, 3.0) * 0.55;
+        c += vec3(1.0, 0.86, 0.62) * pow(sd, 60.0) * 0.8;
         float band = smoothstep(0.505, 0.545, h) * (1.0 - smoothstep(0.575, 0.660, h));
         float n = 0.5 + 0.5 * sin(dir.x * 8.0 + sin(dir.z * 4.5) * 2.2);
         c = mix(c, vec3(1.0, 0.82, 0.70), band * n * 0.30);
@@ -70,12 +70,12 @@ scene.add(sky);
 
 // the sun itself, plus its haze
 const sunDisc = new THREE.Mesh(
-  new THREE.CircleGeometry(9, 32),
+  new THREE.CircleGeometry(7, 32),
   new THREE.MeshBasicMaterial({ color: 0xfff4cf, transparent: true, opacity: 0.95, fog: false, depthWrite: false })
 );
 const sunHaze = new THREE.Mesh(
-  new THREE.CircleGeometry(30, 32),
-  new THREE.MeshBasicMaterial({ color: 0xffb066, transparent: true, opacity: 0.30, fog: false, depthWrite: false, blending: THREE.AdditiveBlending })
+  new THREE.CircleGeometry(15, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffb066, transparent: true, opacity: 0.16, fog: false, depthWrite: false, blending: THREE.AdditiveBlending })
 );
 sunDisc.renderOrder = -2;
 sunHaze.renderOrder = -3;
