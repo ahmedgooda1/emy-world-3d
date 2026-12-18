@@ -188,20 +188,43 @@ export function buildInterior(place) {
     const street = new THREE.TextureLoader().load(import.meta.env.BASE_URL + place.facade);
     street.colorSpace = THREE.SRGBColorSpace;
     street.wrapS = street.wrapT = THREE.ClampToEdgeWrapping;
-    street.repeat.set(1, 0.55);
-    street.offset.set(0, 0.24);
+    // the front is built at street scale and the doorway crops it, so the street outside
+    // looks the same size as it does when you are standing on it. fitting the whole painted
+    // front into the opening made everything outside look shrunk.
+    const streetW = 5.8, streetH = streetW / 0.8;
     const sliver = new THREE.Mesh(
-      new THREE.PlaneGeometry(doorW - 0.1, H - 1.0),
+      new THREE.PlaneGeometry(streetW, streetH),
       new THREE.MeshBasicMaterial({ map: street, toneMapped: false })
     );
-    sliver.position.set(0, (H - 1.0) / 2, D / 2 + 0.16);
+    sliver.position.set(0, streetH / 2 - 0.35, D / 2 + 0.2);
     sliver.rotation.y = Math.PI;
     scene.add(sliver);
   }
 
-  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(deep ? 0x4a3a30 : 0x241a20));
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(deep ? 0x3f2f2a : 0x241a20));
   ceiling.position.y = H;
   scene.add(ceiling);
+  if (deep) {
+    // the room used to end in a black band at the top of the frame: beams, a warm ceiling
+    // light and festoon bulbs carry the glow up so the ceiling reads as a ceiling
+    for (let i = 0; i < 5; i++) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(W, 0.22, 0.3), m(0x2a1e1a));
+      beam.position.set(0, H - 0.16, -D / 2 + 2.6 + i * 5.2);
+      scene.add(beam);
+    }
+    [6, -2, -9].forEach((bz) => {
+      const cl = new THREE.PointLight(0xffc98a, 7, 14, 2);
+      cl.position.set(0, H - 0.8, bz);
+      scene.add(cl);
+    });
+    [-1, 1].forEach((sx) => {
+      for (let i = 0; i < 9; i++) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), m(0xffd9a0, { emissive: 0xffb347, emissiveIntensity: 1.6 }));
+        b.position.set(sx * (W / 2 - 1.9), H - 0.7, -D / 2 + 2 + i * 2.8);
+        scene.add(b);
+      }
+    });
+  }
 
   // the approved painted interior becomes the room's back wall
   if (place.interior) {
