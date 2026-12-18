@@ -12,6 +12,9 @@ const SAVE_KEY = 'emyworld3d.save.v1';
 const AR_NUM = (n) => Number(n).toLocaleString('ar-EG', { useGrouping: false });
 
 const state = { coins: 0, love: 0, stopsDone: 0, visited: [], inside: null, introSeen: false };
+// nothing is written until the run has a state worth keeping, so a background tab
+// loading the page can never wipe an existing save
+let hydrated = false;
 
 // ---------------------------------------------------------------- renderer
 const canvas = el('game');
@@ -248,6 +251,7 @@ function setAction(label, onClick) {
 
 // ---------------------------------------------------------------- save / load
 function saveGame() {
+  if (!hydrated) return;
   try {
     localStorage.setItem(
       SAVE_KEY,
@@ -649,7 +653,7 @@ function startFlow() {
       title: COPY.resume,
       lines: [],
       buttons: [
-        { label: COPY.resumeYes, cls: 'primary', onClick: () => { hideOverlay(); applySave(saved); } },
+        { label: COPY.resumeYes, cls: 'primary', onClick: () => { hideOverlay(); hydrated = true; applySave(saved); } },
         {
           label: COPY.resumeNo,
           cls: 'ghost',
@@ -657,6 +661,7 @@ function startFlow() {
             hideOverlay();
             resetProgress();
             state.introSeen = true;
+            hydrated = true;
             saveGame();
           },
         },
@@ -673,6 +678,7 @@ function startFlow() {
           onClick: () => {
             hideOverlay();
             state.introSeen = true;
+            hydrated = true;
             saveGame();
           },
         },
