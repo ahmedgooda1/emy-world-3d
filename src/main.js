@@ -84,7 +84,7 @@ sunHaze.renderOrder = -3;
 scene.add(sunHaze);
 scene.add(sunDisc);
 
-const hemi = new THREE.HemisphereLight(0xffd9a8, 0x8a6a4a, 1.35);
+const hemi = new THREE.HemisphereLight(0xffe2bd, 0xa8875f, 1.75);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffc27a, 2.4);
 sun.position.copy(SUN_DIR).multiplyScalar(90);
@@ -103,6 +103,10 @@ scene.add(sun.target);
 const fill = new THREE.DirectionalLight(0x9fb6e0, 0.5);
 fill.position.set(30, 18, 40);
 scene.add(fill);
+// warm bounce off the sunlit side, so the shaded half of every street stays legible
+const bounce = new THREE.DirectionalLight(0xffc08a, 0.95);
+bounce.position.set(34, 26, 88);
+scene.add(bounce);
 
 // distant city silhouette, so the horizon reads as Cairo and not empty sand
 const skyline = new THREE.Group();

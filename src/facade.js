@@ -14,6 +14,24 @@ const WOOD = 0x6b4526;
 const IRON = 0x3a3026;
 const SHUTTERS = [0x3f6b58, 0x2f5d7a, 0x6d4b2f, 0x8a4a3a, 0x4a5d6b];
 
+let glowTex = null;
+function glowTexture() {
+  if (glowTex) return glowTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+  grad.addColorStop(0, 'rgba(255,226,180,0.95)');
+  grad.addColorStop(0.35, 'rgba(255,186,120,0.45)');
+  grad.addColorStop(0.7, 'rgba(255,160,90,0.14)');
+  grad.addColorStop(1, 'rgba(255,150,80,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  glowTex = new THREE.CanvasTexture(c);
+  glowTex.colorSpace = THREE.SRGBColorSpace;
+  return glowTex;
+}
+
 function seeded(seed) {
   let st = seed * 2654435761 % 2147483647;
   if (st <= 0) st += 2147483646;
@@ -46,9 +64,9 @@ export function buildCairoFacade(group, opts) {
   const doorW = Math.min(2.2, Math.max(1.5, w * 0.15));
   const doorH = 2.75;
   const doorX = (rnd() < 0.5 ? -1 : 1) * Math.min(w * 0.24, 2.6);
-  bx(doorW, doorH, 0.16, 0x2a1d15, doorX, doorH / 2 + 0.12, zf - 0.2);
-  bx(doorW * 0.46, doorH - 0.12, 0.09, WOOD, doorX - doorW * 0.24, doorH / 2 + 0.12, zf - 0.12);
-  bx(doorW * 0.46, doorH - 0.12, 0.09, WOOD, doorX + doorW * 0.24, doorH / 2 + 0.12, zf - 0.12);
+  bx(doorW, doorH, 0.16, 0x4a3324, doorX, doorH / 2 + 0.12, zf - 0.12);
+  bx(doorW * 0.46, doorH - 0.12, 0.09, WOOD, doorX - doorW * 0.24, doorH / 2 + 0.12, zf - 0.05);
+  bx(doorW * 0.46, doorH - 0.12, 0.09, WOOD, doorX + doorW * 0.24, doorH / 2 + 0.12, zf - 0.05);
   bx(0.22, doorH + 0.32, 0.36, STONE, doorX - doorW / 2 - 0.11, (doorH + 0.32) / 2 + 0.1, zf - 0.06);
   bx(0.22, doorH + 0.32, 0.36, STONE, doorX + doorW / 2 + 0.11, (doorH + 0.32) / 2 + 0.1, zf - 0.06);
   bx(doorW + 0.7, 0.36, 0.4, STONE, doorX, doorH + 0.3, zf - 0.04);
@@ -117,6 +135,19 @@ export function buildCairoFacade(group, opts) {
   );
   lampGlass.position.set(lampX, 3.08, zf + 0.34);
   group.add(lampGlass);
+
+  // the pool of light the lamp throws on the plaster, so the wall reads at night
+  // and in shade without paying for a real light per building
+  const poolTex = glowTexture();
+  const pool = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.9, 3.4),
+    new THREE.MeshBasicMaterial({
+      map: poolTex, color: 0xffb877, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    })
+  );
+  pool.position.set(lampX - 0.35, 2.3, zf + 0.05);
+  group.add(pool);
 
   // ---------------------------------------------------------------- merge
   for (const [color, geos] of bins) {
