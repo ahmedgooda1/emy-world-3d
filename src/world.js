@@ -210,6 +210,7 @@ export function buildWorld(scene) {
   });
 
   const layout = new Map();
+  const doors = []; // world x and street side of every doorway, so props keep off them
   let streetMinX = 0;
   let streetMaxX = 0;
   function layRow(items, facing) {
@@ -246,6 +247,7 @@ export function buildWorld(scene) {
     const sinF = Math.sin(facing);
     // local offsets inside a rotated group still need world coordinates for colliders
     const toWorld = (lx, lz) => ({ x: cx + lx * cosF + lz * sinF, z: cz - lx * sinF + lz * cosF });
+    if (h > 0) doors.push({ x: cx, side: Math.sign(cz) || 1 });
     const group = new THREE.Group();
     group.position.set(cx, 0.12, cz);
     group.rotation.y = facing;
@@ -765,6 +767,18 @@ export function buildWorld(scene) {
     return g;
   }
 
+  // nothing sits on a doorway: slide a prop along the street until the front of a
+  // building is clear, then it can stand on the pavement without blocking an entrance
+  const clearOfDoors = (x, side, gap = 2.4) => {
+    let px = x;
+    for (let guard = 0; guard < 12; guard++) {
+      const hit = doors.find((dr) => dr.side === side && Math.abs(dr.x - px) < gap);
+      if (!hit) break;
+      px = hit.x + gap;
+    }
+    return px;
+  };
+
   // lamps belong to the street, not to each building: one every 14 m on each side,
   // set just inside the kerb, and a few palms in the gaps between facades
   const lampStep = 14;
@@ -773,7 +787,7 @@ export function buildWorld(scene) {
     [-1, 1].forEach((side) => {
       const lp = lampPost();
       const lz = side * (ROAD_HALF + 0.75);
-      lp.position.set(lx + (side > 0 ? 0 : lampStep / 2), 0.12, lz);
+      lp.position.set(clearOfDoors(lx + (side > 0 ? 0 : lampStep / 2), side), 0.12, lz);
       scene.add(lp);
       addCollider(lp.position.x, lz, 0.5, 0.5);
     });
@@ -782,7 +796,7 @@ export function buildWorld(scene) {
     [-1, 1].forEach((side) => {
       const pt = palm(5.2);
       const pz = side * (ROAD_HALF + 2.4);
-      pt.position.set(px + (side > 0 ? 9 : 0), 0.12, pz);
+      pt.position.set(clearOfDoors(px + (side > 0 ? 9 : 0), side), 0.12, pz);
       scene.add(pt);
       addCollider(pt.position.x, pz, 0.6, 0.6);
     });
@@ -798,6 +812,7 @@ export function buildWorld(scene) {
   ];
   for (const [kind, px, side, extra] of props) {
     const z = side * walkZ;
+    px = clearOfDoors(px, side);
     if (kind === 'crate') crate(px, z, 0.6, extra);
     else if (kind === 'bench') bench(px, z, side > 0 ? Math.PI : 0);
     else if (kind === 'cart') cart(px, z, side > 0 ? Math.PI : 0);
