@@ -40,7 +40,11 @@ export const ROOF_CAP = {
   flat: 'roof_cairo', train: 'roof_cairo',
   mall: 'roof_modern', airport: 'roof_modern',
 };
-export const CAP_CROP_BOTTOM = 0.18;
+// the cap image runs, bottom to top: the storey under the parapet, the parapet itself, then
+// water tanks, dishes and laundry against sky. only the parapet and the clutter are used, so
+// no painted sky ends up hanging above a real roof
+export const CAP_V_FROM = 0.354;
+export const CAP_V_TO = 0.86;
 
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
@@ -462,15 +466,16 @@ export function buildWorld(scene) {
         // the painted rooftop cap, sitting on the roofline as a band across the front
         if (capTex) {
           capTex.wrapS = capTex.wrapT = THREE.ClampToEdgeWrapping;
-          capTex.repeat.set(1, 1 - CAP_CROP_BOTTOM);
-          capTex.offset.set(0, CAP_CROP_BOTTOM);
-          const capAspect = 1.5 / (1 - CAP_CROP_BOTTOM);
+          const vSpan = CAP_V_TO - CAP_V_FROM;
+          capTex.repeat.set(1, vSpan);
+          capTex.offset.set(0, CAP_V_FROM);
+          const capAspect = 1.5 / vSpan;
           const capH = plateW / capAspect;
           const capPlane = new THREE.Mesh(
             new THREE.PlaneGeometry(plateW, capH),
             new THREE.MeshBasicMaterial({ map: capTex, toneMapped: false })
           );
-          capPlane.position.set(0, h - 0.5 + capH / 2, d / 2 + 0.02);
+          capPlane.position.set(0, h - 0.1 + capH / 2, d / 2 + 0.02);
           group.add(capPlane);
         }
 
