@@ -6,6 +6,7 @@ import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandText
 
 export const S = 1.0; // map units -> 3D metres
 export const FACADE_ASPECT = 4 / 5; // painted facade plate, width / height
+export const PLATE_H_MAX = 10; // a painted street-level band, taller blocks carry plaster above it
 
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
@@ -196,7 +197,7 @@ export function buildWorld(scene) {
   const WALK = 3.0;
   const GAP = 2.4;
   const DEFAULT_CFG = { w: 14, d: 12, h: 8, color: PALETTE.wall, kind: 'generic' };
-  const widthOf = (pl, cf) => (cf.h > 0 && pl.facade ? cf.h * FACADE_ASPECT : cf.w);
+  const widthOf = (pl, cf) => (cf.h > 0 && pl.facade ? Math.min(cf.h, PLATE_H_MAX) * FACADE_ASPECT : cf.w);
 
   const rowSouth = []; // +Z side, front turned to -Z (toward the road)
   const rowNorth = []; // -Z side, front turned to +Z
@@ -273,22 +274,33 @@ export function buildWorld(scene) {
 
     const d = cfg.d, h = cfg.h;
     const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
-    const w = facadeTex ? h * FACADE_ASPECT : cfg.w;
+    // the painting fills the street-level band of the front, edge to edge at its own 4:5 shape;
+    // above that band a tall block goes on in plaster with real windows, so a shopfront never becomes a tower
+    const plateH = facadeTex ? Math.min(h, PLATE_H_MAX) : 0;
+    const w = facadeTex ? plateH * FACADE_ASPECT : cfg.w;
 
     if (h > 0) {
       if (facadeTex) {
-        // the approved painted facade carries the Arabic name and the whole front;
-        // the sides and roof continue the plate's sandstone so the block has real depth
+        // the approved painted facade carries the Arabic name and the whole shopfront
         const plasterTex = plasterTexture().clone();
         plasterTex.needsUpdate = true;
         plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping;
         plasterTex.repeat.set(Math.max(1, d / 9), Math.max(1, h / 9));
         const side = new THREE.MeshStandardMaterial({ color: 0xf0e0c2, map: plasterTex, roughness: 0.95 });
         const roof = mat(0x9a7f5c);
-        const front = new THREE.MeshBasicMaterial({ map: facadeTex, toneMapped: false });
-        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, roof, side, front, side]);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, roof, side, side, side]);
         body.position.y = h / 2;
+        body.castShadow = true;
+        body.receiveShadow = true;
         group.add(body);
+
+        // the painting itself: edge to edge across the front, its sky strip at the top of the band
+        const plate = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, plateH),
+          new THREE.MeshBasicMaterial({ map: facadeTex, toneMapped: false })
+        );
+        plate.position.set(0, plateH / 2, d / 2 + 0.02);
+        group.add(plate);
 
         // corner pilasters hide the plate's edge and give the front a return
         [-1, 1].forEach((sx) => {
@@ -317,6 +329,25 @@ export function buildWorld(scene) {
             }
           }
         });
+
+        // floors above the painted band, so a tall block reads as a building and not a stretched shop
+        if (h > plateH + 1.4) {
+          const fCols = Math.max(2, Math.round(w / 2.2));
+          for (let fy = plateH + 2.2; fy + 1.4 < h; fy += 3.2) {
+            for (let c = 0; c < fCols; c++) {
+              const wx = -w / 2 + (w / (fCols + 1)) * (c + 1);
+              const variant = (Math.round(fy) + c) % 3 === 1 ? 'shutters' : 'plain';
+              const winTex = sideWindowTexture(variant);
+              const winMat = new THREE.MeshStandardMaterial({ map: winTex, roughness: 0.55, metalness: 0.05 });
+              const win = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.55, 0.1), winMat);
+              win.position.set(wx, fy, d / 2 + 0.05);
+              group.add(win);
+              const sill = box(1.35, 0.12, 0.3, 0xe8d4ae);
+              sill.position.set(wx, fy - 0.84, d / 2 + 0.09);
+              group.add(sill);
+            }
+          }
+        }
 
         // stone base course, so the block sits on something
         const base = box(w + 0.24, 1.0, d + 0.24, 0xbda37c);
