@@ -30,7 +30,7 @@ export function buildInterior(place) {
   const bounds = { minX: -W / 2 + 0.5, maxX: W / 2 - 0.5, minZ: -D / 2 + 0.5, maxZ: D / 2 - 0.5 };
 
   const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0x4a3a30));
-  const runner = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, D - 1), m(0x7a2b3e));
+  const runner = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, D - 1), m(0x5f2431));
   runner.position.y = 0.02;
   floor.position.y = -0.1;
   scene.add(floor);
@@ -109,9 +109,9 @@ export function buildInterior(place) {
       frame.position.set(0, 2.6, -D / 2 + 0.05);
       scene.add(frame);
     }
-    const seatMat = m(0x6d2333);
-    const seatBackMat = m(0x7d2b3d);
-    const frameMat = m(0x3b1420);
+    const seatMat = m(0x5c2632);
+    const seatBackMat = m(0x6a2c3a);
+    const frameMat = m(0x2a1018);
     const rows = 5;
     const perSide = 4;
     // a few seats are taken, so the hall is not empty
@@ -217,17 +217,17 @@ export function buildInterior(place) {
   pad.rotation.x = -Math.PI / 2;
   pad.position.y = 0.03;
   hotspot.add(pad);
-  const spot = new THREE.PointLight(0xffc98a, 12, 7, 2);
+  const spot = new THREE.PointLight(0xffc98a, 5, 6, 2);
   spot.position.set(0, 1.2, 0);
   hotspot.add(spot);
   scene.add(hotspot);
 
-  const ambient = new THREE.HemisphereLight(0xffe6bd, 0x2b1b3a, 1.5);
+  const ambient = new THREE.HemisphereLight(0xffe0b8, 0x140f1c, 0.42);
   scene.add(ambient);
-  const warm = new THREE.PointLight(0xffc98a, 60, 26, 2);
+  const warm = new THREE.PointLight(0xffc98a, 14, 18, 2);
   warm.position.set(0, H - 0.6, 1);
   scene.add(warm);
-  const screenLight = new THREE.PointLight(0xbfd0ff, 26, 16, 2);
+  const screenLight = new THREE.PointLight(0xa8c0ff, 40, 20, 2);
   screenLight.position.set(0, 3.0, -D / 2 + 1.4);
   scene.add(screenLight);
   const accent = new THREE.PointLight(0xff9ec0, 24, 18, 2);
