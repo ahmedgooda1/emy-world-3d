@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PLACES } from './data/places.js';
-import { signTexture, windowTexture, sandTexture, stoneTexture } from './signs.js';
+import { signTexture, windowTexture, sideWindowTexture, sandTexture, stoneTexture } from './signs.js';
 
 export const S = 1.0; // map units -> 3D metres
 export const FACADE_ASPECT = 560 / 434; // cropped painted facade, width / height
@@ -232,11 +232,14 @@ export function buildWorld(scene) {
             const wy = h * 0.3 + r * (h * 0.3);
             for (let c = 0; c < cols; c++) {
               const wz = -d / 2 + (d / (cols + 1)) * (c + 1);
-              const win = box(0.14, 1.6, 1.05, 0x392f2b);
-              win.position.set(sx * (w / 2 + 0.02), wy, wz);
+              const variant = (r + c) % 3 === 1 ? 'shutters' : (r + c) % 3 === 2 ? 'mashrabiya' : 'plain';
+              const winTex = sideWindowTexture(variant);
+              const winMat = new THREE.MeshStandardMaterial({ map: winTex, roughness: 0.55, metalness: 0.05 });
+              const win = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.55, 1.15), winMat);
+              win.position.set(sx * (w / 2 + 0.04), wy, wz);
               group.add(win);
-              const sill = box(0.26, 0.14, 1.35, 0xe8d4ae);
-              sill.position.set(sx * (w / 2 + 0.06), wy - 0.86, wz);
+              const sill = box(0.3, 0.12, 1.35, 0xe8d4ae);
+              sill.position.set(sx * (w / 2 + 0.08), wy - 0.84, wz);
               group.add(sill);
             }
           }

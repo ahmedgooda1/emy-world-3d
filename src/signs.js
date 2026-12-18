@@ -132,3 +132,112 @@ export function textCardTexture(title, lines, opts = {}) {
   });
   return canvasTex(c);
 }
+
+// A whole side-wall window painted into one texture: sky-reflecting glass, a frame,
+// optional shutters or a mashrabiya screen, and weather staining under the sill.
+// One plane per window keeps a phone-friendly triangle count while reading far better
+// than a flat dark rectangle.
+export function sideWindowTexture(variant = 'plain') {
+  const key = `sidewin-${variant}`;
+  if (texCache.has(key)) return texCache.get(key);
+  const W = 128;
+  const H = 192;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+
+  // wall plaster around the opening
+  g.fillStyle = '#E3CFAC';
+  g.fillRect(0, 0, W, H);
+
+  const gx = 26, gy = 18, gw = 76, gh = 132;
+
+  // reveal: a dark inner edge so the opening has depth
+  g.fillStyle = '#8d7654';
+  g.fillRect(gx - 5, gy - 5, gw + 10, gh + 10);
+
+  // glass: dusty blue-violet at the top fading to warm sand low down
+  const grad = g.createLinearGradient(0, gy, 0, gy + gh);
+  grad.addColorStop(0, '#6f6194');
+  grad.addColorStop(0.45, '#8a7a9c');
+  grad.addColorStop(1, '#b9906f');
+  g.fillStyle = grad;
+  g.fillRect(gx, gy, gw, gh);
+
+  // a soft diagonal sheen, like sky reflected off the pane
+  g.save();
+  g.globalAlpha = 0.18;
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.moveTo(gx, gy + gh * 0.55);
+  g.lineTo(gx + gw, gy + gh * 0.12);
+  g.lineTo(gx + gw, gy + gh * 0.3);
+  g.lineTo(gx, gy + gh * 0.78);
+  g.closePath();
+  g.fill();
+  g.restore();
+
+  // frame and mullions
+  g.strokeStyle = '#8a6b4a';
+  g.lineWidth = 6;
+  g.strokeRect(gx, gy, gw, gh);
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(gx + gw / 2, gy);
+  g.lineTo(gx + gw / 2, gy + gh);
+  g.moveTo(gx, gy + gh * 0.42);
+  g.lineTo(gx + gw, gy + gh * 0.42);
+  g.stroke();
+
+  if (variant === 'shutters') {
+    // two open shutters, painted beside the opening
+    for (const x0 of [4, W - 22]) {
+      g.fillStyle = '#6b4630';
+      g.fillRect(x0, gy - 2, 18, gh + 4);
+      g.fillStyle = '#57381f';
+      for (let i = 0; i < 9; i += 1) {
+        g.fillRect(x0 + 3, gy + 6 + i * (gh / 9), 12, 4);
+      }
+    }
+  } else if (variant === 'mashrabiya') {
+    // turned-wood lattice over the lower panes
+    g.save();
+    g.beginPath();
+    g.rect(gx, gy + gh * 0.42, gw, gh * 0.58);
+    g.clip();
+    g.strokeStyle = '#4a2f1f';
+    g.lineWidth = 3;
+    for (let i = -6; i < 12; i += 1) {
+      g.beginPath();
+      g.moveTo(gx + i * 12, gy + gh * 0.42);
+      g.lineTo(gx + i * 12 + 60, gy + gh);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(gx + i * 12, gy + gh);
+      g.lineTo(gx + i * 12 + 60, gy + gh * 0.42);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // weathering: staining running down from the sill, plus a shadow line under it
+  g.save();
+  g.globalAlpha = 0.22;
+  g.fillStyle = '#6b5540';
+  for (let i = 0; i < 7; i += 1) {
+    const x = gx + 4 + i * 11;
+    const len = 12 + ((i * 7) % 20);
+    g.fillRect(x, gy + gh + 6, 3 + (i % 3), len);
+  }
+  g.restore();
+  g.save();
+  g.globalAlpha = 0.35;
+  g.fillStyle = '#4a3524';
+  g.fillRect(gx - 6, gy + gh + 2, gw + 12, 5);
+  g.restore();
+
+  const t = canvasTex(c);
+  texCache.set(key, t);
+  return t;
+}
