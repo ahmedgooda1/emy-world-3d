@@ -24,7 +24,7 @@ function m(color, extra = {}) {
 export function buildInterior(place) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
-  scene.fog = new THREE.Fog(0x241826, 22, 42);
+  scene.fog = new THREE.Fog(0x241826, 26, 48);
 
   const W = 11, D = 16, H = 6.5;
   const bounds = { minX: -W / 2 + 0.5, maxX: W / 2 - 0.5, minZ: -D / 2 + 0.5, maxZ: D / 2 - 0.5 };
@@ -33,7 +33,7 @@ export function buildInterior(place) {
   floor.position.y = -0.1;
   scene.add(floor);
 
-  const wallMat = m(0x4a3a55);
+  const wallMat = m(0x3a2a30);
   const walls = [
     [0, H / 2, -D / 2, W, H, 0.3],
     [-W / 2, H / 2, 0, 0.3, H, D],
@@ -55,7 +55,7 @@ export function buildInterior(place) {
   lintel.position.set(0, H - 0.4, D / 2);
   scene.add(lintel);
 
-  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0x2b1b3a));
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0x241a20));
   ceiling.position.y = H;
   scene.add(ceiling);
 
@@ -76,7 +76,7 @@ export function buildInterior(place) {
       new THREE.PlaneGeometry(W - 0.3, H - 0.2),
       new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })
     );
-    plate.position.set(0, (H - 0.2) / 2, -D / 2 + 0.18);
+    plate.position.set(0, (H - 0.2) / 2, -D / 2 + 0.19);
     scene.add(plate);
   }
 
@@ -98,12 +98,14 @@ export function buildInterior(place) {
   const variant = VARIANTS[place.id] || 'room';
 
   if (variant === 'auditorium') {
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.4), new THREE.MeshBasicMaterial({ color: 0xfff2cf }));
-    screen.position.set(0, 2.6, -D / 2 + 0.3);
-    scene.add(screen);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(11.8, 6.2, 0.3), m(0x1b1220));
-    frame.position.set(0, 2.6, -D / 2 + 0.05);
-    scene.add(frame);
+    if (!place.interior) {
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.4), new THREE.MeshBasicMaterial({ color: 0xfff2cf }));
+      screen.position.set(0, 2.6, -D / 2 + 0.3);
+      scene.add(screen);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(11.8, 6.2, 0.3), m(0x1b1220));
+      frame.position.set(0, 2.6, -D / 2 + 0.05);
+      scene.add(frame);
+    }
     for (let row = 0; row < 4; row++) {
       for (const side of [-1, 1]) {
         for (let i = 0; i < 3; i++) {
@@ -158,9 +160,13 @@ export function buildInterior(place) {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   hotspot.add(ring);
-  const glow = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), m(0xffd98a, { emissive: 0xffb347, emissiveIntensity: 1.6 }));
-  glow.position.y = 1.1;
-  hotspot.add(glow);
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), m(0xffd98a, { emissive: 0xffb347, emissiveIntensity: 0.9 }));
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.y = 0.03;
+  hotspot.add(pad);
+  const spot = new THREE.PointLight(0xffc98a, 12, 7, 2);
+  spot.position.set(0, 1.2, 0);
+  hotspot.add(spot);
   scene.add(hotspot);
 
   const ambient = new THREE.HemisphereLight(0xffe6bd, 0x2b1b3a, 1.5);
