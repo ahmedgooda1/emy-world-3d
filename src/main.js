@@ -227,12 +227,19 @@ function updateCamera(dt) {
   if (mode === 'street') {
     // pull the camera in when a building would sit between it and the player
     const dir = off.clone().normalize();
-    for (let t = 1; t >= 0.34; t -= 0.06) {
+    let found = false;
+    for (let t = 1; t >= 0.22; t -= 0.04) {
       const probe = camTarget.clone().add(dir.clone().multiplyScalar(cam.dist * t));
       if (!cameraBlocked(probe)) {
         desired = probe;
+        found = true;
         break;
       }
+    }
+    if (!found) {
+      // nothing free along the line: sit close and above the player rather than inside a wall
+      desired = camTarget.clone().add(dir.clone().multiplyScalar(cam.dist * 0.22));
+      desired.y = camTarget.y + 0.9;
     }
   }
   desired.y = Math.max(desired.y, 1.0);
@@ -241,6 +248,21 @@ function updateCamera(dt) {
     desired.x = THREE.MathUtils.clamp(desired.x, b.minX + 0.4, b.maxX - 0.4);
     desired.z = THREE.MathUtils.clamp(desired.z, b.minZ + 0.4, b.maxZ - 0.4);
     desired.y = Math.min(desired.y, 3.9);
+  }
+  // last guard: never leave the camera inside geometry, whatever else happened above
+  if (cameraBlocked(desired)) {
+    const away = desired.clone().sub(camTarget);
+    const len = away.length();
+    if (len > 0.001) {
+      away.divideScalar(len);
+      for (let d = len; d > 0.5; d -= 0.15) {
+        const probe = camTarget.clone().add(away.clone().multiplyScalar(d));
+        if (!cameraBlocked(probe)) {
+          desired = probe;
+          break;
+        }
+      }
+    }
   }
   const k = 1 - Math.pow(0.0015, dt);
   camera.position.lerp(desired, k);
