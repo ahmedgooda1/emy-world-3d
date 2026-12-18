@@ -24,6 +24,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 500);
 
@@ -84,9 +86,20 @@ scene.add(sunDisc);
 
 const hemi = new THREE.HemisphereLight(0xffd9a8, 0x8a6a4a, 1.35);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffc27a, 2.1);
-sun.position.copy(SUN_DIR).multiplyScalar(120);
+const sun = new THREE.DirectionalLight(0xffc27a, 2.4);
+sun.position.copy(SUN_DIR).multiplyScalar(90);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -42;
+sun.shadow.camera.right = 42;
+sun.shadow.camera.top = 42;
+sun.shadow.camera.bottom = -42;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 220;
+sun.shadow.bias = -0.0008;
+sun.shadow.normalBias = 0.04;
 scene.add(sun);
+scene.add(sun.target);
 const fill = new THREE.DirectionalLight(0x9fb6e0, 0.5);
 fill.position.set(30, 18, 40);
 scene.add(fill);
@@ -113,6 +126,18 @@ for (let i = 0; i < 84; i++) {
 scene.add(skyline);
 
 const world = buildWorld(scene);
+
+function shadeAll(root, { cast = true } = {}) {
+  root.traverse((o) => {
+    if (!o.isMesh || o.name === 'ground') return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (mats.some((m) => m && m.isMeshStandardMaterial)) {
+      o.castShadow = cast;
+      o.receiveShadow = true;
+    }
+  });
+}
+shadeAll(scene);
 await Promise.race([world.ready, new Promise((res) => setTimeout(res, 5000))]);
 
 // ---------------------------------------------------------------- characters
@@ -140,6 +165,8 @@ const emy = createCharacter({
 
 scene.add(player.root);
 scene.add(emy.root);
+shadeAll(player.root);
+shadeAll(emy.root);
 
 const startPos = new THREE.Vector3(-58, 0.12, 76);
 player.root.position.copy(startPos);
@@ -728,6 +755,12 @@ function tick() {
   updateCamera(dt);
   player.mixer.update(dt);
   emy.mixer.update(dt);
+
+  // the shadow frustum follows the player, so 1k of shadow map covers the block he is on
+  const pp = player.root.position;
+  sun.position.copy(pp).addScaledVector(SUN_DIR, 90);
+  sun.target.position.copy(pp);
+  sun.target.updateMatrixWorld();
 
   // sky and sun ride with the camera so the horizon never clips
   sky.position.copy(camera.position);

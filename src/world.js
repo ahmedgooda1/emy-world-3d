@@ -152,6 +152,8 @@ export function buildWorld(scene) {
     new THREE.MeshStandardMaterial({ color: PALETTE.sand, map: sandTexture(), roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
+  ground.name = 'ground';
+  ground.receiveShadow = true;
   scene.add(ground);
 
   const addCollider = (cx, cz, w, d) => {
