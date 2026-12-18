@@ -82,14 +82,14 @@ export function createCharacter(opts = {}) {
     new THREE.SphereGeometry(0.152, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.38),
     hairMat,
   );
-  crown.position.y = 0.004;
+  crown.position.y = 0.070;
   head.add(crown);
   // skirt: back and sides only, so the face stays open below the brow line
   const hairSkirt = new THREE.Mesh(
     new THREE.SphereGeometry(0.152, 24, 14, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.28, Math.PI * 0.46),
     hairMat,
   );
-  hairSkirt.position.y = 0.004;
+  hairSkirt.position.y = 0.070;
   head.add(hairSkirt);
   // crown sheen so the top catches the low sun instead of reading as a flat black dome
   const sheenMat = std(0x9c6c48, { roughness: 0.5 });
@@ -97,14 +97,14 @@ export function createCharacter(opts = {}) {
     new THREE.SphereGeometry(0.148, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.26),
     sheenMat,
   );
-  sheen.position.y = 0.012;
+  sheen.position.y = 0.078;
   head.add(sheen);
   // fringe: a soft band over the forehead, stopping above the brows
   const fringe = new THREE.Mesh(
     new THREE.SphereGeometry(0.150, 18, 10, FRONT - 0.78, 1.56, 0, Math.PI * 0.30),
     hairMat,
   );
-  fringe.position.set(0, 0.052, 0.004);
+  fringe.position.set(0, 0.118, 0.004);
   fringe.rotation.x = 0.08;
   head.add(fringe);
   if (girl) {
@@ -112,7 +112,7 @@ export function createCharacter(opts = {}) {
     const sideGeo = new THREE.CapsuleGeometry(0.045, hairLength, 4, 9);
     for (const sgn of [1, -1]) {
       const side = new THREE.Mesh(sideGeo, hairMat);
-      side.position.set(0.115 * sgn, 0.005 - hairLength * 0.5, 0.028);
+      side.position.set(0.115 * sgn, 0.075 - hairLength * 0.5, 0.028);
       side.rotation.z = 0.06 * sgn;
       head.add(side);
     }
@@ -120,7 +120,7 @@ export function createCharacter(opts = {}) {
       new THREE.CylinderGeometry(0.150, 0.158, hairLength, 18, 1, true, FRONT + gap / 2, Math.PI * 2 - gap),
       hairMat,
     );
-    bob.position.set(0, 0.02 - hairLength / 2, -0.004);
+    bob.position.set(0, 0.075 - hairLength / 2, -0.004);
     bob.material.side = THREE.DoubleSide;
     head.add(bob);
     // wavy ends at the hem, back and sides only
@@ -128,7 +128,7 @@ export function createCharacter(opts = {}) {
     for (let i = 0; i < 7; i += 1) {
       const a = FRONT + gap / 2 + (i / 6) * (Math.PI * 2 - gap);
       const lock = new THREE.Mesh(lockGeo, hairMat);
-      lock.position.set(-Math.cos(a) * 0.146, 0.02 - hairLength - 0.015, Math.sin(a) * 0.146);
+      lock.position.set(-Math.cos(a) * 0.146, 0.075 - hairLength - 0.015, Math.sin(a) * 0.146);
       lock.rotation.set(0.1, 0, Math.sin(i * 1.7) * 0.2);
       lock.scale.set(1, 1 + (i % 3) * 0.16, 1);
       head.add(lock);
