@@ -204,6 +204,8 @@ scene.add(nextMarker);
 const cam = { yaw: START_YAW + Math.PI, pitch: 0.33, dist: 10.5 };
 const camTarget = new THREE.Vector3(startPos.x, 1.2, startPos.z);
 let lastDragAt = -10;
+// two camera views: behind the character (default) and first person at eye level
+let camMode = 'third';
 
 // a URL can place the camera exactly, for screenshots and for the art pass
 const params = new URLSearchParams(location.search);
@@ -229,6 +231,23 @@ function cameraBlocked(p) {
 }
 
 function updateCamera(dt) {
+  if (camMode === 'first') {
+    // eye level, a hand's width forward of the body so the head does not clip the lens
+    const eye = player.root.position.clone();
+    eye.y += 1.62;
+    const fwd = new THREE.Vector3(Math.sin(player.root.rotation.y), 0, Math.cos(player.root.rotation.y));
+    eye.addScaledVector(fwd, 0.14);
+    camera.position.copy(eye);
+    const dir = new THREE.Vector3(
+      -Math.sin(cam.yaw) * Math.cos(cam.pitch),
+      -Math.sin(cam.pitch),
+      -Math.cos(cam.yaw) * Math.cos(cam.pitch)
+    );
+    camera.lookAt(eye.clone().add(dir));
+    player.root.visible = false;
+    return;
+  }
+  player.root.visible = true;
   const off = new THREE.Vector3(
     Math.sin(cam.yaw) * Math.cos(cam.pitch),
     Math.sin(cam.pitch),
@@ -419,6 +438,7 @@ function saveGame() {
         x: player.root.position.x,
         z: player.root.position.z,
         inside: state.inside,
+        cam: camMode,
         introSeen: state.introSeen,
         savedAt: Date.now(),
       })
@@ -446,6 +466,7 @@ function applySave(d) {
   state.stopsDone = d.stopsDone || 0;
   state.visited = Array.isArray(d.visited) ? d.visited.slice() : [];
   state.introSeen = !!d.introSeen;
+  if (d.cam) setCamMode(d.cam, true);
   if (typeof d.x === 'number' && typeof d.z === 'number') {
     player.root.position.set(d.x, world.heightAt(d.x, d.z), d.z);
     emy.root.position.set(d.x + 1.2, world.heightAt(d.x + 1.2, d.z + 1.4), d.z + 1.4);
@@ -582,6 +603,14 @@ function exitInterior(silent = false) {
 }
 
 el('exitBtn').onclick = () => exitInterior(false);
+
+function setCamMode(next, silent) {
+  camMode = next === 'first' ? 'first' : 'third';
+  player.root.visible = camMode === 'third';
+  el('camBtn').textContent = camMode === 'third' ? 'أول شخص' : 'خلف الشخص';
+  if (!silent) saveGame();
+}
+el('camBtn').onclick = () => setCamMode(camMode === 'third' ? 'first' : 'third', false);
 
 // ---------------------------------------------------------------- tour
 function nextStop() {
