@@ -181,9 +181,9 @@ export function buildInterior(place) {
   let t = 0;
   const update = (dt) => {
     t += dt;
-    glow.position.y = 1.1 + Math.sin(t * 2) * 0.12;
-    glow.rotation.y += dt * 0.8;
+    pad.scale.setScalar(1 + Math.sin(t * 2.2) * 0.08);
     ring.scale.setScalar(1 + Math.sin(t * 3) * 0.04);
+    spot.intensity = 11 + Math.sin(t * 2.2) * 2.5;
   };
 
   return {
