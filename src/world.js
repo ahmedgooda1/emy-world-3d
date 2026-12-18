@@ -25,6 +25,10 @@ export const PLATE_BAND_H = 3.8; // the cafe's painted door measures 1.89 m at 3
 export const STOREY_FLOOR = 3.1; // one painted floor in metres
 export const STOREY_FLOORS_PER_TILE = 3;
 export const STOREY_TILE = { cafe: 'plaster3' };
+// rooftop caps: 3:2 paintings of a Cairo parapet with sky above it. the bottom 18% carries
+// part of the storey below the parapet, so it is cropped before the cap goes on
+export const ROOF_CAP = { cafe: 'roof_cairo' };
+export const CAP_CROP_BOTTOM = 0.18;
 
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
@@ -298,6 +302,8 @@ export function buildWorld(scene) {
     if (h > 0) doors.push({ x: cx, side: Math.sign(cz) || 1 });
     const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
     const tileTex = tileId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + tileId + '.webp') : null;
+    const capId = p.facade ? ROOF_CAP[p.id] : null;
+    const capTex = capId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + capId + '.webp') : null;
     // the painting fills the street-level band of the front, edge to edge at its own 4:5 shape;
     // above that band a tall block goes on in plaster with real windows, so a shopfront never becomes a tower
     const plateH = facadeTex ? Math.min(h, PLATE_BAND_H) : 0;
@@ -396,6 +402,21 @@ export function buildWorld(scene) {
               group.add(sill);
             }
           }
+        }
+
+        // the painted rooftop cap, sitting on the roofline as a band across the front
+        if (capTex) {
+          capTex.wrapS = capTex.wrapT = THREE.ClampToEdgeWrapping;
+          capTex.repeat.set(1, 1 - CAP_CROP_BOTTOM);
+          capTex.offset.set(0, CAP_CROP_BOTTOM);
+          const capAspect = 1.5 / (1 - CAP_CROP_BOTTOM);
+          const capH = plateW / capAspect;
+          const capPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(plateW, capH),
+            new THREE.MeshBasicMaterial({ map: capTex, toneMapped: false })
+          );
+          capPlane.position.set(0, h - 0.5 + capH / 2, d / 2 + 0.02);
+          group.add(capPlane);
         }
 
         // a thin parapet cap at the very top, not a band framing the front
