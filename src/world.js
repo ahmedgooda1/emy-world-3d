@@ -10,9 +10,14 @@ export const PLATE_H_MAX = 10; // a painted street-level band, taller blocks car
 // the plates are painted street scenes: a strip of sky at the top and pavement at the bottom.
 // the wall starts where the building starts, so both strips are cropped off and the painting
 // runs edge to edge on the front, with no border around it
-export const PLATE_CROP_TOP = 0.07;
-export const PLATE_CROP_BOTTOM = 0.19;
-export const PLATE_ASPECT = 1 / (0.8 * (1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM)); // visible width / height
+export const PLATE_CROP_TOP = 0.15;
+export const PLATE_CROP_BOTTOM = 0.22;
+export const PLATE_ASPECT = 0.8 / (1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM); // visible width / height
+// how tall the painted street level really is: a shop entrance in these paintings is about
+// two thirds of the band, so a 3.4 m band puts the door at about 2.2 m, right for a 1.7 m
+// avatar standing beside it. the building is not sized by the plate, the plate is sized by
+// the street, and any front wider than the painting is filled with the building's own plaster
+export const PLATE_BAND_H = 3.4;
 
 const texLoader = new THREE.TextureLoader();
 let pendingTex = 0;
@@ -203,7 +208,7 @@ export function buildWorld(scene) {
   const WALK = 3.0;
   const GAP = 2.4;
   const DEFAULT_CFG = { w: 14, d: 12, h: 8, color: PALETTE.wall, kind: 'generic' };
-  const widthOf = (pl, cf) => (cf.h > 0 && pl.facade ? Math.min(cf.h, PLATE_H_MAX) * PLATE_ASPECT : cf.w);
+  const widthOf = (pl, cf) => cf.w;
 
   const rowSouth = []; // +Z side, front turned to -Z (toward the road)
   const rowNorth = []; // -Z side, front turned to +Z
@@ -284,8 +289,9 @@ export function buildWorld(scene) {
     const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
     // the painting fills the street-level band of the front, edge to edge at its own 4:5 shape;
     // above that band a tall block goes on in plaster with real windows, so a shopfront never becomes a tower
-    const plateH = facadeTex ? Math.min(h, PLATE_H_MAX) : 0;
-    const w = facadeTex ? plateH * PLATE_ASPECT : cfg.w;
+    const plateH = facadeTex ? Math.min(h, PLATE_BAND_H) : 0;
+    const plateW = plateH * PLATE_ASPECT;
+    const w = cfg.w;
     if (facadeTex) {
       // show only the painted building: no sky strip, no painted pavement
       facadeTex.wrapS = facadeTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -310,7 +316,7 @@ export function buildWorld(scene) {
 
         // the painting itself: edge to edge across the front, its sky strip at the top of the band
         const plate = new THREE.Mesh(
-          new THREE.PlaneGeometry(w, plateH),
+          new THREE.PlaneGeometry(plateW, plateH),
           new THREE.MeshBasicMaterial({ map: facadeTex, toneMapped: false })
         );
         plate.position.set(0, plateH / 2, d / 2 + 0.01);
@@ -373,10 +379,10 @@ export function buildWorld(scene) {
         roofSlab.position.y = h + 0.45;
         group.add(roofSlab);
 
-        const stoop = box(w + 1.4, 0.3, 1.6, 0xdcc9a4);
+        const stoop = box(plateW + 1.2, 0.3, 1.6, 0xdcc9a4);
         stoop.position.set(0, 0.15, d / 2 + 0.7);
         group.add(stoop);
-        const shadowLine = box(w + 1.4, 0.06, 1.65, 0x8d7350);
+        const shadowLine = box(plateW + 1.2, 0.06, 1.65, 0x8d7350);
         shadowLine.position.set(0, 0.03, d / 2 + 0.7);
         group.add(shadowLine);
       } else {
@@ -398,6 +404,62 @@ export function buildWorld(scene) {
         buildCairoFacade(group, { w, h, d, kind: cfg.kind, seed: seedNum, mat });
       }
       addCollider(cx, cz, w, d);
+    }
+
+    // open ground (the pyramids, the fair, the marina, the party) has no front to paint,
+    // so it gets a low entrance pavilion at the edge of the lot: a visitor walks up to it,
+    // and the painted plate with its name is on the front
+    if (h === 0 && p.facade) {
+      const ph = 5.2;
+      const pd = 6;
+      const pw = ph * PLATE_ASPECT;
+      const pTex = loadPlate(import.meta.env.BASE_URL + p.facade);
+      pTex.wrapS = pTex.wrapT = THREE.ClampToEdgeWrapping;
+      pTex.repeat.set(1, 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM);
+      pTex.offset.set(0, PLATE_CROP_BOTTOM);
+      const front = cz > 0 ? Math.PI : 0;
+      const gate = new THREE.Group();
+      gate.position.set(cx, 0.12, cz - Math.sign(cz) * (d / 2 + 3.2));
+      gate.rotation.y = front;
+      scene.add(gate);
+
+      const gateTex = plasterTexture().clone();
+      gateTex.needsUpdate = true;
+      gateTex.wrapS = gateTex.wrapT = THREE.RepeatWrapping;
+      gateTex.repeat.set(Math.max(1, pd / 9), Math.max(1, ph / 9));
+      const gateSide = new THREE.MeshStandardMaterial({ color: 0xf0e0c2, map: gateTex, roughness: 0.95 });
+      const gateRoof = mat(0x9a7f5c);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, pd), [gateSide, gateSide, gateRoof, gateSide, gateSide, gateSide]);
+      body.position.y = ph / 2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      gate.add(body);
+
+      const front2 = new THREE.Mesh(
+        new THREE.PlaneGeometry(pw, ph),
+        new THREE.MeshBasicMaterial({ map: pTex, toneMapped: false })
+      );
+      front2.position.set(0, ph / 2, pd / 2 + 0.01);
+      gate.add(front2);
+
+      // quoins, a thin cap and a step, the same language as the street buildings
+      [-1, 1].forEach((sx) => {
+        for (let qy = 0.7; qy < ph - 0.3; qy += 1.3) {
+          const q = box(0.26, 1.05, 0.28, 0xd9c29b);
+          q.position.set(sx * (pw / 2 - 0.04), qy, pd / 2 - 0.14);
+          gate.add(q);
+        }
+      });
+      const cap = box(pw + 0.24, 0.32, pd + 0.24, 0xe8d4ae);
+      cap.position.y = ph + 0.16;
+      gate.add(cap);
+      const roofSlab2 = box(pw + 0.1, 0.24, pd + 0.1, 0x8b6f4d);
+      roofSlab2.position.y = ph + 0.42;
+      gate.add(roofSlab2);
+      const step = box(pw + 1.0, 0.26, 1.4, 0xdcc9a4);
+      step.position.set(0, 0.13, pd / 2 + 0.7);
+      gate.add(step);
+      addCollider(gate.position.x, gate.position.z, pw, pd);
     }
 
     if (!facadeTex) {
@@ -799,7 +861,7 @@ export function buildWorld(scene) {
   for (let px = lampFrom - 5; px < roadCx + roadLen / 2 - 8; px += 27) {
     [-1, 1].forEach((side) => {
       const pt = palm(5.2);
-      const pz = side * (ROAD_HALF + 2.4);
+      const pz = side * (ROAD_HALF + 0.9); // at the kerb, clear of the painted fronts
       pt.position.set(clearOfDoors(px + (side > 0 ? 9 : 0), side), 0.12, pz);
       scene.add(pt);
       addCollider(pt.position.x, pz, 0.6, 0.6);
