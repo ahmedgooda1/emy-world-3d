@@ -863,6 +863,45 @@ export function buildWorld(scene) {
     scene.add(kerbLine);
   });
 
+  // a tiled window grid for the plain blocks that carry the street past the last place:
+  // whichever face you see down the avenue now carries openings instead of bare plaster
+  let farTex = null;
+  function farFacadeTexture() {
+    if (farTex) return farTex;
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#dcc7a6';
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 220; i++) {
+      g.fillStyle = 'rgba(' + (130 + Math.random() * 45 | 0) + ',' + (108 + Math.random() * 40 | 0) + ',' + (84 + Math.random() * 34 | 0) + ',0.09)';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 24 + Math.random() * 46, 16 + Math.random() * 34);
+    }
+    for (let r = 0; r < 3; r++) {
+      for (let col = 0; col < 3; col++) {
+        const x = 24 + col * 84;
+        const y = 20 + r * 84;
+        g.fillStyle = '#cdb691';
+        g.fillRect(x - 7, y - 7, 62, 72);
+        g.fillStyle = '#241d18';
+        g.fillRect(x, y, 48, 58);
+        g.fillStyle = 'rgba(255,206,150,0.20)';
+        g.fillRect(x, y, 48, 18);
+        g.fillStyle = '#b59a76';
+        g.fillRect(x - 11, y + 58, 70, 8);
+        if ((r + col) % 2 === 0) {
+          g.fillStyle = '#6d5a45';
+          g.fillRect(x + 48, y, 14, 58);
+        }
+      }
+    }
+    farTex = new THREE.CanvasTexture(c);
+    farTex.wrapS = farTex.wrapT = THREE.RepeatWrapping;
+    farTex.colorSpace = THREE.SRGBColorSpace;
+    farTex.anisotropy = 4;
+    return farTex;
+  }
+
   // ---------------------------------------------------------------- the avenue runs on
   // the rows stop where the places stop, so blocks carry on past both ends of the street on
   // both sides, each set a little further out: the view down the avenue recedes into a street
@@ -882,7 +921,18 @@ export function buildWorld(scene) {
         scene.add(g);
         const FAR_TONE = [0xc2a07a, 0xb08c68, 0xcaa982, 0xa8875f, 0xbb9a76, 0xb3936e];
         const tone = FAR_TONE[(i * 2 + (side > 0 ? 1 : 0) + (dir > 0 ? 2 : 0)) % FAR_TONE.length];
-        const body = box(bw, bh, bd, tone);
+        const texX = farFacadeTexture().clone();
+        texX.needsUpdate = true;
+        texX.repeat.set(Math.max(1, bd / 6), Math.max(1, bh / 6));
+        const texZ = farFacadeTexture().clone();
+        texZ.needsUpdate = true;
+        texZ.repeat.set(Math.max(1, bw / 6), Math.max(1, bh / 6));
+        const mX = new THREE.MeshStandardMaterial({ color: tone, map: texX, roughness: 1 });
+        const mZ = new THREE.MeshStandardMaterial({ color: tone, map: texZ, roughness: 1 });
+        const mR = mat(0x9a7f5c);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), [mX, mX, mR, mR, mZ, mZ]);
+        body.castShadow = true;
+        body.receiveShadow = true;
         body.position.y = bh / 2;
         g.add(body);
         buildCairoFacade(g, {
