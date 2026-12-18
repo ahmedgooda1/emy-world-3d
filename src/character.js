@@ -74,61 +74,83 @@ export function createCharacter(opts = {}) {
   const head = joint(neck, 'head', 0, 0.10, 0);
   addMesh(head, new THREE.SphereGeometry(0.145, 18, 14), skinMat, 0.07);
 
-  // hair: cap + back bob + fringe
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.153, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
-  cap.position.y = 0.075;
+  // hair: a cap that wraps the back and sides only, so the face stays open
+  const FRONT = Math.PI / 2; // +z is the face side of the sphere
+  const gap = 1.55;
+  const cap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.152, 22, 14, FRONT + gap / 2, Math.PI * 2 - gap, 0, Math.PI * 0.66),
+    hairMat,
+  );
+  cap.position.y = 0.012;
   head.add(cap);
+  // crown sheen so the top catches the low sun instead of reading as a flat black dome
+  const sheenMat = std(0x9c6c48, { roughness: 0.5 });
+  const sheen = new THREE.Mesh(
+    new THREE.SphereGeometry(0.149, 18, 12, FRONT + gap / 2 - 0.15, Math.PI * 2 - gap + 0.3, 0, Math.PI * 0.34),
+    sheenMat,
+  );
+  sheen.position.y = 0.02;
+  head.add(sheen);
+  // fringe: a soft band over the forehead, stopping above the brows
+  const fringe = new THREE.Mesh(
+    new THREE.SphereGeometry(0.150, 18, 10, FRONT - 0.78, 1.56, 0, Math.PI * 0.30),
+    hairMat,
+  );
+  fringe.position.set(0, 0.048, 0.004);
+  fringe.rotation.x = 0.10;
+  head.add(fringe);
   if (girl) {
-    const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.155, hairLength, 16, 1, true, 0, Math.PI * 1.25), hairMat);
-    bob.position.set(0, 0.075 - hairLength / 2 - 0.005, -0.008);
-    bob.rotation.y = -Math.PI * 0.62;
+    // chin-length hair that falls in front of the shoulders on both sides
+    const sideGeo = new THREE.CapsuleGeometry(0.045, hairLength, 4, 9);
+    for (const sgn of [1, -1]) {
+      const side = new THREE.Mesh(sideGeo, hairMat);
+      side.position.set(0.115 * sgn, 0.005 - hairLength * 0.5, 0.028);
+      side.rotation.z = 0.06 * sgn;
+      head.add(side);
+    }
+    const bob = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.150, 0.158, hairLength, 18, 1, true, FRONT + gap / 2, Math.PI * 2 - gap),
+      hairMat,
+    );
+    bob.position.set(0, 0.02 - hairLength / 2, -0.004);
     bob.material.side = THREE.DoubleSide;
     head.add(bob);
-  }
-  const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), hairMat);
-  fringe.position.set(0, 0.085, 0.012);
-  fringe.rotation.x = 0.35;
-  head.add(fringe);
-  // sheen: a slightly lighter, tighter cap so the crown catches light instead of reading as a black dome
-  const sheenMat = std(0x9a6b48, { roughness: 0.55 });
-  const sheen = new THREE.Mesh(new THREE.SphereGeometry(0.150, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.30), sheenMat);
-  sheen.position.y = 0.085;
-  sheen.rotation.x = 0.22;
-  head.add(sheen);
-  // wavy ends around the hem so the bob has a silhouette
-  const lockGeo = new THREE.CapsuleGeometry(0.026, 0.075, 3, 7);
-  for (let i = 0; i < 9; i += 1) {
-    const a = -Math.PI * 0.12 + (i / 8) * Math.PI * 1.24;
-    const lock = new THREE.Mesh(lockGeo, hairMat);
-    lock.position.set(Math.sin(a) * 0.142, 0.055 - hairLength * 0.55, -Math.cos(a) * 0.142);
-    lock.rotation.set(0.18, a, Math.sin(i * 1.7) * 0.22);
-    lock.scale.set(1, 1 + (i % 3) * 0.18, 1);
-    head.add(lock);
+    // wavy ends at the hem, back and sides only
+    const lockGeo = new THREE.CapsuleGeometry(0.028, 0.06, 3, 7);
+    for (let i = 0; i < 7; i += 1) {
+      const a = FRONT + gap / 2 + (i / 6) * (Math.PI * 2 - gap);
+      const lock = new THREE.Mesh(lockGeo, hairMat);
+      lock.position.set(-Math.cos(a) * 0.146, 0.02 - hairLength - 0.015, Math.sin(a) * 0.146);
+      lock.rotation.set(0.1, 0, Math.sin(i * 1.7) * 0.2);
+      lock.scale.set(1, 1 + (i % 3) * 0.16, 1);
+      head.add(lock);
+    }
   }
 
-  // eyes
-  const eyeGeo = new THREE.SphereGeometry(0.021, 8, 6);
-  const eyeMat = std(C.eye, { roughness: 0.4 });
-  addMesh(head, eyeGeo, eyeMat, 0.055, 0.052, 0.128);
-  addMesh(head, eyeGeo, eyeMat, 0.055, -0.052, 0.128);
-  // cheeks
-  const cheekMat = std(0xe08a86, { roughness: 1 });
-  addMesh(head, new THREE.SphereGeometry(0.018, 6, 5), cheekMat, 0.032, 0.082, 0.118);
-  addMesh(head, new THREE.SphereGeometry(0.018, 6, 5), cheekMat, 0.032, -0.082, 0.118);
-  // brows
-  const browMat = std(0x53372a, { roughness: 1 });
-  const browGeo = new THREE.BoxGeometry(0.012, 0.008, 0.038);
-  addMesh(head, browGeo, browMat, 0.048, 0.052, 0.126);
-  addMesh(head, browGeo, browMat, 0.048, -0.052, 0.126);
+  // face: eyes with a light catch, brows, nose, mouth, all sized to read at walking distance
+  const eyeWhite = std(0xf7ece2, { roughness: 0.35 });
+  const eyeMat = std(C.eye, { roughness: 0.3 });
+  for (const sgn of [1, -1]) {
+    const socket = addMesh(head, new THREE.SphereGeometry(0.028, 10, 8), eyeWhite, 0.030, 0.028 * sgn, 0.126);
+    socket.scale.set(0.85, 1, 0.55);
+    const iris = addMesh(head, new THREE.SphereGeometry(0.016, 8, 6), eyeMat, 0.030, 0.028 * sgn, 0.142);
+    iris.scale.set(1, 1, 0.6);
+    const glint = addMesh(head, new THREE.SphereGeometry(0.006, 6, 5), std(0xffffff, { roughness: 0.2 }), 0.036, 0.034 * sgn, 0.148);
+    glint.scale.set(1, 1, 0.6);
+    // brow
+    const brow = addMesh(head, new THREE.BoxGeometry(0.040, 0.009, 0.012), std(0x4a3123, { roughness: 1 }), 0.036, 0.030 * sgn, 0.130);
+    brow.rotation.z = -0.12 * sgn;
+    // cheek blush
+    addMesh(head, new THREE.SphereGeometry(0.020, 8, 6), std(0xdd8b80, { roughness: 1 }), 0.030, 0.078 * sgn, 0.116);
+    // ear
+    addMesh(head, new THREE.SphereGeometry(0.026, 8, 6), skinMat, 0.004, 0.142 * sgn, -0.004);
+  }
   // nose
-  addMesh(head, new THREE.ConeGeometry(0.016, 0.042, 7), skinMat, 0.012, 0, 0.148);
-  // lips
-  const lipMat = std(0xb05f57, { roughness: 0.9 });
-  const lip = addMesh(head, new THREE.SphereGeometry(0.022, 8, 6), lipMat, 0.038, 0, 0.132);
-  lip.scale.set(0.7, 0.45, 0.7);
-  // ears
-  addMesh(head, new THREE.SphereGeometry(0.028, 8, 6), skinMat, 0.02, 0.142, -0.006);
-  addMesh(head, new THREE.SphereGeometry(0.028, 8, 6), skinMat, 0.02, -0.142, -0.006);
+  const nose = addMesh(head, new THREE.ConeGeometry(0.016, 0.040, 7), skinMat, 0.004, 0, 0.150);
+  nose.rotation.x = Math.PI * 0.5;
+  // mouth
+  const mouth = addMesh(head, new THREE.SphereGeometry(0.024, 10, 6), std(0xa9584f, { roughness: 0.9 }), -0.052, 0, 0.128);
+  mouth.scale.set(1.0, 0.32, 0.5);
 
   // arms
   function arm(side) {
