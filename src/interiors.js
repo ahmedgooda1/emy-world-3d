@@ -285,7 +285,7 @@ export function buildInterior(place) {
         const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), m(0xffd9a0, { emissive: 0xffb347, emissiveIntensity: 1.4 }));
         bulb.position.set(sx * (W / 2 - 0.9), 3.3, lz);
         scene.add(bulb);
-        const glow = new THREE.PointLight(0xffc07a, 9, 12, 2);
+        const glow = new THREE.PointLight(0xffc07a, 5, 11, 2);
         glow.position.set(sx * (W / 2 - 0.9), 3.2, lz);
         scene.add(glow);
       });
@@ -341,7 +341,7 @@ export function buildInterior(place) {
 
   const ambient = new THREE.HemisphereLight(0xffe6c4, 0x4a3a34, midway ? 1.25 : 0.42);
   scene.add(ambient);
-  const warm = new THREE.PointLight(0xffc98a, midway ? 34 : 14, midway ? 26 : 18, 2);
+  const warm = new THREE.PointLight(0xffc98a, midway ? 15 : 14, midway ? 22 : 18, 2);
   warm.position.set(0, H - 0.6, midway ? 6 : 1);
   scene.add(warm);
   const screenLight = new THREE.PointLight(0xa8c0ff, 40, 20, 2);
