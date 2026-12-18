@@ -545,8 +545,10 @@ export function buildWorld(scene) {
       const pw = PLATE_BAND_H * PLATE_ASPECT;
       const pTex = loadPlate(import.meta.env.BASE_URL + p.facade);
       pTex.wrapS = pTex.wrapT = THREE.ClampToEdgeWrapping;
-      pTex.repeat.set(1, 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM);
-      pTex.offset.set(0, PLATE_CROP_BOTTOM);
+      // the plates carry a flat sand margin on each side; crop it off so the gatehouse
+      // front is the painted wall edge to edge and not a picture in a frame
+      pTex.repeat.set(0.94, 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM);
+      pTex.offset.set(0.03, PLATE_CROP_BOTTOM);
       const front = cz > 0 ? Math.PI : 0;
       const gate = new THREE.Group();
       gate.position.set(cx, 0.12, cz - Math.sign(cz) * (d / 2 + 3.2));
@@ -565,8 +567,10 @@ export function buildWorld(scene) {
       body.receiveShadow = true;
       gate.add(body);
 
+      // the painted band is drawn a little oversize so it always covers the whole front
+      // face, with the cap sitting straight on top of it
       const front2 = new THREE.Mesh(
-        new THREE.PlaneGeometry(pw, ph),
+        new THREE.PlaneGeometry(pw * 1.16, ph * 1.16),
         new THREE.MeshBasicMaterial({ map: pTex, toneMapped: false })
       );
       front2.position.set(0, ph / 2, pd / 2 + 0.01);
