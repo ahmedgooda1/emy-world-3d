@@ -206,6 +206,7 @@ if (params.has('px')) {
   cam.pitch = parseFloat(params.get('pitch') || '0.33');
   cam.dist = parseFloat(params.get('dist') || '10.5');
   camTarget.set(px, 1.2, pz);
+  if (params.has('pyaw')) player.root.rotation.y = parseFloat(params.get('pyaw'));
 }
 
 function cameraBlocked(p) {
