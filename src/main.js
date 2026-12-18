@@ -537,6 +537,7 @@ function buildPlacesMenu() {
       player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z);
       emy.root.position.set(spot.entrance.x + 1.5, 0.12, spot.entrance.z + 1.6);
       camTarget.set(spot.entrance.x, 1.2, spot.entrance.z);
+      facePlace(spot, spot.entrance.x, spot.entrance.z);
       toast(p.blurb, 5200);
       saveGame();
     };
@@ -554,6 +555,16 @@ el('closePlaces').onclick = () => el('placesPanel').classList.add('hidden');
 const interiorCache = new Map();
 let activeInterior = null;
 let mode = 'street';
+
+// when the player is dropped at a place, turn both the character and the camera to face
+// the place itself, so the first thing you see is the thing you asked to go to
+function facePlace(spot, px, pz) {
+  const dx = spot.center.x - px;
+  const dz = spot.center.z - pz;
+  if (!dx && !dz) return;
+  player.root.rotation.y = Math.atan2(dx, dz);
+  cam.yaw = Math.atan2(-dx, -dz);
+}
 
 function enterPlace(id, silent = false) {
   const p = byId(id);
@@ -593,6 +604,7 @@ function exitInterior(silent = false) {
   player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z + 2.2);
   emy.root.position.set(spot.entrance.x + 1.5, 0.12, spot.entrance.z + 2.4);
   camTarget.set(spot.entrance.x, 1.2, spot.entrance.z);
+  facePlace(spot, spot.entrance.x, spot.entrance.z + 2.2);
   cam.dist = 11;
   mode = 'street';
   state.inside = null;
