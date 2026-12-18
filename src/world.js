@@ -708,7 +708,8 @@ export function buildWorld(scene) {
   }
 
   // ---------------------------------------------------------------- the avenue
-  const roadLen = streetMaxX - streetMinX + 26;
+  const FAR_EXT = 54; // the street keeps going past the last place, so the view recedes
+  const roadLen = streetMaxX - streetMinX + 26 + FAR_EXT * 2;
   const roadCx = (streetMinX + streetMaxX) / 2;
   const roadTex = stoneTexture().clone();
   roadTex.needsUpdate = true;
@@ -737,6 +738,43 @@ export function buildWorld(scene) {
     kerbLine.receiveShadow = true;
     kerbLine.castShadow = true;
     scene.add(kerbLine);
+  });
+
+  // ---------------------------------------------------------------- the avenue runs on
+  // the rows stop where the places stop, so blocks carry on past both ends of the street on
+  // both sides, each set a little further out: the view down the avenue recedes into a street
+  // instead of ending on a flat backdrop. Plain plaster facades with real windows, no plates.
+  [1, -1].forEach((dir) => {
+    let fx = dir > 0 ? streetMaxX + GAP : streetMinX - GAP;
+    for (let i = 0; i < 6; i++) {
+      const bw = 8 + ((i * 7) % 6);
+      const bh = 8 + ((i * 5) % 8);
+      const bd = 10 + ((i * 3) % 5);
+      [-1, 1].forEach((side) => {
+        const fcx = fx + (dir * bw) / 2;
+        const fcz = side * (ROAD_HALF + WALK + bd / 2);
+        const g = new THREE.Group();
+        g.position.set(fcx, 0.12, fcz);
+        g.rotation.y = side > 0 ? Math.PI : 0;
+        scene.add(g);
+        const body = box(bw, bh, bd, PALETTE.wall);
+        body.position.y = bh / 2;
+        g.add(body);
+        buildCairoFacade(g, {
+          w: bw, h: bh, d: bd, kind: 'generic', mat,
+          seed: i * 37 + (side > 0 ? 11 : 0) + (dir > 0 ? 3 : 0),
+        });
+        const pad = box(bw + 1.2, 0.18, bd + 1.2, 0xc4ae86);
+        pad.position.set(fcx, 0.09, fcz);
+        pad.renderOrder = -1;
+        scene.add(pad);
+        const cap = box(bw + 0.5, 0.4, bd + 0.5, 0xb9a68a);
+        cap.position.set(fcx, bh + 0.2, fcz);
+        scene.add(cap);
+        addCollider(fcx, fcz, bw, bd);
+      });
+      fx += dir * (bw + GAP);
+    }
   });
 
   // ---------------------------------------------------------------- street life
