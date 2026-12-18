@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // Swaps the primitive stand-in for a real rigged mesh, matched to the height the
 // stand-in already occupies so the world scale and the camera framing hold.
 export async function attachAvatar(player, url, opts = {}) {
-  const { yaw = 0 } = opts;
+  const { yaw = Math.PI } = opts; // the mesh faces -Z; the world's forward is +Z
   const body = player.root.getObjectByName('body');
   const rootScale = player.root.scale.y || 1;
 
