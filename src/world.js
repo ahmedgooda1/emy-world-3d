@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PLACES } from './data/places.js';
 import { buildCairoFacade } from './facade.js';
 import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture } from './signs.js';
+import { PLATE_TONE } from './data/tones.js';
 
 export const S = 1.0; // map units -> 3D metres
 export const FACADE_ASPECT = 4 / 5; // painted facade plate, width / height
@@ -336,7 +337,8 @@ export function buildWorld(scene) {
         plasterTex.needsUpdate = true;
         plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping;
         plasterTex.repeat.set(Math.max(1, d / 9), Math.max(1, h / 9));
-        const side = new THREE.MeshStandardMaterial({ color: 0xf0e0c2, map: plasterTex, roughness: 0.95 });
+        const sideTone = PLATE_TONE[p.id] || 0xf0e0c2;
+        const side = new THREE.MeshStandardMaterial({ color: sideTone, map: plasterTex, roughness: 0.95 });
         const roof = mat(0x9a7f5c);
         const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, roof, side, side, side]);
         body.position.y = h / 2;
@@ -361,25 +363,59 @@ export function buildWorld(scene) {
           }
         });
 
-        // punched windows and sills down both side walls, at a rhythm a real facade has
-        const rows = h > 12 ? 4 : 3;
-        const cols = Math.max(3, Math.floor(d / 2.6));
+        // side walls are what a player sees most of on a narrow street, so they get real
+        // openings: a stone surround, a window set back inside it, a sill, shutters on some,
+        // an AC unit on a few, a downpipe at the corner and a damp stain low on the wall.
+        const rows = h > 12 ? 5 : 4;
+        const cols = Math.max(2, Math.floor(d / 3.4));
+        const STONE = 0xe4d2ae;
+        const SHUTTERS = [0x6f7f6c, 0x8a5f42, 0x5f6f7a, 0x9a7a4e];
         [-1, 1].forEach((sx) => {
           for (let r = 0; r < rows; r++) {
-            const wy = 2.6 + r * ((h - 3.6) / Math.max(1, rows - 1));
+            const wy = 2.4 + r * ((h - 3.4) / Math.max(1, rows - 1));
             for (let c = 0; c < cols; c++) {
               const wz = -d / 2 + (d / (cols + 1)) * (c + 1);
-              const variant = (r + c) % 3 === 1 ? 'shutters' : (r + c) % 3 === 2 ? 'mashrabiya' : 'plain';
-              const winTex = sideWindowTexture(variant);
-              const winMat = new THREE.MeshStandardMaterial({ map: winTex, roughness: 0.55, metalness: 0.05 });
-              const win = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.55, 1.15), winMat);
-              win.position.set(sx * (w / 2 + 0.04), wy, wz);
-              group.add(win);
-              const sill = box(0.3, 0.12, 1.35, 0xe8d4ae);
-              sill.position.set(sx * (w / 2 + 0.08), wy - 0.84, wz);
+              const kind = (r * 3 + c) % 5;
+              // the stone surround stands proud of the wall; the glass sits inside it, so the
+              // opening reads as a hole in the wall rather than a picture stuck on it
+              const surround = box(0.12, 1.66, 1.26, STONE);
+              surround.position.set(sx * (w / 2 + 0.06), wy, wz);
+              group.add(surround);
+              const glassMat = new THREE.MeshStandardMaterial({
+                map: sideWindowTexture(kind === 0 ? 'shutters' : kind === 1 ? 'mashrabiya' : 'plain'),
+                color: 0x9a9a96, roughness: 0.45, metalness: 0.1,
+              });
+              const glass = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.4, 1.0), glassMat);
+              glass.position.set(sx * (w / 2 + 0.035), wy, wz);
+              group.add(glass);
+              const sill = box(0.34, 0.12, 1.42, 0xd8c49c);
+              sill.position.set(sx * (w / 2 + 0.1), wy - 0.9, wz);
               group.add(sill);
+              if (kind === 2 || kind === 3) {
+                const shutMat = SHUTTERS[(r + c) % SHUTTERS.length];
+                [-1, 1].forEach((sdz) => {
+                  const sh = box(0.07, 1.4, 0.44, shutMat);
+                  sh.position.set(sx * (w / 2 + 0.1), wy, wz + sdz * 0.42);
+                  group.add(sh);
+                });
+              }
+              if (kind === 4) {
+                const ac = box(0.4, 0.42, 0.66, 0xd6d3ca);
+                ac.position.set(sx * (w / 2 + 0.26), wy - 0.58, wz);
+                group.add(ac);
+                const grille = box(0.03, 0.34, 0.58, 0x8f8c84);
+                grille.position.set(sx * (w / 2 + 0.47), wy - 0.58, wz);
+                group.add(grille);
+              }
             }
           }
+          // a downpipe down the corner, and a damp stain low on the wall
+          const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, h, 6), mat(0x8d8478));
+          pipe.position.set(sx * (w / 2 + 0.1), h / 2, d / 2 - 0.3);
+          group.add(pipe);
+          const stain = box(0.02, 2.2 + (h % 1.7), 1.5, 0x6b5540, { transparent: true, opacity: 0.1 });
+          stain.position.set(sx * (w / 2 + 0.02), 1.2, -d / 2 + 1.6);
+          group.add(stain);
         });
 
         // the painted upper floors: the tile is the wall, cropped to the front's width so the
