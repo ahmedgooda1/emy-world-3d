@@ -112,13 +112,31 @@ const cam = { yaw: 0, pitch: 0.33, dist: 10.5 };
 const camTarget = new THREE.Vector3(startPos.x, 1.2, startPos.z);
 let lastDragAt = -10;
 
+function cameraBlocked(p) {
+  for (const c of world.colliders) {
+    if (p.x > c.minX - 0.4 && p.x < c.maxX + 0.4 && p.z > c.minZ - 0.4 && p.z < c.maxZ + 0.4) return true;
+  }
+  return false;
+}
+
 function updateCamera(dt) {
   const off = new THREE.Vector3(
     Math.sin(cam.yaw) * Math.cos(cam.pitch),
     Math.sin(cam.pitch),
     Math.cos(cam.yaw) * Math.cos(cam.pitch)
   ).multiplyScalar(cam.dist);
-  const desired = camTarget.clone().add(off);
+  let desired = camTarget.clone().add(off);
+  if (mode === 'street') {
+    // pull the camera in when a building would sit between it and the player
+    const dir = off.clone().normalize();
+    for (let t = 1; t >= 0.34; t -= 0.06) {
+      const probe = camTarget.clone().add(dir.clone().multiplyScalar(cam.dist * t));
+      if (!cameraBlocked(probe)) {
+        desired = probe;
+        break;
+      }
+    }
+  }
   desired.y = Math.max(desired.y, 1.0);
   if (mode === 'interior' && activeInterior) {
     const b = activeInterior.bounds;
@@ -418,7 +436,7 @@ function exitInterior(silent = false) {
   scene.add(player.root);
   scene.add(emy.root);
   scene.add(arrowPivot);
-  player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z + 1.5);
+  player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z + 2.2);
   emy.root.position.set(spot.entrance.x + 1.5, 0.12, spot.entrance.z + 2.4);
   camTarget.set(spot.entrance.x, 1.2, spot.entrance.z);
   cam.dist = 11;
