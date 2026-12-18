@@ -5,6 +5,8 @@ import { buildWorld } from './world.js';
 import { createCharacter } from './character.js';
 import { buildInterior } from './interiors.js';
 
+await document.fonts.load('700 64px Tajawal').catch(() => {});
+
 const el = (id) => document.getElementById(id);
 const SAVE_KEY = 'emyworld3d.save.v1';
 const AR_NUM = (n) => Number(n).toLocaleString('ar-EG', { useGrouping: false });

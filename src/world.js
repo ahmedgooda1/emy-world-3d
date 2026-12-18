@@ -181,10 +181,10 @@ export function buildWorld(scene) {
     // sign on the front face
     const signW = Math.min(w * 0.7, 9);
     const sign = signPanel(p.name, signW, signW * 0.28);
-    sign.position.set(0, h > 0 ? Math.min(h * 0.72, h - 1.6) : 2.2, d / 2 + 0.12);
+    sign.position.set(0, h > 0 ? Math.min(h * 0.72, h - 1.6) : 2.2, d / 2 + 0.22);
     group.add(sign);
     const signBack = box(signW + 0.3, signW * 0.28 + 0.3, 0.12, PALETTE.ink);
-    signBack.position.set(0, sign.position.y, d / 2 + 0.04);
+    signBack.position.set(0, sign.position.y, d / 2 + 0.06);
     group.add(signBack);
 
     switch (cfg.kind) {
