@@ -65,9 +65,9 @@ export function createCharacter(opts = {}) {
   ribcage.scale.set(1, 1, 0.74);
   torso.add(ribcage);
   for (const sgn of [1, -1]) {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.050, 12, 10), topMat);
-    cap.position.set(0.094 * sgn, 0.272, 0);
-    cap.scale.set(1, 0.9, 0.86);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 10), topMat);
+    cap.position.set(0.086 * sgn, 0.262, 0);
+    cap.scale.set(1, 0.92, 0.88);
     torso.add(cap);
   }
   // collar
@@ -159,7 +159,7 @@ export function createCharacter(opts = {}) {
   // arms, hanging with a slight bend at the elbow
   function arm(side) {
     const s = side === 'L' ? 1 : -1;
-    const shoulder = joint(torso, `shoulder${side}`, 0.094 * s, 0.265, 0);
+    const shoulder = joint(torso, `shoulder${side}`, 0.088 * s, 0.258, 0);
     shoulder.rotation.z = 0.09 * s;
     const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.12, 3, 9), topMat);
     upper.position.y = -0.082;
