@@ -56,7 +56,7 @@ export function buildBday(place) {
   // ---- the long party table across the room, with a white cloth
   const tz = -2.4;
   box(0, 0.72, tz, 7.0, 0.08, 1.6, cloth);
-  box(0, 0.5, tz, 6.8, 0.44, 1.44, m(0xe8dcd8));
+  box(0, 0.5, tz, 6.8, 0.44, 1.44, m(0xdcd0cc));
   [[-3.2, -0.6], [3.2, -0.6], [-3.2, 0.6], [3.2, 0.6]].forEach(([dx, dz]) => {
     box(dx, 0.36, tz + dz, 0.09, 0.72, 0.09, darkWood);
   });
@@ -200,11 +200,11 @@ export function buildBday(place) {
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.6, 4), m(0x3a2a2a));
     cord.position.set(x, H - 0.8, z);
     scene.add(cord);
-    const shade = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10), m(0xf4e6d0, { emissive: 0xffe0b0, emissiveIntensity: 0.25 }));
-    shade.position.set(x, H - 1.6, z);
+    const shade = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), m(0xf4e6d0, { emissive: 0xffe0b0, emissiveIntensity: 0.35 }));
+    shade.position.set(x, H - 1.45, z);
     scene.add(shade);
     const l = new THREE.PointLight(0xffe0b8, 0.55, 10, 1.4);
-    l.position.set(x, H - 1.8, z);
+    l.position.set(x, H - 1.7, z);
     scene.add(l);
   });
   const fill = new THREE.PointLight(0xffe8d8, 0.5, 22, 1.4);
