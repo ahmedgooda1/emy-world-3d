@@ -2115,6 +2115,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const kitHoodCrown = box(0.44, 0.07, 0.44, 0xb4b9bd);
   kitHoodCrown.position.set(counterX, ROOM_H - 0.035, KIT_CZ + 0.7);
   group.add(kitHoodCrown);
+  const splashShelf = box(0.14, 0.04, 4.4, 0xbfa47c);
+  splashShelf.position.set(KIT_X1 - 0.13, 1.6, KIT_CZ - 0.3);
+  group.add(splashShelf);
+  [[0xe6ddd0, 0.12], [0x9fb8b0, 0.1], [0xc9a97c, 0.13]].forEach(([col, h], k) => {
+    const j = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, h, 10), mat(col, { roughness: 0.5 }));
+    j.position.set(KIT_X1 - 0.13, 1.62 + h / 2, KIT_CZ + 1.4 + k * 0.24);
+    group.add(j);
+  });
   const hobSplash = box(0.05, 0.52, 0.86, tileMat);
   hobSplash.position.set(KIT_X1 - 0.07, 1.72, KIT_CZ + 0.7);
   group.add(hobSplash);
@@ -2221,6 +2229,21 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const teaTowel = box(0.24, 0.32, 0.02, 0xe6ddd0);
   teaTowel.position.set(counterX - 0.33, 0.72, KIT_CZ - 2.1);
   group.add(teaTowel);
+  // the front wall beside the door from the living room was bare: a print and a tall plant
+  const kfPrint = box(0.9, 0.66, 0.03, 0xf2e8d2);
+  kfPrint.position.set(4.9, 2.05, KIT_Z1 + 0.2);
+  group.add(kfPrint);
+  const kfArt = box(0.74, 0.5, 0.02, 0x4f7a46);
+  kfArt.position.set(4.9, 2.05, KIT_Z1 + 0.22);
+  group.add(kfArt);
+  const kfPot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 12), mat(0xb5875a, { roughness: 0.9 }));
+  kfPot.position.set(2.5, 0.15, KIT_Z1 + 0.4);
+  group.add(kfPot);
+  [[0, 0.55, 0], [0.16, 0.44, 0.08], [-0.15, 0.42, -0.06], [0.05, 0.38, -0.16]].forEach(([dx, h, dz]) => {
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.12, h, 7), mat(0x4f7a46, { roughness: 0.9 }));
+    leaf.position.set(2.5 + dx, 0.3 + h / 2, KIT_Z1 + 0.4 + dz);
+    group.add(leaf);
+  });
   const kitLight = new THREE.PointLight(0xffdcb0, 10, 8, 2);
   kitLight.position.set(KIT_CX - 0.3, ROOM_H - 0.75, KIT_CZ - 0.2);
   group.add(kitLight);
@@ -2667,22 +2690,39 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
 
   // the rear corner read bare: a print over the headboard, a small frame, a plant, a floor
   // lamp, a rug by the bed, fairy lights and slippers
-  const erPrint = box(0.03, 0.78, 1.1, 0xf2e8d2);
-  erPrint.position.set(6.4, 2.55, -13.92);
+  // the rear wall faces +z, so the frames are wide in x and thin in z: built the other way
+  // round they showed as white slivers edge-on
+  const erPrint = box(1.1, 0.78, 0.03, 0xf2e8d2);
+  erPrint.position.set(6.4, 2.55, -13.93);
   erG.add(erPrint);
-  const erPrintArt = box(0.02, 0.62, 0.94, 0x3d5a6b);
-  erPrintArt.position.set(6.42, 2.55, -13.92);
+  const erPrintArt = box(0.94, 0.62, 0.02, 0x3d5a6b);
+  erPrintArt.position.set(6.4, 2.55, -13.91);
   erG.add(erPrintArt);
   const erSun = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 16), mat(0xe0a952, { roughness: 0.6 }));
-  erSun.rotation.z = Math.PI / 2;
-  erSun.position.set(6.44, 2.62, -13.92);
+  erSun.rotation.x = Math.PI / 2;
+  erSun.position.set(6.55, 2.62, -13.9);
   erG.add(erSun);
-  const erSmall = box(0.03, 0.5, 0.4, 0xf2e8d2);
-  erSmall.position.set(4.5, 2.3, -13.92);
+  const erHill = box(0.9, 0.26, 0.02, 0x4f7a46);
+  erHill.position.set(6.4, 2.36, -13.9);
+  erG.add(erHill);
+  const erSmall = box(0.5, 0.4, 0.03, 0xf2e8d2);
+  erSmall.position.set(4.5, 2.3, -13.93);
   erG.add(erSmall);
-  const erSmallArt = box(0.02, 0.38, 0.28, 0x8d4a3c);
-  erSmallArt.position.set(4.52, 2.3, -13.92);
+  const erSmallArt = box(0.38, 0.28, 0.02, 0x8d4a3c);
+  erSmallArt.position.set(4.5, 2.3, -13.91);
   erG.add(erSmallArt);
+  // and a round mirror on the west wall over the desk end, which was bare above it
+  const erMirror = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.34, 0.34, 0.04, 20),
+    new THREE.MeshStandardMaterial({ color: 0xe4f1f4, metalness: 0.4, roughness: 0.1, emissive: 0x9ec2c9, emissiveIntensity: 0.25 })
+  );
+  erMirror.rotation.z = Math.PI / 2;
+  erMirror.position.set(0.68, 2.0, -12.6);
+  erG.add(erMirror);
+  const erMirrorRim = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.02, 8, 20), mat(0xbfa47c, { roughness: 0.5 }));
+  erMirrorRim.rotation.y = Math.PI / 2;
+  erMirrorRim.position.set(0.66, 2.0, -12.6);
+  erG.add(erMirrorRim);
   const erPot = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.34, 12), mat(0xb5875a, { roughness: 0.9 }));
   erPot.position.set(7.45, 0.17, -13.4);
   erG.add(erPot);
@@ -2716,12 +2756,35 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     slip.position.set(sx2, 0.03, sz2);
     erG.add(slip);
   });
-  const erChairSoft = box(0.6, 0.34, 0.6, 0xb98d7a);
-  erChairSoft.position.set(2.9, 0.2, -8.6);
-  erG.add(erChairSoft);
-  const erChairBack2 = box(0.6, 0.42, 0.12, 0xb98d7a);
-  erChairBack2.position.set(2.9, 0.5, -8.33);
-  erG.add(erChairBack2);
+  // a small armchair that reads as a chair: seat, back, two arms and four legs
+  const erSeat = box(0.62, 0.14, 0.6, 0xb98d7a);
+  erSeat.position.set(2.9, 0.42, -8.6);
+  erG.add(erSeat);
+  const erSeatBack = box(0.62, 0.5, 0.12, 0xb98d7a);
+  erSeatBack.position.set(2.9, 0.7, -8.36);
+  erG.add(erSeatBack);
+  [-1, 1].forEach((sx3) => {
+    const arm = box(0.1, 0.18, 0.56, 0xa87c6b);
+    arm.position.set(2.9 + sx3 * 0.3, 0.55, -8.6);
+    erG.add(arm);
+  });
+  [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.22], [0.24, 0.22]].forEach(([dx, dz]) => {
+    const lg = box(0.05, 0.34, 0.05, 0x6b4a2e);
+    lg.position.set(2.9 + dx, 0.17, -8.6 + dz);
+    erG.add(lg);
+  });
+  const erCushion = box(0.4, 0.1, 0.34, 0xe6ddd0);
+  erCushion.position.set(2.9, 0.5, -8.58);
+  erG.add(erCushion);
+  // the wardrobe's visible side: panel lines and a top rail, so it is not a bare slab
+  [-0.36, 0, 0.36].forEach((dz) => {
+    const panel = box(0.02, 1.9, 0.02, 0x8a6238);
+    panel.position.set(0.98, 1.05, -7.6 + dz);
+    erG.add(panel);
+  });
+  const wardRail = box(0.06, 0.06, 1.1, 0x7a5533);
+  wardRail.position.set(0.98, 1.95, -7.6);
+  erG.add(wardRail);
   const erLight = new THREE.PointLight(0xffe6c0, 9, 8, 2);
   erLight.position.set(4.4, 7.9, -10.5);
   group.add(erLight);
