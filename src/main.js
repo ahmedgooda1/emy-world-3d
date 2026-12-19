@@ -309,8 +309,37 @@ function openStreetTalk(per) {
   });
 }
 
-// a soft column of light at the next stop, instead of anything floating over the player
+// a soft column of light at the next stop, instead of anything floating over the player, standing
+// inside a soft-edged ring on the ground so there is something to walk toward. The ring is a
+// painted gradient rather than a torus: a torus fills the frame with a hard cream band when you
+// stand on it.
+function nextRingTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0.0, 'rgba(255,217,138,0)');
+  grd.addColorStop(0.62, 'rgba(255,217,138,0)');
+  grd.addColorStop(0.78, 'rgba(255,217,138,0.85)');
+  grd.addColorStop(0.9, 'rgba(255,217,138,0.35)');
+  grd.addColorStop(1.0, 'rgba(255,217,138,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
 const nextMarker = new THREE.Group();
+const markerRing = new THREE.Mesh(
+  new THREE.PlaneGeometry(4.2, 4.2),
+  new THREE.MeshBasicMaterial({
+    map: nextRingTexture(),
+    transparent: true,
+    opacity: 0.75,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  })
+);
+markerRing.rotation.x = -Math.PI / 2;
+markerRing.position.y = 0.04;
 const markerBeam = new THREE.Mesh(
   new THREE.CylinderGeometry(0.8, 0.8, 8, 14, 1, true),
   new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
@@ -318,7 +347,7 @@ const markerBeam = new THREE.Mesh(
 markerBeam.position.y = 4;
 // the pale ring on the ground was flagged as a stray shape in a proof frame, so only the soft
 // column of light is left to guide the player to the next stop
-nextMarker.add(markerBeam);
+nextMarker.add(markerRing, markerBeam);
 scene.add(nextMarker);
 
 // ---------------------------------------------------------------- camera rig
@@ -1345,6 +1374,7 @@ function updateStreet(dt) {
     const spot = world.places.get(next.id);
     nextMarker.position.set(spot.entrance.x, 0.12, spot.entrance.z);
     markerBeam.material.opacity = 0.1 + Math.sin(walked * 1.6) * 0.03;
+    markerRing.material.opacity = 0.6 + Math.sin(walked * 1.6) * 0.12;
     nextMarker.visible = true;
   } else {
     nextMarker.visible = false;
