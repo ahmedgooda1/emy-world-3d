@@ -19,7 +19,7 @@ export function buildCafe(place) {
   scene.background = new THREE.Color(0x2a2018);
   scene.fog = new THREE.Fog(0x2a2018, 26, 46);
 
-  scene.add(new THREE.AmbientLight(0xfff0d8, 0.75));
+  scene.add(new THREE.AmbientLight(0xfff0d8, 1.0));
   scene.add(new THREE.HemisphereLight(0xffe8c8, 0x6a5a44, 0.6));
   const warm = new THREE.DirectionalLight(0xffdca8, 0.5);
   warm.position.set(-6, 8, 6);
@@ -52,7 +52,14 @@ export function buildCafe(place) {
     box((s * (W / 2 + doorW / 2)) / 2, H / 2, D / 2, W / 2 - doorW / 2, H, 0.4, m(0xa8795c));
   });
   box(0, H - 0.45, D / 2, doorW, 0.9, 0.4, m(0xa8795c));
-  box(0, H, 0, W, 0.3, D, m(0x6a4a34));
+  box(0, H, 0, W, 0.3, D, m(0x8a6a4c));
+  // a ceiling rose of downlights, so the room is warm all over and not just under the pendants
+  for (let i = 0; i < 6; i++) {
+    const l = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), new THREE.MeshBasicMaterial({ color: 0xffeccc }));
+    l.rotation.x = Math.PI / 2;
+    l.position.set(-7 + (i % 3) * 6.5, H - 0.16, i < 3 ? -2.4 : 3.2);
+    scene.add(l);
+  }
 
   // ---- the counter along the back wall
   box(-2.0, 0.55, -D / 2 + 1.2, 8.6, 1.1, 1.1, darkWood);
@@ -178,9 +185,15 @@ export function buildCafe(place) {
     l.position.set(x, H - 1.8, i % 2 ? 3.4 : 1.2);
     scene.add(l);
   });
-  const fill = new THREE.PointLight(0xffe8c0, 0.45, 20, 1.5);
+  const fill = new THREE.PointLight(0xffe8c0, 0.7, 22, 1.4);
   fill.position.set(0, 3.0, 4.0);
   scene.add(fill);
+  const fill2 = new THREE.PointLight(0xffe0b8, 0.6, 20, 1.4);
+  fill2.position.set(-3, 3.4, -3.0);
+  scene.add(fill2);
+  const fill3 = new THREE.PointLight(0xffe0b8, 0.5, 18, 1.4);
+  fill3.position.set(7, 2.8, 2.0);
+  scene.add(fill3);
 
   // ---- a bookshelf on the left wall, and plants
   box(-W / 2 + 0.45, 1.5, 1.0, 0.5, 3.0, 3.4, darkWood);
