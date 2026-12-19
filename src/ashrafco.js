@@ -184,6 +184,19 @@ export function buildAshrafco(place) {
     scene.add(rl);
   }
 
+  // ---- the front wall left of the door: a long shelf of tins and a stack of buckets
+  box(-7.0, 1.7, D / 2 - 0.35, 6.0, 0.12, 0.7, steel);
+  box(-7.0, 2.5, D / 2 - 0.35, 6.0, 0.12, 0.7, steel);
+  for (let i = 0; i < 9; i++) {
+    tin(-9.7 + i * 0.68, 1.96, D / 2 - 0.35, 0.2, 0.4, PAINT[i % PAINT.length]);
+    if (i < 8) tin(-9.7 + i * 0.68, 2.76, D / 2 - 0.35, 0.18, 0.34, PAINT[(i + 3) % PAINT.length]);
+  }
+  [-9.6, -9.6, -8.8].forEach((x, i) => {
+    const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.44, 12), m(i === 2 ? 0x2a5a9a : 0xe8e2d4));
+    bk.position.set(x, 0.24 + (i === 2 ? 0.44 : 0), D / 2 - 1.4);
+    scene.add(bk);
+  });
+
   addVestibule(scene, { D, doorW, H: 6.0 });
 
   const hotspot = new THREE.Group();
