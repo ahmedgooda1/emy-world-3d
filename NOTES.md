@@ -59,3 +59,33 @@ cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
 ## عيد ميلاد إيمي (bday)
 - The party room: a long table with a white cloth and a pink runner, a two-tier cake with frosting drips and six candles whose flames flicker in update(), plates, a jug, eight chairs, four wrapped presents, seven balloons with strings, two paper garlands across the ceiling, a sideboard with a fruit bowl, a drinks table, two pendants with lights.
 - The pendant shades were 0.52 m across and filled the frame whenever the camera passed under them; they are now 0.34 m.
+
+## wed — جنينة الفرح (4 passes, live on index-BnIQ2sXy)
+- Built: gravel path between six rows of white chairs either side, flowered arch with drape,
+  hedges for walls, four string-light poles, flower beds, punch table, two flower stands.
+- Faults found and fixed by looking at the frames:
+  1. the string lights were bare dots in the sky — they had no wire. Added 14 sagging wire
+     segments per run and dropped the bulbs to 0.045.
+  2. the sky was a near-black plum at an evening wedding. Warmer dusk sky, fog matched.
+  3. the vestibule's cap (a 4.2 m stone wall above the door) stood over the gate as a plain
+     tan slab in the sky. First tried to hide it under a hedge; that only made a huge green
+     wall. Real fix: addVestibule now takes `cap: false`, so a garden keeps open sky over the
+     gate, and the gate got its own flowered arch and lanterns instead.
+- Honest: the nearest bulb reads like a moon when you stand under it (a 4.5 cm sphere 2 m from
+  the camera). It is on the wire, so it is a lamp, but it is the one thing I would change next.
+
+## zoo — حديقة الحيوانات (4 passes, live on index-BWmCfIwK)
+- Built: sand paths, three railed paddocks, the elephant straight down the middle at the end,
+  the lion on rock to the left, the giraffe at its rail on the right, hay stand and feeding
+  board, kiosk with a striped awning, benches, acacias, palms, a tree line across the back.
+- Faults found and fixed:
+  1. bare sky behind the elephant — added a nine-tree line at the back.
+  2. the lion and the giraffe both stood outside the door's narrow portrait cone (28° wide
+     here), so the door view showed one animal. Moved both into the cone.
+  3. the lion stood behind the rock built for it. Moved it in front of the rock.
+  4. the giraffe's patches were boxes at fixed radii and floated off its silhouette; they are
+     now placed on the body's own ellipsoid and on the neck's axis.
+  5. the feeding sign read as a blank white card in the air — now a framed board on two posts.
+  6. the vestibule's side walls showed as tan stubs either side of the gate — shrubs cover them.
+  7. the lion read as a doll: rebuilt with a longer body, a chest, longer legs and the head
+     carried clear of the mane. It is still stylised, not a real lion, at close range.
