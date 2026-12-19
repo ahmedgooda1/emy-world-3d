@@ -153,8 +153,9 @@ export function createCharacter(opts = {}) {
     skirt.position.y = -0.115;
     skirt.material.side = THREE.DoubleSide;
     hips.add(skirt);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.084, 0.028, 24), lowerTrim);
-    band.position.y = 0.018;
+    // the band has to sit outside the pleat peaks, or the skirt's top edge scallops through it
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.099, 0.096, 0.040, 28), lowerTrim);
+    band.position.y = 0.014;
     hips.add(band);
     const hemRing = new THREE.Mesh(new THREE.TorusGeometry(0.169, 0.006, 6, 28), lowerTrim);
     hemRing.rotation.x = Math.PI / 2;
