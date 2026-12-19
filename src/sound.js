@@ -51,12 +51,12 @@ export function unlock() {
 
 // ---------------------------------------------------------------- one-shot voices
 const SURFACE = {
-  tile: { filter: 'bandpass', freq: 1500, q: 1.0, decay: 0.085, gain: 0.5, thump: 0 },
-  stone: { filter: 'bandpass', freq: 1050, q: 0.9, decay: 0.11, gain: 0.55, thump: 95 },
-  wood: { filter: 'lowpass', freq: 760, q: 0.7, decay: 0.105, gain: 0.55, thump: 140 },
-  carpet: { filter: 'lowpass', freq: 400, q: 0.6, decay: 0.07, gain: 0.4, thump: 110, thumpGain: 0.1 },
-  sand: { filter: 'highpass', freq: 1700, q: 0.6, decay: 0.125, gain: 0.32, thump: 90, thumpGain: 0.05 },
-  street: { filter: 'bandpass', freq: 880, q: 0.8, decay: 0.1, gain: 0.42, thump: 70 },
+  tile: { filter: 'bandpass', freq: 1500, q: 0.7, decay: 0.085, gain: 1.1, thump: 150, thumpGain: 0.14 },
+  stone: { filter: 'bandpass', freq: 1050, q: 0.7, decay: 0.11, gain: 1.15, thump: 120, thumpGain: 0.15 },
+  wood: { filter: 'lowpass', freq: 760, q: 0.7, decay: 0.105, gain: 0.8, thump: 140, thumpGain: 0.14 },
+  carpet: { filter: 'lowpass', freq: 400, q: 0.6, decay: 0.07, gain: 0.5, thump: 110, thumpGain: 0.11 },
+  sand: { filter: 'highpass', freq: 1700, q: 0.6, decay: 0.125, gain: 0.55, thump: 90, thumpGain: 0.07 },
+  street: { filter: 'bandpass', freq: 880, q: 0.7, decay: 0.1, gain: 1.1, thump: 100, thumpGain: 0.15 },
 };
 
 const PLACE_SURFACE = {
