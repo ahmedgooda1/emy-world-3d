@@ -165,21 +165,21 @@ export function door() {
 export function ui() {
   if (!ctx) return;
   const t = ctx.currentTime;
-  tone(880, t, 0.06, 0.1, 'triangle', 1320);
+  tone(880, t, 0.07, 0.22, 'triangle', 1320);
 }
 
 export function pickup(step = 0) {
   if (!ctx) return;
   const t = ctx.currentTime;
   const k = 1 + (step % 12) * 0.015;
-  tone(784 * k, t, 0.14, 0.2, 'triangle');
-  tone(1175 * k, t + 0.08, 0.3, 0.17, 'triangle');
+  tone(784 * k, t, 0.14, 0.38, 'triangle');
+  tone(1175 * k, t + 0.08, 0.3, 0.32, 'triangle');
 }
 
 export function talk() {
   if (!ctx) return;
   const t = ctx.currentTime;
-  for (let i = 0; i < 3; i++) tone(420 + i * 90, t + i * 0.055, 0.06, 0.07, 'square');
+  for (let i = 0; i < 3; i++) tone(420 + i * 90, t + i * 0.055, 0.07, 0.13, 'square');
 }
 
 // ---------------------------------------------------------------- the ambient bed
