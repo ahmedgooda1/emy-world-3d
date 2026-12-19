@@ -45,3 +45,17 @@ cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
 - Rebuilt four times in one run: the first version's floor was a flat brown void (the runner was 6 m wide and filled the frame at close range) and the ceiling read black. Fixed: stone tiles with grout both ways, a 2.6 m red rug, lighter ceiling with six downlight discs, fill lights front and back, a 13-table grid, brass pendants over every table (a point light on every other one to keep the light count down), a service counter with a lit pass and a shelf of plates, a bar with six stools and bottles, the day's chalkboard, wall pictures, sconces, plants by the door and a host stand.
 - Vestibule pane dimmed from near-white (0xfff0cf) to 0xc9b48c in src/vestibule.js: it read as a white board at the end of the vestibule. This changes every interior, so the next pass must check one other room's doorway to confirm it still reads as light beyond, not a blank panel.
 - Open faults on the restaurant (next pass): (1) portrait framing still shows an empty rug down the middle - both views put the tables at the frame edges, so the near field needs a table or a serving station on the rug edge; (2) the cloth tables read as white blocks at distance; (3) the counter and the plate shelf are dim and the plates read as dashes; (4) the sconces sit outside the narrow portrait frame.
+
+## المدينة الجامعية (dorm)
+- A student room: bed against the back wall with a blanket and pillow, a desk under the window with a lamp, books, a notebook and a mug, a chair, a wardrobe with a suitcase on top, a shelf of books, a shelf over the bed with a clock and a small plant, three posters, a rug, a shoe rack and a plant by the door, a kettle table, slippers, a ceiling dome light.
+- First layout put the bed and desk against the side walls and the room read as empty: in portrait the visible cone from the door is only about +/-2 m at the back wall. The bed moved to the back wall and the desk to x=-2.4, and the room read at once. That is the lesson for every room still to build: key furniture goes in the centre band, not against the side walls.
+- Posters first came out as black rectangles (near-black inner panel). They now have a pale panel with a sun-and-hills motif.
+
+## شقة أحمد (flat)
+- Living room, kitchenette, dining nook and the shelf of things he collected: sofa with cushions under the window, coffee table with a bowl and a book, rug, floor lamp, TV on a unit, kitchen run with sink, hob, upper cupboards and a fridge, dining table with two chairs, shelf of collectibles, plant, boxes still waiting to be unpacked, entry console, doormat, runner and two pictures.
+- Three passes. The sofa started on the left wall and was invisible from the door; it now faces the door from under the window. The floor was a saturated orange and is now calmer. The floor lamp stood in the sight line from the door and moved to the sofa's left.
+- Open: the near half of the floor still reads long from the door; the runner helps but a low bench or a second chair would finish it.
+
+## عيد ميلاد إيمي (bday)
+- The party room: a long table with a white cloth and a pink runner, a two-tier cake with frosting drips and six candles whose flames flicker in update(), plates, a jug, eight chairs, four wrapped presents, seven balloons with strings, two paper garlands across the ceiling, a sideboard with a fruit bowl, a drinks table, two pendants with lights.
+- The pendant shades were 0.52 m across and filled the frame whenever the camera passed under them; they are now 0.34 m.

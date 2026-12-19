@@ -18,6 +18,7 @@ import { buildRest } from './rest.js';
 import { buildDorm } from './dorm.js';
 import { buildFlat } from './flat.js';
 import { buildBday } from './bday.js';
+import { buildWed } from './wed.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -28,6 +29,7 @@ const VARIANTS = {
   dorm: 'room',
   flat: 'room',
   bday: 'room',
+  wed: 'room',
   ashrafco: 'room',
   villa: 'room',
   cafe: 'room',
@@ -188,6 +190,8 @@ export function buildInterior(place) {
   if (place.id === 'flat') return buildFlat(place);
   // عيد ميلاد إيمي: the cake, the presents, the balloons
   if (place.id === 'bday') return buildBday(place);
+  // جنينة الفرح: the aisle, the chairs, the flowered arch
+  if (place.id === 'wed') return buildWed(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);
