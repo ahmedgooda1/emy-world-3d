@@ -325,7 +325,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
 
   // paving either side of the pool, from the gate to the house door
   [-1, 1].forEach((sx) => {
-    const path = box(1.9, 0.06, courtD - 0.6, 0xd7c6a2);
+    const path = box(1.9, 0.06, courtD - 0.6, 0xc9b48f);
     path.position.set(sx * 3.35, 0.19, (streetZ + houseFrontZ) / 2);
     group.add(path);
   });
@@ -394,19 +394,32 @@ export function buildVilla({ group, addCollider, toWorld }) {
   addCollider(lw.x, lw.z, 1.0, 1.0);
 
   // two loungers by the pool
+  // two loungers by the pool: teak frame, canvas cushion, angled back. A bright slab with no
+  // frame in the sun reads as a white box, not a lounger.
+  const canvasCol = 0xd3c0a0;
+  const teakCol = 0x8a6a44;
   [[3.4, 15.2], [3.4, 13.3]].forEach(([x, z]) => {
     const l = new THREE.Group();
     l.position.set(x, 0, z);
-    const seat = box(0.7, 0.12, 1.9, 0xe8dcc0);
-    seat.position.y = 0.42;
+    l.rotation.y = -0.06;
+    const frame = box(0.76, 0.09, 2.0, teakCol);
+    frame.position.y = 0.34;
+    l.add(frame);
+    const seat = box(0.66, 0.1, 1.3, canvasCol, { roughness: 0.95 });
+    seat.position.set(0, 0.44, 0.32);
     l.add(seat);
-    const back = box(0.7, 0.12, 0.8, 0xe8dcc0);
-    back.position.set(0, 0.68, -0.85);
-    back.rotation.x = 0.6;
+    const back = box(0.66, 0.1, 0.82, canvasCol, { roughness: 0.95 });
+    back.position.set(0, 0.66, -0.66);
+    back.rotation.x = 0.62;
     l.add(back);
-    [[-0.28, 0.8], [0.28, 0.8], [-0.28, -0.8], [0.28, -0.8]].forEach(([lx, lz]) => {
-      const leg = box(0.08, 0.4, 0.08, 0x8a7350);
-      leg.position.set(lx, 0.2, lz);
+    [-1, 1].forEach((sx) => {
+      const rail = box(0.06, 0.06, 2.0, teakCol);
+      rail.position.set(sx * 0.36, 0.44, 0);
+      l.add(rail);
+    });
+    [[-0.3, 0.86], [0.3, 0.86], [-0.3, -0.86], [0.3, -0.86]].forEach(([lx, lz]) => {
+      const leg = box(0.07, 0.34, 0.07, teakCol);
+      leg.position.set(lx, 0.17, lz);
       l.add(leg);
     });
     group.add(l);
