@@ -580,8 +580,8 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const dlW = DOOR.x1 - DOOR.x0 - 0.14;
   const dlH = DOOR.top - 0.26;
   const dlT = 0.07;
-  const dlWood = 0x53381f;
-  const panelWood = 0x6b4a2e;
+  const dlWood = 0x6a4a2b;
+  const panelWood = 0x8a6238;
   const brass = { roughness: 0.32, metalness: 0.72 };
   const doorLeaf = new THREE.Group();
   // hinged on the left jamb and swung into the room. Hinged on the right it swung in behind the
@@ -605,7 +605,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // stiles and rails proud of both faces: without them the leaf was two flat rectangles
   [-1, 1].forEach((sz) => {
     const fz = sz * (dlT / 2 + 0.008);
-    const lighter = 0x7d5732;
+    const lighter = 0xa07845;
     [-1, 1].forEach((sx) => {
       const stile = box(0.075, dlH, 0.016, lighter);
       stile.position.set(sx < 0 ? -0.037 : -(dlW - 0.037), dlH / 2, fz);
@@ -618,7 +618,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     });
   });
   // the free edge, catching light: a thin strip down the leading edge of the leaf
-  const edge = box(0.012, dlH - 0.06, dlT + 0.02, 0x8a6238);
+  const edge = box(0.014, dlH - 0.06, dlT + 0.02, 0xb08a52);
   edge.position.set(-dlW, dlH / 2, 0);
   doorLeaf.add(edge);
   [-1, 1].forEach((sz) => {
