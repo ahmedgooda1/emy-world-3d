@@ -118,6 +118,14 @@ export function createCharacter(opts = {}) {
   const placket = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.10, 0.008), trimMat);
   placket.position.set(0, 0.225, 0.070);
   torso.add(placket);
+  // buttons on the placket: without them the strip read as a seam running down the chest
+  const buttonMat = std(0x2f2a26, { roughness: 0.4 });
+  for (let i = 0; i < 3; i++) {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 10, 8), buttonMat);
+    btn.position.set(0, 0.190 + i * 0.033, 0.075);
+    btn.scale.set(1, 1, 0.55);
+    torso.add(btn);
+  }
 
   // shirt hem over the waistband
   const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.082, 0.026, 16), trimMat);
@@ -195,8 +203,8 @@ export function createCharacter(opts = {}) {
   // volume at the sides so the head is not a ball
   for (const sgn of [1, -1]) {
     const side = new THREE.Mesh(new THREE.SphereGeometry(0.030, 16, 12), hairMat);
-    side.position.set(0.062 * sgn, CY - 0.006, -0.008);
-    side.scale.set(0.9, 1.25, 1.1);
+    side.position.set(0.055 * sgn, CY - 0.008, -0.010);
+    side.scale.set(0.70, 1.18, 0.95);
     head.add(side);
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), skinMat);
     ear.position.set(0.070 * sgn, CY - 0.004, -0.004);
