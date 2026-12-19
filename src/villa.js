@@ -160,7 +160,9 @@ export function buildVilla({ group, addCollider, toWorld }) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
 
-  const stoneMat = mat(0xcdb794);
+  // the thickness behind the painting: reveals and back faces. Kept a deeper plaster than the
+  // painting so the doorway reads as an opening with depth, not a pale panel set in the wall.
+  const stoneMat = mat(0xa78c66);
   // one quad of the wall face, textured from the plate rect u0..u1 / v0..v1 (plate UV, v up)
   const plateQuad = (x0, x1, y0, y1, u0, u1, v0, v1, z, plain) => {
     const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
