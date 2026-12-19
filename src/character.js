@@ -171,50 +171,23 @@ export function createCharacter(opts = {}) {
   const FRONT = Math.PI / 2;
   const gap = 1.5;
   const crown = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.045, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.40),
+    new THREE.SphereGeometry(R * 1.06, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.44),
     hairMat,
   );
   crown.position.y = CY + 0.002;
   crown.scale.set(0.94, 1.06, 0.97);
   head.add(crown);
   const backHair = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.045, 22, 14, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.30, Math.PI * 0.52),
+    new THREE.SphereGeometry(R * 1.06, 28, 20, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.26, Math.PI * 0.56),
     hairMat,
   );
   backHair.position.y = CY;
   backHair.scale.set(0.94, 1.06, 0.97);
   head.add(backHair);
-  // fringe: a soft wedge over the brow, cut slightly to one side
-  const fringe = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.05, 18, 10, FRONT - 0.72, 1.44, 0, Math.PI * 0.34),
-    hairMat,
-  );
-  fringe.position.set(0.004, CY + 0.020, 0.002);
-  fringe.rotation.set(0.16, 0.08, 0.05);
-  head.add(fringe);
-  // mass at the back of the skull, so the silhouette is not a helmet
-  const backMass = new THREE.Mesh(new THREE.SphereGeometry(R * 0.94, 16, 12), hairMat);
-  backMass.position.set(0, CY - 0.006, -0.026);
-  backMass.scale.set(0.96, 1.02, 0.82);
-  head.add(backMass);
-  // the fringe is cut into locks with a part to one side
-  const lockSpec = [
-    { x: -0.042, y: CY + 0.008, rz: 0.62, ry: -0.34, len: 0.050, r: 0.011 },
-    { x: -0.018, y: CY + 0.024, rz: 0.24, ry: -0.14, len: 0.058, r: 0.012 },
-    { x: 0.008, y: CY + 0.026, rz: -0.10, ry: 0.10, len: 0.056, r: 0.012 },
-    { x: 0.034, y: CY + 0.012, rz: -0.52, ry: 0.32, len: 0.048, r: 0.011 },
-  ];
-  for (const spec of lockSpec) {
-    const lock = new THREE.Mesh(new THREE.CapsuleGeometry(spec.r, spec.len, 3, 8), hairMat);
-    lock.position.set(spec.x, spec.y + 0.006, R * 0.84);
-    lock.rotation.set(0.16, spec.ry, spec.rz);
-    lock.scale.set(1, 1, 0.8);
-    head.add(lock);
-  }
-
+  // a clean hairline: the crown covers the brow, so no separate fringe pieces are needed
   // volume at the sides so the head is not a ball
   for (const sgn of [1, -1]) {
-    const side = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), hairMat);
+    const side = new THREE.Mesh(new THREE.SphereGeometry(0.030, 16, 12), hairMat);
     side.position.set(0.062 * sgn, CY - 0.006, -0.008);
     side.scale.set(0.9, 1.25, 1.1);
     head.add(side);
