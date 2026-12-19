@@ -288,30 +288,90 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const HOUSE_HALF = 8;
   const HOUSE_D = 15; // z -7 .. +8
   const houseBack = houseFrontZ - HOUSE_D;
-  const H = 9.5;
 
-  // the house is its walls, not a solid box: the front has the door cut in it, so the room
-  // behind is a room you can see into and walk into from the courtyard
-  const houseMat = mat(0xe0cba4);
+  // The courtyard plate is the veranda wall. The painting is the wall: the colonnade, the
+  // lantern, the shuttered windows all stay painted, and only the door is cut out of it.
+  const CP = { uA: 0.3646, uB: 1, vA: 0.5166, vB: 1 }; // the house band of the courtyard plate
+  const frontW = HOUSE_HALF * 2;
+  const frontH = (frontW * (CP.vB - CP.vA) * 1024) / ((CP.uB - CP.uA) * 1536);
+  const H = frontH;
+  const DOOR = { x0: -5.7, x1: -4.07, top: 3.4 };
+  const courtTex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'art/villa_courtyard.webp');
+  courtTex.colorSpace = THREE.SRGBColorSpace;
+  courtTex.wrapS = courtTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  // one wall face cut from a plate rect, with a rectangular opening cut out of it
+  const faceWall = (texture, xa, xb, yb, z, t, uA, uB, vA, vB, hx0, hx1, hy1) => {
+    const uAt = (x) => uA + ((x - xa) / (xb - xa)) * (uB - uA);
+    const vAt = (y) => vA + (y / yb) * (vB - vA);
+    const quad = (x0, x1, y0, y1, u0, u1, v0, v1, zz, plain) => {
+      const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
+      let m;
+      if (plain) {
+        m = new THREE.Mesh(g, stoneMat);
+        m.rotation.y = Math.PI;
+      } else {
+        const tx = texture.clone();
+        tx.needsUpdate = true;
+        tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
+        tx.repeat.set(u1 - u0, v1 - v0);
+        tx.offset.set(u0, v0);
+        m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tx, toneMapped: false }));
+      }
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, zz);
+      group.add(m);
+    };
+    [false, true].forEach((plain) => {
+      const zz = plain ? z - t : z;
+      quad(xa, hx0, 0, yb, uA, uAt(hx0), vA, vB, zz, plain);
+      quad(hx1, xb, 0, yb, uAt(hx1), uB, vA, vB, zz, plain);
+      quad(hx0, hx1, hy1, yb, uAt(hx0), uAt(hx1), vAt(hy1), vB, zz, plain);
+    });
+    const rev = (w, h, px, py, ry) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), stoneMat);
+      m.rotation.y = ry;
+      m.position.set(px, py, z - t / 2);
+      group.add(m);
+    };
+    rev(t, hy1, hx0, hy1 / 2, Math.PI / 2);
+    rev(t, hy1, hx1, hy1 / 2, -Math.PI / 2);
+    const sof = new THREE.Mesh(new THREE.PlaneGeometry(hx1 - hx0, t), stoneMat);
+    sof.rotation.x = Math.PI / 2;
+    sof.position.set((hx0 + hx1) / 2, hy1, z - t / 2);
+    group.add(sof);
+    [[xa, hx0], [hx1, xb]].forEach(([a, b]) => {
+      const p = toWorld((a + b) / 2, z - t / 2);
+      addCollider(p.x, p.z, b - a, t + 0.2);
+    });
+  };
+
+  faceWall(courtTex, -HOUSE_HALF, HOUSE_HALF, H, houseFrontZ, 0.4, CP.uA, CP.uB, CP.vA, CP.vB, DOOR.x0, DOOR.x1, DOOR.top);
+
   const roof = box(HOUSE_HALF * 2 + 0.4, 0.35, HOUSE_D + 0.4, 0x9a7f5c);
   roof.position.set(0, H + 0.15, (houseFrontZ + houseBack) / 2);
   group.add(roof);
-  const cornice = box(HOUSE_HALF * 2 + 0.5, 0.45, HOUSE_D + 0.5, 0xf0e2c0);
-  cornice.position.set(0, H - 0.3, (houseFrontZ + houseBack) / 2);
+  const cornice = box(HOUSE_HALF * 2 + 0.5, 0.4, HOUSE_D + 0.5, 0xf0e2c0);
+  cornice.position.set(0, H - 0.2, (houseFrontZ + houseBack) / 2);
   group.add(cornice);
+  // the veranda floor the painting shows under the colonnade: a step, not a slab on the wall
+  const verFloor = box(HOUSE_HALF * 2 - 0.4, 0.2, 1.8, 0xd8c3a0);
+  verFloor.position.set(0, 0.1, houseFrontZ + 0.9);
+  verFloor.receiveShadow = true;
+  group.add(verFloor);
 
-  // the veranda across the front: a roof on columns, so the door is a threshold and not a hole
-  const veranda = box(HOUSE_HALF * 2 - 1.0, 0.32, 3.2, 0xe8d8b6);
-  veranda.position.set(0, 3.9, houseFrontZ + 1.4);
-  group.add(veranda);
+  // the door frame inside the opening, and the door standing open into the room
   [-1, 1].forEach((sx) => {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.7, 10), mat(0xefe0c0));
-    col.position.set(sx * (HOUSE_HALF - 1.2), 1.85, houseFrontZ + 2.6);
-    col.castShadow = true;
-    group.add(col);
-    const w = toWorld(sx * (HOUSE_HALF - 1.2), houseFrontZ + 2.6);
-    addCollider(w.x, w.z, 0.7, 0.7);
+    const jamb = box(0.14, DOOR.top, 0.56, 0xbfa47c);
+    jamb.position.set(sx < 0 ? DOOR.x0 + 0.07 : DOOR.x1 - 0.07, DOOR.top / 2, houseFrontZ - 0.2);
+    group.add(jamb);
   });
+  const dlintel = box(DOOR.x1 - DOOR.x0, 0.16, 0.56, 0xbfa47c);
+  dlintel.position.set((DOOR.x0 + DOOR.x1) / 2, DOOR.top - 0.08, houseFrontZ - 0.2);
+  group.add(dlintel);
+  const doorLeaf = box(DOOR.x1 - DOOR.x0 - 0.16, DOOR.top - 0.24, 0.09, 0x6b4a2e);
+  doorLeaf.position.set(DOOR.x1 + 0.6, (DOOR.top - 0.24) / 2, houseFrontZ - 0.8);
+  doorLeaf.rotation.y = 1.25;
+  group.add(doorLeaf);
 
   // ---------------------------------------------------------------- the living room
   const ROOM_HALF = HOUSE_HALF; // the room is the house: its walls are the villa's walls
@@ -337,33 +397,6 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const wallCol = 0xece0c6;
   const wallDepth = ROOM_FRONT - ROOM_BACK;
   const midZ = (ROOM_FRONT + ROOM_BACK) / 2;
-
-  // front wall with the door opening, carried up to the full villa height
-  [-1, 1].forEach((sx) => {
-    const w = ROOM_HALF - DOOR_W / 2;
-    const seg = box(w, H, wallT, wallCol);
-    seg.position.set(sx * (DOOR_W / 2 + w / 2), H / 2, ROOM_FRONT);
-    group.add(seg);
-    const p = toWorld(sx * (DOOR_W / 2 + w / 2), ROOM_FRONT);
-    addCollider(p.x, p.z, w, wallT + 0.1);
-  });
-  const header = box(DOOR_W, H - DOOR_H, wallT, wallCol);
-  header.position.set(0, DOOR_H + (H - DOOR_H) / 2, ROOM_FRONT);
-  group.add(header);
-  // door frame
-  [-1, 1].forEach((sx) => {
-    const jamb = box(0.16, DOOR_H, wallT + 0.12, 0xbfa47c);
-    jamb.position.set(sx * (DOOR_W / 2 + 0.08), DOOR_H / 2, ROOM_FRONT);
-    group.add(jamb);
-  });
-  const lintel2 = box(DOOR_W + 0.4, 0.18, wallT + 0.14, 0xbfa47c);
-  lintel2.position.set(0, DOOR_H + 0.09, ROOM_FRONT);
-  group.add(lintel2);
-  // the door itself, standing open against the inside wall
-  const leaf = box(DOOR_W - 0.1, DOOR_H - 0.1, 0.09, 0x6b4a2e);
-  leaf.position.set(-DOOR_W / 2 - 0.1, DOOR_H / 2, ROOM_FRONT - 0.9);
-  leaf.rotation.y = Math.PI / 2.1;
-  group.add(leaf);
 
   // side and back walls
   [-1, 1].forEach((sx) => {

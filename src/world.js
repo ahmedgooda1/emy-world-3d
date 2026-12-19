@@ -314,7 +314,10 @@ export function buildWorld(scene) {
     // world is entered by a button any more, and this is the pattern the rest will follow.
     if (p.id === 'villa') {
       buildVilla({ group, addCollider, toWorld });
-      doors.push({ x: cx, side: Math.sign(cz) || 1 });
+      // the gate and the water behind it are the whole front: keep the pavement props out of
+      // the sight line, on both kerbs, not just the one the plot stands on
+      doors.push({ x: cx, side: Math.sign(cz) || 1, gap: 6.5 });
+      doors.push({ x: cx, side: -(Math.sign(cz) || 1), gap: 6.5 });
       const gate = toWorld(0, 22.5);
       places.set(p.id, { place: p, center: { x: cx, z: cz }, entrance: { x: gate.x, z: gate.z }, group });
       continue;
@@ -1237,9 +1240,9 @@ export function buildWorld(scene) {
   const clearOfDoors = (x, side, gap = 2.4) => {
     let px = x;
     for (let guard = 0; guard < 12; guard++) {
-      const hit = doors.find((dr) => dr.side === side && Math.abs(dr.x - px) < gap);
+      const hit = doors.find((dr) => dr.side === side && Math.abs(dr.x - px) < (dr.gap || gap));
       if (!hit) break;
-      px = hit.x + gap;
+      px = hit.x + (hit.gap || gap);
     }
     return px;
   };
