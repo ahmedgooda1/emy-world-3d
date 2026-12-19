@@ -59,7 +59,8 @@ function buildModel(kind, color) {
   if (kind === 'lantern') {
     const dark = body(0x1b2f6b);
     // glass body: an eight-sided drum, so the facets catch the light
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.3, 8), M);
+    const glass = body(color, { transparent: true, opacity: 0.62, depthWrite: false });
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.3, 8), glass);
     drum.position.y = 0.2;
     g.add(drum);
     // the flame inside, seen through the glass
