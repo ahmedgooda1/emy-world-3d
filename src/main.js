@@ -154,6 +154,20 @@ scene.add(skyline);
 
 const world = buildWorld(scene);
 
+// every painted surface is unlit: collect them so the clock can dim them after dark
+{
+  const plates = new Set();
+  scene.traverse((o) => {
+    const m = o.material;
+    if (!m) return;
+    const list = Array.isArray(m) ? m : [m];
+    list.forEach((mm) => {
+      if (mm && mm.isMeshBasicMaterial && mm.map && mm.toneMapped === false) plates.add(mm);
+    });
+  });
+  dayNight.dim([...plates]);
+}
+
 // ---------------------------------------------------------------- the twelve
 const collectibles = createCollectibles({
   onPick: (def, count) => {
