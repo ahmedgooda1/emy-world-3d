@@ -267,12 +267,14 @@ const ROOM_VIEWS = {
   kitchen_back: { pos: [6.2, 1.55, -13.3], target: [2.2, 1.0, -8.2] },
   bathroom: { pos: [-0.6, 1.55, -11.1], target: [-1.7, 1.05, -8.2] },
   bathroom_in: { pos: [0.3, 1.5, -9.4], target: [-2.3, 1.15, -8.0] },
-  hall: { pos: [-4.35, 1.6, 7.0], target: [-2.4, 1.2, 0.6] },
-  hall_back: { pos: [-2.0, 1.6, 2.6], target: [-5.4, 1.45, 7.7] },
+  hall: { pos: [-2.6, 1.6, 6.6], target: [-6.6, 1.3, 4.4] },
+  hall_back: { pos: [-5.0, 1.6, 4.2], target: [-3.3, 1.5, 7.9] },
   stairs: { pos: [3.0, 1.7, -0.2], target: [7.3, 3.2, -6.2] },
-  emy_room: { pos: [7.0, 5.15, -7.8], target: [2.5, 4.9, -12.2] },
-  emy_room_back: { pos: [2.0, 5.15, -13.2], target: [7.0, 5.0, -8.0] },
-  terrace: { pos: [-2.0, 5.15, -8.2], target: [-7.0, 5.0, -13.0] },
+  emy_room: { pos: [6.9, 5.5, -7.7], target: [6.2, 5.0, -13.3] },
+  emy_room_back: { pos: [4.5, 5.5, -9.0], target: [1.4, 5.0, -13.6] },
+  emy_room_ward: { pos: [7.4, 5.5, -11.2], target: [1.2, 5.0, -7.4] },
+  terrace: { pos: [0.0, 5.4, -7.6], target: [-6.0, 5.0, -11.0] },
+  terrace_back: { pos: [-8.0, 5.4, -13.4], target: [-2.0, 5.0, -8.0] },
 };
 window.__views = Object.fromEntries(
   Object.entries(ROOM_VIEWS).map(([k, v]) => [
