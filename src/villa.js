@@ -873,46 +873,15 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     roughness: 0.95,
   });
 
-  // side and back walls. The east wall carries the opening through to the kitchen, so it is
-  // built as two piers and a lintel rather than one slab.
-  const KIT_DOOR_Z = -4.6;
-  const KIT_DOOR_W = 1.3;
-  const KIT_DOOR_H = 2.3;
-  {
+  // side walls
+  [-1, 1].forEach((sx) => {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, wallDepth), roomWallMat);
-    wall.position.set(-ROOM_HALF, H / 2, midZ);
+    wall.position.set(sx * ROOM_HALF, H / 2, midZ);
     wall.receiveShadow = true;
     group.add(wall);
-    const p = toWorld(-ROOM_HALF, midZ);
+    const p = toWorld(sx * ROOM_HALF, midZ);
     addCollider(p.x, p.z, wallT + 0.1, wallDepth);
-  }
-  {
-    const kz0 = KIT_DOOR_Z - KIT_DOOR_W / 2;
-    const kz1 = KIT_DOOR_Z + KIT_DOOR_W / 2;
-    for (const [z0, z1] of [[ROOM_BACK, kz0], [kz1, ROOM_FRONT]]) {
-      const d = z1 - z0;
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, d), roomWallMat);
-      seg.position.set(ROOM_HALF, H / 2, (z0 + z1) / 2);
-      seg.receiveShadow = true;
-      group.add(seg);
-      const p = toWorld(ROOM_HALF, (z0 + z1) / 2);
-      addCollider(p.x, p.z, wallT + 0.1, d);
-    }
-    const over = new THREE.Mesh(new THREE.BoxGeometry(wallT, H - KIT_DOOR_H, KIT_DOOR_W), roomWallMat);
-    over.position.set(ROOM_HALF, (H + KIT_DOOR_H) / 2, KIT_DOOR_Z);
-    over.receiveShadow = true;
-    group.add(over);
-    // reveal and architrave, the same way the bedroom opening is finished
-    const rev = mat(0xcbb18d, { roughness: 0.95 });
-    [-1, 1].forEach((sz) => {
-      const jamb = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.04, KIT_DOOR_H, 0.05), rev);
-      jamb.position.set(ROOM_HALF, KIT_DOOR_H / 2, KIT_DOOR_Z + sz * (KIT_DOOR_W / 2 - 0.025));
-      group.add(jamb);
-    });
-    const head = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.04, 0.05, KIT_DOOR_W), rev);
-    head.position.set(ROOM_HALF, KIT_DOOR_H - 0.025, KIT_DOOR_Z);
-    group.add(head);
-  }
+  });
   // the back wall, with the opening through to the bedroom cut out of it: two piers and a
   // lintel, so the doorway is a hole in the wall with depth rather than a panel laid on it
   const BED_DOOR_X = 5.7;
@@ -1883,7 +1852,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // wardrobe on the right wall, doors and handles
   const ward = new THREE.Group();
   // pushed back along the wall: standing in the doorway, the wardrobe's side filled the opening
-  ward.position.set(ROOM_HALF - 0.42, 0, BED_MID - 1.6);
+  ward.position.set(0.6 - 0.42, 0, BED_MID - 1.6);
   const wardBody = box(0.72, 2.3, 2.2, 0x8a6238);
   wardBody.position.y = 1.15;
   ward.add(wardBody);
@@ -1952,69 +1921,47 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   });
 
   // ---------------------------------------------------------------- the kitchen
-  // A wing on the east side of the living room, reached through the opening cut in that wall.
-  const KIT_X0 = ROOM_HALF;
-  const KIT_X1 = ROOM_HALF + 5;
-  const KIT_Z0 = ROOM_BACK;
-  const KIT_Z1 = ROOM_BACK + 6;
+  // The rear wing is split in two: the bedroom takes the west half, the kitchen the east half,
+  // with a partition between them. The doorway cut in the living room's back wall opens into
+  // the kitchen, and the kitchen opens into the bedroom, so the house circulates.
+  const KIT_X0 = 0.6; // the partition
+  const KIT_X1 = ROOM_HALF;
+  const KIT_Z0 = BED_BACK;
+  const KIT_Z1 = ROOM_BACK;
   const KIT_CX = (KIT_X0 + KIT_X1) / 2;
   const KIT_CZ = (KIT_Z0 + KIT_Z1) / 2;
   const KIT_W = KIT_X1 - KIT_X0;
   const KIT_D = KIT_Z1 - KIT_Z0;
-  const kitFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(KIT_W, 0.2, KIT_D),
-    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.7, color: 0xe8dcc4 })
-  );
-  kitFloor.position.set(KIT_CX, 0.1, KIT_CZ);
-  kitFloor.receiveShadow = true;
-  group.add(kitFloor);
-  const kitCeil = new THREE.Mesh(
-    new THREE.BoxGeometry(KIT_W + 0.4, 0.24, KIT_D),
-    new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.95, emissive: 0xd9c6a4, emissiveIntensity: 0.34 })
-  );
-  kitCeil.position.set(KIT_CX, ROOM_H, KIT_CZ);
-  group.add(kitCeil);
-  // outer wall, and the two end walls
-  const kitOuter = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, KIT_D), roomWallMat);
-  kitOuter.position.set(KIT_X1, H / 2, KIT_CZ);
-  kitOuter.receiveShadow = true;
-  group.add(kitOuter);
+  const PART_DOOR_Z = KIT_CZ - 0.2;
+  const PART_DOOR_W = 1.15;
+  // the partition, with the doorway through to the bedroom
   {
-    const p = toWorld(KIT_X1, KIT_CZ);
-    addCollider(p.x, p.z, wallT + 0.1, KIT_D);
+    const pz0 = PART_DOOR_Z - PART_DOOR_W / 2;
+    const pz1 = PART_DOOR_Z + PART_DOOR_W / 2;
+    for (const [z0, z1] of [[KIT_Z0, pz0], [pz1, KIT_Z1]]) {
+      const d = z1 - z0;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, d), roomWallMat);
+      seg.position.set(KIT_X0, H / 2, (z0 + z1) / 2);
+      seg.receiveShadow = true;
+      group.add(seg);
+      const p = toWorld(KIT_X0, (z0 + z1) / 2);
+      addCollider(p.x, p.z, wallT + 0.1, d);
+    }
+    const over = new THREE.Mesh(new THREE.BoxGeometry(wallT, H - 2.3, PART_DOOR_W), roomWallMat);
+    over.position.set(KIT_X0, (H + 2.3) / 2, PART_DOOR_Z);
+    over.receiveShadow = true;
+    group.add(over);
+    const rev = mat(0xcbb18d, { roughness: 0.95 });
+    [-1, 1].forEach((sz) => {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.04, 2.3, 0.05), rev);
+      jamb.position.set(KIT_X0, 1.15, PART_DOOR_Z + sz * (PART_DOOR_W / 2 - 0.025));
+      group.add(jamb);
+    });
+    const head = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.04, 0.05, PART_DOOR_W), rev);
+    head.position.set(KIT_X0, 2.275, PART_DOOR_Z);
+    group.add(head);
   }
-  [KIT_Z0, KIT_Z1].forEach((kz) => {
-    const w = new THREE.Mesh(new THREE.BoxGeometry(KIT_W, H, wallT), roomWallMat);
-    w.position.set(KIT_CX, H / 2, kz);
-    w.receiveShadow = true;
-    group.add(w);
-    const p = toWorld(KIT_CX, kz);
-    addCollider(p.x, p.z, KIT_W, wallT + 0.1);
-  });
-  if (addInterior) {
-    const a = toWorld(KIT_X0, KIT_Z0);
-    const b = toWorld(KIT_X1, KIT_Z1);
-    addInterior(Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z), 3.9);
-  }
-  // skirting and cornice round the wing
-  [KIT_Z0 + 0.19, KIT_Z1 - 0.19].forEach((kz) => {
-    const sk = new THREE.Mesh(new THREE.BoxGeometry(KIT_W, 0.14, 0.06), skirtMat);
-    sk.position.set(KIT_CX, 0.24, kz);
-    group.add(sk);
-  });
-  const kitSk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, KIT_D - 0.4), skirtMat);
-  kitSk.position.set(KIT_X1 - 0.19, 0.24, KIT_CZ);
-  group.add(kitSk);
-  const kitCorn = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, KIT_D - 0.1), corniceMat);
-  kitCorn.position.set(KIT_X1 - 0.07, ROOM_H - 0.22, KIT_CZ);
-  group.add(kitCorn);
-  [KIT_Z0 + 0.07, KIT_Z1 - 0.07].forEach((kz) => {
-    const c = new THREE.Mesh(new THREE.BoxGeometry(KIT_W - 0.1, 0.16, 0.14), corniceMat);
-    c.position.set(KIT_CX, ROOM_H - 0.22, kz);
-    group.add(c);
-  });
-
-  // the counter run down the outer wall: base cupboards, a stone top, a tiled splashback
+  // the counter run down the east wall: base cupboards, a stone top, a tiled splashback
   const cabMat = mat(0x7d5a3c, { roughness: 0.7 });
   const topMat = mat(0xd9d2c4, { roughness: 0.5 });
   const tileMat = mat(0xeae3d6, { roughness: 0.45 });
@@ -2034,7 +1981,6 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     const p = toWorld(counterX, KIT_CZ - 0.3);
     addCollider(p.x, p.z, 0.7, 4.5);
   }
-  // cupboard doors and their handles, so the run is not one flat board
   for (let i = 0; i < 5; i++) {
     const dz = KIT_CZ - 2.4 + i * 0.9;
     const door = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.72, 0.8), mat(0x8a6544, { roughness: 0.6 }));
@@ -2044,14 +1990,12 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     handle.position.set(counterX - 0.34, 0.62, dz + 0.3);
     group.add(handle);
   }
-  // sink and tap
   const basin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.5), mat(0xb9bec2, { metalness: 0.6, roughness: 0.35 }));
   basin.position.set(counterX, 0.83, KIT_CZ - 1.5);
   group.add(basin);
   const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 8), mat(0xc9ced2, { metalness: 0.7, roughness: 0.3 }));
   tap.position.set(KIT_X1 - 0.2, 0.98, KIT_CZ - 1.5);
   group.add(tap);
-  // stove with four burners, and a hood over it
   const hob = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.55), mat(0x2e2c2a, { roughness: 0.4 }));
   hob.position.set(counterX, 0.88, KIT_CZ + 0.7);
   group.add(hob);
@@ -2066,7 +2010,6 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const kitHoodPipe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.55, 0.24), mat(0xc8ccd0, { metalness: 0.5, roughness: 0.4 }));
   kitHoodPipe.position.set(counterX, 2.25, KIT_CZ + 0.7);
   group.add(kitHoodPipe);
-  // wall cupboards over the sink end
   const upper = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.72, 1.9), cabMat);
   upper.position.set(KIT_X1 - 0.2, 1.85, KIT_CZ - 1.9);
   upper.castShadow = true;
@@ -2076,7 +2019,6 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     ud.position.set(KIT_X1 - 0.38, 1.85, KIT_CZ - 2.35 + i * 0.92);
     group.add(ud);
   }
-  // fridge in the corner
   const fridge = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.75, 0.72), mat(0xdfe4e6, { roughness: 0.35, metalness: 0.25 }));
   fridge.position.set(counterX, 0.88, KIT_CZ + 1.95);
   fridge.castShadow = true;
@@ -2088,63 +2030,47 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     const p = toWorld(counterX, KIT_CZ + 1.95);
     addCollider(p.x, p.z, 0.8, 0.8);
   }
-  // the table and two chairs, so the room has a place to sit
+  // the table and two chairs, under the pendant lamps
   const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.06, 0.85), mat(0x8b6440, { roughness: 0.55 }));
-  tableTop.position.set(KIT_CX - 0.4, 0.74, KIT_CZ - 0.2);
+  tableTop.position.set(KIT_CX - 0.5, 0.74, KIT_CZ - 0.2);
   tableTop.castShadow = true;
   group.add(tableTop);
   for (const [lx, lz] of [[-0.42, -0.3], [0.42, -0.3], [-0.42, 0.3], [0.42, 0.3]]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.06), mat(0x6f4f33, { roughness: 0.6 }));
-    leg.position.set(KIT_CX - 0.4 + lx, 0.36, KIT_CZ - 0.2 + lz);
+    leg.position.set(KIT_CX - 0.5 + lx, 0.36, KIT_CZ - 0.2 + lz);
     group.add(leg);
   }
   {
-    const p = toWorld(KIT_CX - 0.4, KIT_CZ - 0.2);
+    const p = toWorld(KIT_CX - 0.5, KIT_CZ - 0.2);
     addCollider(p.x, p.z, 1.1, 0.9);
   }
   [-1, 1].forEach((sz) => {
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.42), mat(0x9a7550, { roughness: 0.6 }));
-    seat.position.set(KIT_CX - 0.4, 0.45, KIT_CZ - 0.2 + sz * 0.72);
+    seat.position.set(KIT_CX - 0.5, 0.45, KIT_CZ - 0.2 + sz * 0.72);
     group.add(seat);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.45, 0.05), mat(0x9a7550, { roughness: 0.6 }));
-    back.position.set(KIT_CX - 0.4, 0.68, KIT_CZ - 0.2 + sz * 0.93);
+    back.position.set(KIT_CX - 0.5, 0.68, KIT_CZ - 0.2 + sz * 0.93);
     group.add(back);
     [-1, 1].forEach((sx2) => {
       const cl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.44, 0.04), mat(0x6f4f33, { roughness: 0.6 }));
-      cl.position.set(KIT_CX - 0.4 + sx2 * 0.18, 0.22, KIT_CZ - 0.2 + sz * 0.72);
+      cl.position.set(KIT_CX - 0.5 + sx2 * 0.18, 0.22, KIT_CZ - 0.2 + sz * 0.72);
       group.add(cl);
     });
   });
-  // two pendant lamps over the table, and a warm fill for the wing
-  [-0.45, 0.35].forEach((dx) => {
+  [-0.55, 0.35].forEach((dx) => {
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mat(0x2b2620));
-    cord.position.set(KIT_CX - 0.4 + dx, ROOM_H - 0.35, KIT_CZ - 0.2);
+    cord.position.set(KIT_CX - 0.5 + dx, ROOM_H - 0.35, KIT_CZ - 0.2);
     group.add(cord);
     const shade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.16, 12, 1, true), mat(0xb8613a, { roughness: 0.6, side: THREE.DoubleSide }));
-    shade.position.set(KIT_CX - 0.4 + dx, ROOM_H - 0.62, KIT_CZ - 0.2);
+    shade.position.set(KIT_CX - 0.5 + dx, ROOM_H - 0.62, KIT_CZ - 0.2);
     group.add(shade);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffd9a0, emissiveIntensity: 1.6 }));
-    bulb.position.set(KIT_CX - 0.4 + dx, ROOM_H - 0.68, KIT_CZ - 0.2);
+    bulb.position.set(KIT_CX - 0.5 + dx, ROOM_H - 0.68, KIT_CZ - 0.2);
     group.add(bulb);
   });
-  const kitLight = new THREE.PointLight(0xffdcb0, 11, 9, 2);
+  const kitLight = new THREE.PointLight(0xffdcb0, 10, 8, 2);
   kitLight.position.set(KIT_CX - 0.3, ROOM_H - 0.75, KIT_CZ - 0.2);
   group.add(kitLight);
-  // a window over the counter, so the wing is not lit only by lamps
-  const kitGlass = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.1, 1.5), new THREE.MeshStandardMaterial({ color: 0xcfe4ea, transparent: true, opacity: 0.4, roughness: 0.1, metalness: 0.2 }));
-  kitGlass.position.set(KIT_X1 - 0.14, 1.85, KIT_CZ - 1.6);
-  group.add(kitGlass);
-  const kitFrameMat = mat(0xece0c6, { roughness: 0.7 });
-  [1.3, 2.4].forEach((fy) => {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 1.62), kitFrameMat);
-    bar.position.set(KIT_X1 - 0.16, fy, KIT_CZ - 1.6);
-    group.add(bar);
-  });
-  [-1, 1].forEach((sz) => {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.18, 0.07), kitFrameMat);
-    bar.position.set(KIT_X1 - 0.16, 1.85, KIT_CZ - 1.6 + sz * 0.79);
-    group.add(bar);
-  });
 
   // ---- static geometry merge -------------------------------------------------------
   // The villa is built from many small boxes; every one of them is a draw call. Anything that
