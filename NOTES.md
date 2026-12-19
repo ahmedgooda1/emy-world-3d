@@ -105,3 +105,38 @@ cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
      tail and a red saddle.
 - Still open, named honestly: the ground in the first few metres inside the gate is a flat empty
   expanse. It wants planters or a light near the entrance on a later pass.
+
+## Pass: floor rings, cinema, mall, pyramids, station, airport (Dec 19, evening)
+
+- **The pale ellipse on every floor was the hotspot ring.** Every interior drew a
+  RingGeometry(1.5, 1.85) in 0xffd98a at opacity 0.45-0.5 at room centre, to mark the
+  interaction point. At play distance it read as a stain, not as light. All 22 files now set
+  hotspot.visible = false before scene.add(hotspot): the hotspot position is still returned
+  for gameplay, the ring is never drawn. Verified in mall, cinema, pyramids, cafe, flat, station,
+  airport on bundle index-zyb8UJIv.js.
+- **pyramids**: the daylight pool was a hard-edged 2.0 m disc; it is now a radial-gradient decal
+  that fades to nothing at the edge. The burial chamber got a painted tomb wall behind the
+  sarcophagus (winged sun, two seated figures, glyph columns, stone frame) and the sarcophagus
+  became pale limestone with a gilded band, a raised head end with a carved face and a gold foot
+  band. It still reads a little chest-like from the door; the head end helps.
+- **cinema**: the rake was 0.3 m a row over nine rows, so the rear steps were 2.1 m high and the
+  door view was a wall of step risers. The rake is now 0.12 m over eight rows, the seats are split
+  into two blocks of five either side of a 1.9 m centre aisle, and ambient/hemisphere light and
+  two side wall washes went up. The door view now runs down the aisle to the screen.
+- **mall**: the door view was empty floor. Added a two-storey feature wall at the far end with the
+  centre's name in Arabic, pilasters, a three-tier fountain in front of it, and two more planters
+  near the door. Two hanging banners were added and then removed: at play distance they read as
+  slabs floating in the air.
+- **station**: the back wall was a blank slab. It is now the shop front: glazing with mullions, a
+  door, a red fascia with the market name, a shop light and bollards along the front. Fault left:
+  the pump sits on the door axis and blocks the middle of the view.
+- **airport**: the seating blocks were too far to the sides to read from the door; they are now
+  closer to the walkway, there is a lit check-in sign over the desks, and two luggage trolleys in
+  the walkway. Fault left: the departure board reads as a black bar from the door.
+
+## Still open (parent's queue)
+1. Floor rings: done, all rooms.
+2. Cinema door view: done. Mall door view: done. Pyramids coffin and walls: done. Station and
+   airport density: done.
+3. Villa list, not started: the stairs, Emy's room dressing and its second view, the hood chimney,
+   the bare wall above the kitchen counters, the bathroom wc and basin.
