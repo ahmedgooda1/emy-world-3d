@@ -46,11 +46,17 @@ export function buildParty(place) {
   // the stage and its back curtain
   const stage = box(0, 0.45, -D / 2 + 2.8, 11.5, 0.9, 5.0, m(0x51465e));
   const lip = box(0, 0.92, -D / 2 + 5.2, 11.5, 0.08, 0.3, metal);
+  box(0, 4.0, -D / 2 + 0.62, 11.6, 6.6, 0.1, m(0x5c1c2a));
   for (let i = 0; i < 12; i++) {
-    const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 6.6, 8), m(0x7a2438));
-    fold.position.set(-5.2 + i * 0.95, 4.0, -D / 2 + 0.75);
+    const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 6.6, 10), m(0x7a2438));
+    fold.position.set(-5.2 + i * 0.95, 4.0, -D / 2 + 0.85);
+    fold.scale.z = 0.55;
     scene.add(fold);
   }
+  // a light over the stage itself, so the deck and the booth are not a dark band
+  const stageLight = new THREE.PointLight(0xffe2c0, 1.0, 18, 1.4);
+  stageLight.position.set(0, 5.0, -D / 2 + 3.2);
+  scene.add(stageLight);
 
   // the truss over the stage with five coloured spots
   box(0, 6.2, -D / 2 + 1.4, 12.4, 0.18, 0.18, metal);
@@ -81,7 +87,7 @@ export function buildParty(place) {
     scene.add(dial);
   });
   [-6.4, 6.4].forEach((x) => {
-    box(x, 1.6, -D / 2 + 2.6, 1.1, 3.2, 1.0, m(0x302a36));
+    box(x, 1.6, -D / 2 + 2.6, 1.1, 3.2, 1.0, m(0x453c50));
     [-0.7, 0, 0.7].forEach((y) => {
       const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 12), m(0x4a4a52));
       cone.rotation.z = Math.PI / 2;

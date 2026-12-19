@@ -8,6 +8,7 @@ import { buildUni } from './uni.js';
 import { buildMall } from './mall.js';
 import { buildCinema } from './cinema.js';
 import { buildParty } from './party.js';
+import { buildStation } from './station.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -154,6 +155,8 @@ export function buildInterior(place) {
   if (place.id === 'cinema') return buildCinema(place);
   // the party hall: stage, spots, dance floor, bar
   if (place.id === 'party') return buildParty(place);
+  // the petrol station: canopy, pumps, kiosk, a car at the middle pump
+  if (place.id === 'station') return buildStation(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);
