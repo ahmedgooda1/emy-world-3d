@@ -14,6 +14,7 @@ import { buildTrain } from './train.js';
 import { buildTower } from './tower.js';
 import { buildAshrafco } from './ashrafco.js';
 import { buildCafe } from './cafe.js';
+import { buildRest } from './rest.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -25,6 +26,7 @@ const VARIANTS = {
   ashrafco: 'room',
   villa: 'room',
   cafe: 'room',
+  rest: 'room',
   park: 'midway',
   mall: 'room',
   nile: 'terrace',
@@ -172,6 +174,8 @@ export function buildInterior(place) {
   if (place.id === 'ashrafco') return buildAshrafco(place);
   // كافيه إيمي: counter, banquette, round tables, pendant lamps
   if (place.id === 'cafe') return buildCafe(place);
+  // مطعم إيمي: tables in cloths, the pass, the bar, the day's board
+  if (place.id === 'rest') return buildRest(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);
