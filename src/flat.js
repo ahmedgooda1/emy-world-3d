@@ -144,7 +144,7 @@ export function buildFlat(place) {
 
   // ---- a dining nook: small round table and two chairs, by the window
   const dtx = -3.4;
-  const dtz = 2.6;
+  const dtz = 4.4;
   const top = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.06, 20), wood);
   top.position.set(dtx, 0.74, dtz);
   scene.add(top);
@@ -227,6 +227,38 @@ export function buildFlat(place) {
   }
   box(-W / 2 + 1.2, 0.3, 4.4, 0.8, 0.6, 0.7, m(0xb08a5a));
   box(-W / 2 + 1.1, 0.8, 4.5, 0.6, 0.4, 0.5, m(0xa07a4a));
+
+  // ---- the entry: a doormat, a console with a bowl, and a plant
+  box(0, 0.008, D / 2 - 1.6, 1.6, 0.016, 0.9, m(0x6a5a48));
+  box(1.9, 0.42, D / 2 - 1.2, 1.2, 0.06, 0.45, wood);
+  box(1.9, 0.2, D / 2 - 1.2, 1.1, 0.42, 0.4, darkWood);
+  const cbowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.12, 12), m(0xc8a878));
+  cbowl.position.set(1.9, 0.5, D / 2 - 1.2);
+  scene.add(cbowl);
+  const epot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.44, 12), m(0xa06a48));
+  epot.position.set(-2.4, 0.22, D / 2 - 1.3);
+  scene.add(epot);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.8, 6), m(0x3a6a3a));
+    leaf.position.set(-2.4 + Math.sin(a) * 0.16, 0.8, D / 2 - 1.3 + Math.cos(a) * 0.16);
+    leaf.rotation.z = Math.sin(a) * 0.45;
+    leaf.rotation.x = Math.cos(a) * 0.45;
+    scene.add(leaf);
+  }
+
+  // ---- two pictures so the walls are not blank
+  const pic = (x, y, z, rot, w, h, color) => {
+    box(x, y, z, w + 0.1, h + 0.1, 0.05, m(0x8a6a44)).rotation.y = rot;
+    const inner = box(x + Math.sin(rot) * 0.05, y, z + Math.cos(rot) * 0.05, w, h, 0.03, m(0xe0d8c4));
+    inner.rotation.y = rot;
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(Math.min(w, h) * 0.22, 14), m(color));
+    blob.position.set(x + Math.sin(rot) * 0.07, y + h * 0.12, z + Math.cos(rot) * 0.07);
+    blob.rotation.y = rot;
+    scene.add(blob);
+  };
+  pic(W / 2 - 0.18, 2.3, 3.4, -Math.PI / 2, 1.0, 0.8, 0x8a5a4a);
+  pic(-W / 2 + 0.18, 2.3, 2.0, Math.PI / 2, 0.9, 0.7, 0x4a6a8a);
 
   addVestibule(scene, { D, doorW, H: 3.6, floorColor: 0xa87c52 });
 
