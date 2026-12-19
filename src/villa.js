@@ -517,10 +517,23 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     pot.position.set(x, 0.4, z);
     pot.castShadow = true;
     group.add(pot);
-    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), mat(0x4a7a42));
-    bush.position.set(x, 1.15, z);
-    bush.castShadow = true;
-    group.add(bush);
+    // a cluster of flattened leaves, not one green ball: a single sphere at this size reads
+    // as a football sitting on a pot
+    const bushCols = [0x3f6b38, 0x4a7a42, 0x35602f, 0x517d45];
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + (i % 3) * 0.3;
+      const rr = 0.28 + ((i * 5) % 4) * 0.045;
+      const bush = new THREE.Mesh(new THREE.SphereGeometry(rr, 8, 6), mat(bushCols[i % 4]));
+      bush.position.set(
+        x + Math.cos(a) * 0.22,
+        1.05 + ((i * 3) % 5) * 0.055,
+        z + Math.sin(a) * 0.22
+      );
+      bush.scale.set(1, 0.72, 1);
+      bush.rotation.set(0.4 * Math.sin(a), a, 0.3 * Math.cos(a));
+      bush.castShadow = true;
+      group.add(bush);
+    }
   });
 
   // planting, so the courtyard has its own depth and not just painted plants on the wall
@@ -534,11 +547,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     pot.position.y = 0.36 * scale;
     pot.castShadow = true;
     g.add(pot);
-    for (let i = 0; i < 5; i++) {
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.34 * scale, 8, 6), leafMat2);
-      const a = (i / 5) * Math.PI * 2;
-      leaf.position.set(Math.cos(a) * 0.22 * scale, (0.86 + (i % 2) * 0.18) * scale, Math.sin(a) * 0.22 * scale);
-      leaf.scale.set(1, 0.8, 1);
+    const potLeafCols = [0x3f6b38, 0x4a7a42, 0x35602f];
+    for (let i = 0; i < 11; i++) {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.22 * scale, 8, 6), mat(potLeafCols[i % 3]));
+      const a = (i / 11) * Math.PI * 2 + (i % 4) * 0.2;
+      const up = (0.78 + ((i * 7) % 6) / 10 * 0.5) * scale;
+      leaf.position.set(Math.cos(a) * (0.16 + ((i * 3) % 5) / 40) * scale, up, Math.sin(a) * (0.16 + ((i * 5) % 5) / 40) * scale);
+      leaf.scale.set(1, 0.55, 0.8);
+      leaf.rotation.set(0.5 * Math.sin(a), -a, 0.4 * Math.cos(a));
       leaf.castShadow = true;
       g.add(leaf);
     }
