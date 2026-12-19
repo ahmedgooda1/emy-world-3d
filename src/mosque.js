@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addVestibule } from './vestibule.js';
 
 // ---------------------------------------------------------------- the mosque
 // A prayer hall you walk into: a carpeted floor, an arcade of arches down both sides, the
@@ -93,15 +94,9 @@ export function buildMosque(place) {
     wall((s * (W / 2 + doorW / 2)) / 2, H / 2, D / 2, W / 2 - doorW / 2, H, 0.4);
   });
   wall(0, H - 0.5, D / 2, doorW, 1.0, 0.4);
-  // daylight through the doorway, with no painted plate in it: a photograph of the front
-  // against flat low-poly walls clashes harder than an empty opening does
-  const daylight = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.4, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffe6c0 })
-  );
-  daylight.position.set(0, 3.2, D / 2 + 1.4);
-  daylight.rotation.y = Math.PI;
-  scene.add(daylight);
+  // the way out is a vestibule, not a white board: reveal, architrave, floor carrying on,
+  // and a dim far wall with a window
+  addVestibule(scene, { D, doorW, H });
 
   // ceiling: a flat soffit with beams across it
   const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.3, D), m(0x8d7a5c));

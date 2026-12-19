@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { signTexture } from './signs.js';
 import { buildMuseum } from './museum.js';
+import { addVestibule } from './vestibule.js';
 import { buildMosque } from './mosque.js';
 
 const VARIANTS = {
@@ -189,14 +190,8 @@ export function buildInterior(place) {
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, 0.8, 0.3), wallMat);
   lintel.position.set(0, H - 0.4, D / 2);
   scene.add(lintel);
-  // daylight beyond the door instead of a black hole, still with no photograph in it
-  const daylight = new THREE.Mesh(
-    new THREE.PlaneGeometry(9, 9),
-    new THREE.MeshBasicMaterial({ color: 0xffe6c0 })
-  );
-  daylight.position.set(0, 3.6, D / 2 + 1.4);
-  daylight.rotation.y = Math.PI;
-  scene.add(daylight);
+  // every interior door opens onto a vestibule, the standard for the rooms still to come
+  addVestibule(scene, { D, doorW, H });
   // looking back out of the door used to be a black void. this puts the place's own painted
   // front in the opening, at the size of the doorway, so the street you came from is there
   // no painted plate in the doorway: the 3D street outside is the view, and a photograph

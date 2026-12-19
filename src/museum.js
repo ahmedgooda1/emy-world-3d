@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addVestibule } from './vestibule.js';
 
 // ---------------------------------------------------------------- the museum
 // A real hall you walk into: floor, four walls, a ceiling, and exhibits standing in the
@@ -183,14 +184,8 @@ export function buildMuseum(place) {
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, H - 2.9, 0.3), wallMat);
   lintel.position.set(0, H - (H - 2.9) / 2, D / 2);
   scene.add(lintel);
-  // daylight beyond the door instead of a black hole, still with no photograph in it
-  const daylight = new THREE.Mesh(
-    new THREE.PlaneGeometry(9, 9),
-    new THREE.MeshBasicMaterial({ color: 0xffe6c0 })
-  );
-  daylight.position.set(0, 3.6, D / 2 + 1.4);
-  daylight.rotation.y = Math.PI;
-  scene.add(daylight);
+  // the way out is a vestibule, not a white board
+  addVestibule(scene, { D, doorW: 3, H });
   // a skirting band round the room, so the wall meets the floor rather than floating
   [[-W / 2 + 0.2, 0], [W / 2 - 0.2, 0]].forEach(([x]) => {
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, D), dadoMat);
