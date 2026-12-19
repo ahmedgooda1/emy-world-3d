@@ -171,14 +171,14 @@ export function createCharacter(opts = {}) {
   const FRONT = Math.PI / 2;
   const gap = 1.5;
   const crown = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.06, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.44),
+    new THREE.SphereGeometry(R * 1.04, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.50),
     hairMat,
   );
   crown.position.y = CY + 0.002;
   crown.scale.set(0.94, 1.06, 0.97);
   head.add(crown);
   const backHair = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.06, 28, 20, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.26, Math.PI * 0.56),
+    new THREE.SphereGeometry(R * 1.05, 28, 20, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.24, Math.PI * 0.62),
     hairMat,
   );
   backHair.position.y = CY;
@@ -198,11 +198,13 @@ export function createCharacter(opts = {}) {
   }
   if (girl) {
     // hair falling past the jaw to the shoulders, back and sides only
+    const fallLen = hairLength + 0.05;
     const fall = new THREE.Mesh(
-      new THREE.CylinderGeometry(R * 0.99, R * 1.06, hairLength, 18, 1, true, FRONT + gap / 2, Math.PI * 2 - gap),
+      new THREE.CylinderGeometry(R * 1.02, R * 1.07, fallLen, 24, 1, true, FRONT + gap / 2, Math.PI * 2 - gap),
       hairMat,
     );
-    fall.position.set(0, CY - hairLength / 2 + 0.004, -0.004);
+    // its top tucks up under the crown, so no rim of scalp shows between the two
+    fall.position.set(0, CY - fallLen / 2 + 0.055, -0.004);
     fall.material.side = THREE.DoubleSide;
     head.add(fall);
     for (const sgn of [1, -1]) {
