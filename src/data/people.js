@@ -66,6 +66,14 @@ export const PEOPLE = {
       'الساحة واسعة، والناس بتقعد فيها بعد العصر.',
     ],
     look: { top: 0xf0ece0, lower: 0xdad4c4, girl: false, hair: 0x101010 },
+    job: {
+      id: 'job_tea',
+      kind: 'deliver',
+      to: 'cafe',
+      item: 'باكو شاي',
+      ask: 'الشاي ده هدية للقهوجي في القهوة، وصلها له من فضلك.',
+      done: 'الشاي وصل؟ ربنا يكرمك، الراجل ده بيسقينا ببلاش.',
+    },
   },
   dorm: {
     name: 'كريم',
@@ -130,6 +138,14 @@ export const PEOPLE = {
       'إيمي بتحب الوردي، جرّب عليها حاجة وردي.',
     ],
     look: { top: 0xd8a0b8, lower: 0x8a5a70, girl: true, hair: 0x2a1a12 },
+    job: {
+      id: 'job_hem',
+      kind: 'deliver',
+      to: 'wed',
+      item: 'طرحه',
+      ask: 'الطرحة دي للعروسة، خدها للفرح قبل ما يبدأ.',
+      done: 'وصلت؟ ربنا يسعدهم، كانت هتبقى مشكلة.',
+    },
   },
   nile: {
     name: 'عم عبده',
@@ -158,6 +174,14 @@ export const PEOPLE = {
       'الناس بتبدأ ترقص بعد أول نص ساعة.',
     ],
     look: { top: 0x6a3a8a, lower: 0x2a1a3a, girl: false, hair: 0x140c10 },
+    job: {
+      id: 'job_strings',
+      kind: 'deliver',
+      to: 'nile',
+      item: 'حبال الزينة',
+      ask: 'الحبال دي للفلوكة، عشان يزينوها قبل الليل.',
+      done: 'وصلت الحبال؟ الفلوكة بقت أحلى واحدة في النيل.',
+    },
   },
   rest: {
     name: 'شيف ماجد',
@@ -168,6 +192,14 @@ export const PEOPLE = {
       'لو الزباين زادوا، هنحتاج مطبخ تاني.',
     ],
     look: { top: 0xf4f0e6, lower: 0xdad4c4, girl: false, hair: 0x1a1410 },
+    job: {
+      id: 'job_spice',
+      kind: 'deliver',
+      to: 'zoo',
+      item: 'كيس توابل',
+      ask: 'خد التوابل دي للبواب بتاع الجنينة، بيطعمي الحيوانات.',
+      done: 'التوابل وصلت؟ كويس، الأكل كان مالوش طعم.',
+    },
   },
   zoo: {
     name: 'أستاذة هالة',
@@ -178,6 +210,14 @@ export const PEOPLE = {
       'الفيل بيشرب مية كتير، أكتر من أي حيوان هنا.',
     ],
     look: { top: 0x5a7a4a, lower: 0x3a4a2e, girl: true, hair: 0x201410 },
+    job: {
+      id: 'job_seed',
+      kind: 'deliver',
+      to: 'park',
+      item: 'كيس بذر',
+      ask: 'البذر ده للجنينة، عشان الورد ينزل قبل الصيف.',
+      done: 'البذر وصل؟ الجنينة هتبقى خضرا في شهر.',
+    },
   },
   station: {
     name: 'عم صابر',
