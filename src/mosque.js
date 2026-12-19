@@ -93,18 +93,15 @@ export function buildMosque(place) {
     wall((s * (W / 2 + doorW / 2)) / 2, H / 2, D / 2, W / 2 - doorW / 2, H, 0.4);
   });
   wall(0, H - 0.5, D / 2, doorW, 1.0, 0.4);
-  // the street outside, seen through the doorway
-  if (place.facade) {
-    const street = new THREE.TextureLoader().load(import.meta.env.BASE_URL + place.facade);
-    street.colorSpace = THREE.SRGBColorSpace;
-    const sliver = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.2, 7.75),
-      new THREE.MeshBasicMaterial({ map: street })
-    );
-    sliver.position.set(0, 3.2, D / 2 + 0.9);
-    sliver.rotation.y = Math.PI;
-    scene.add(sliver);
-  }
+  // daylight through the doorway, with no painted plate in it: a photograph of the front
+  // against flat low-poly walls clashes harder than an empty opening does
+  const daylight = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffe6c0 })
+  );
+  daylight.position.set(0, 3.2, D / 2 + 1.4);
+  daylight.rotation.y = Math.PI;
+  scene.add(daylight);
 
   // ceiling: a flat soffit with beams across it
   const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.3, D), m(0x8d7a5c));
@@ -120,7 +117,7 @@ export function buildMosque(place) {
   const pierZ = [-7.6, -3.2, 1.2, 5.6];
   const pierH = 4.6;
   [-1, 1].forEach((side) => {
-    const x = side * 4.9;
+    const x = side * 6.4;
     pierZ.forEach((z) => {
       const pier = new THREE.Mesh(new THREE.BoxGeometry(0.8, pierH, 0.8), stone);
       pier.position.set(x, pierH / 2, z);

@@ -189,24 +189,19 @@ export function buildInterior(place) {
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, 0.8, 0.3), wallMat);
   lintel.position.set(0, H - 0.4, D / 2);
   scene.add(lintel);
+  // daylight beyond the door instead of a black hole, still with no photograph in it
+  const daylight = new THREE.Mesh(
+    new THREE.PlaneGeometry(9, 9),
+    new THREE.MeshBasicMaterial({ color: 0xffe6c0 })
+  );
+  daylight.position.set(0, 3.6, D / 2 + 1.4);
+  daylight.rotation.y = Math.PI;
+  scene.add(daylight);
   // looking back out of the door used to be a black void. this puts the place's own painted
   // front in the opening, at the size of the doorway, so the street you came from is there
-  if (place.facade) {
-    const street = new THREE.TextureLoader().load(import.meta.env.BASE_URL + place.facade);
-    street.colorSpace = THREE.SRGBColorSpace;
-    street.wrapS = street.wrapT = THREE.ClampToEdgeWrapping;
-    // the front is built at street scale and the doorway crops it, so the street outside
-    // looks the same size as it does when you are standing on it. fitting the whole painted
-    // front into the opening made everything outside look shrunk.
-    const streetW = 5.8, streetH = streetW / 0.8;
-    const sliver = new THREE.Mesh(
-      new THREE.PlaneGeometry(streetW, streetH),
-      new THREE.MeshBasicMaterial({ map: street, toneMapped: false })
-    );
-    sliver.position.set(0, streetH / 2 - 0.35, D / 2 + 0.2);
-    sliver.rotation.y = Math.PI;
-    scene.add(sliver);
-  }
+  // no painted plate in the doorway: the 3D street outside is the view, and a photograph
+  // of the front against low-poly walls clashes harder than a bright empty opening
+
 
   const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(deep ? 0x3f2f2a : 0x241a20));
   ceiling.position.y = H;

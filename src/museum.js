@@ -183,6 +183,14 @@ export function buildMuseum(place) {
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, H - 2.9, 0.3), wallMat);
   lintel.position.set(0, H - (H - 2.9) / 2, D / 2);
   scene.add(lintel);
+  // daylight beyond the door instead of a black hole, still with no photograph in it
+  const daylight = new THREE.Mesh(
+    new THREE.PlaneGeometry(9, 9),
+    new THREE.MeshBasicMaterial({ color: 0xffe6c0 })
+  );
+  daylight.position.set(0, 3.6, D / 2 + 1.4);
+  daylight.rotation.y = Math.PI;
+  scene.add(daylight);
   // a skirting band round the room, so the wall meets the floor rather than floating
   [[-W / 2 + 0.2, 0], [W / 2 - 0.2, 0]].forEach(([x]) => {
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, D), dadoMat);
@@ -200,20 +208,9 @@ export function buildMuseum(place) {
   scene.add(skirtFrontR);
 
   // the street outside, seen through the doorway at street scale
-  if (place.facade) {
-    const street = new THREE.TextureLoader().load(import.meta.env.BASE_URL + place.facade);
-    street.colorSpace = THREE.SRGBColorSpace;
-    street.wrapS = street.wrapT = THREE.ClampToEdgeWrapping;
-    const streetW = 5.8;
-    const streetH = streetW / 0.8;
-    const sliver = new THREE.Mesh(
-      new THREE.PlaneGeometry(streetW, streetH),
-      new THREE.MeshBasicMaterial({ map: street, toneMapped: false })
-    );
-    sliver.position.set(0, streetH / 2 - 0.35, D / 2 + 0.2);
-    sliver.rotation.y = Math.PI;
-    scene.add(sliver);
-  }
+  // no painted plate in the doorway: the 3D street outside is the view, and a photograph
+  // of the front against low-poly walls clashes harder than a bright empty opening
+
 
   // ---------------------------------------------------------------- the plate, as a picture
   const plateW = 3.4;
