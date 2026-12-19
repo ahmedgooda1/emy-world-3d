@@ -280,7 +280,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const wallTex = plaster();
   wallTex.repeat.set(6, 1.6);
   const sideMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 });
-  const WALL_H = { '-1': 2.95, '1': 1.45 };
+  const WALL_H = { '-1': 3.5, '1': 1.45 };
   [-1, 1].forEach((sx) => {
     const h = WALL_H[String(sx)];
     const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, courtD), sideMat);
