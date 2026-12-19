@@ -176,6 +176,49 @@ export function pickup(step = 0) {
   tone(1175 * k, t + 0.08, 0.3, 0.32, 'triangle');
 }
 
+// ---------------------------------------------------------------- the engine
+// one sawtooth through a lowpass, pitched by how fast he is going: enough to feel the car, and it
+// costs one oscillator rather than a loop of samples
+let eng = null;
+
+export function engineStart() {
+  if (!ctx || eng) return;
+  const o = ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.value = 55;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 420;
+  lp.Q.value = 0.8;
+  const g = ctx.createGain();
+  g.gain.value = 0.0001;
+  g.gain.setTargetAtTime(0.055, ctx.currentTime, 0.25);
+  o.connect(lp);
+  lp.connect(g);
+  g.connect(master);
+  o.start();
+  eng = { o, lp, g };
+}
+
+export function engine(speed = 0, throttle = 0) {
+  if (!eng || !ctx) return;
+  const t = ctx.currentTime;
+  const v = Math.abs(speed);
+  eng.o.frequency.setTargetAtTime(50 + v * 7 + Math.max(0, throttle) * 9, t, 0.09);
+  eng.lp.frequency.setTargetAtTime(400 + v * 45, t, 0.12);
+  eng.g.gain.setTargetAtTime(0.05 + Math.min(1, v / 13) * 0.05, t, 0.16);
+}
+
+export function engineStop() {
+  if (!eng || !ctx) return;
+  const e = eng;
+  eng = null;
+  e.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.16);
+  setTimeout(() => {
+    try { e.o.stop(); } catch (err) { /* already stopped */ }
+  }, 700);
+}
+
 export function talk() {
   if (!ctx) return;
   const t = ctx.currentTime;

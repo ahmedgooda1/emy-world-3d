@@ -5,6 +5,7 @@ import { CHAPTERS, chapterOf, currentChapter, chapterProgress, chapterComplete, 
 import { buildWorld } from './world.js';
 import { createCharacter } from './character.js';
 import { PEOPLE, JOBS } from './data/people.js';
+import { createCar } from './car.js';
 import * as talk from './dialogue.js';
 import { buildInterior } from './interiors.js';
 import { createCollectibles, TOTAL as FOUND_TOTAL } from './collectibles.js';
@@ -18,7 +19,7 @@ const el = (id) => document.getElementById(id);
 const SAVE_KEY = 'emyworld3d.save.v1';
 const AR_NUM = (n) => Number(n).toLocaleString('ar-EG', { useGrouping: false });
 
-const state = { coins: 0, love: 0, stopsDone: 0, visited: [], found: [], inside: null, introSeen: false, chaptersDone: [], chapterSeen: 0, jobsTaken: [], jobsDone: [], carrying: [], entered: [] };
+const state = { coins: 0, love: 0, stopsDone: 0, visited: [], found: [], inside: null, introSeen: false, chaptersDone: [], chapterSeen: 0, jobsTaken: [], jobsDone: [], carrying: [], entered: [], fuel: 100, carX: 0, carZ: 2.6, carHeading: -Math.PI / 2 };
 // nothing is written until the run has a state worth keeping, so a background tab
 // loading the page can never wipe an existing save
 let hydrated = false;
@@ -156,6 +157,9 @@ for (let i = 0; i < 120; i++) {
 scene.add(skyline);
 
 const world = buildWorld(scene);
+
+// the car: on the road, where the avenue starts, so the player walks past it on the way in
+const car = createCar({ scene, x: 0, z: 2.6, heading: -Math.PI / 2 });
 
 // every painted surface is unlit: collect them so the clock can dim them after dark
 {
@@ -603,6 +607,10 @@ function saveGame() {
         jobsDone: state.jobsDone,
         carrying: state.carrying,
         entered: state.entered,
+        fuel: state.fuel,
+        carX: state.carX,
+        carZ: state.carZ,
+        carHeading: state.carHeading,
         chapterSeen: state.chapterSeen,
         visited: state.visited,
         found: state.found,
@@ -641,6 +649,15 @@ function applySave(d) {
   state.jobsDone = Array.isArray(d.jobsDone) ? d.jobsDone.slice() : [];
   state.carrying = Array.isArray(d.carrying) ? d.carrying.slice() : [];
   state.entered = Array.isArray(d.entered) ? d.entered.slice() : [];
+  state.fuel = typeof d.fuel === 'number' ? d.fuel : 100;
+  car.state.fuel = state.fuel;
+  if (typeof d.carX === 'number') {
+    car.state.x = d.carX;
+    car.state.z = d.carZ;
+    car.state.heading = d.carHeading || 0;
+    car.root.position.set(d.carX, world.heightAt(d.carX, d.carZ), d.carZ);
+    car.root.rotation.y = car.state.heading;
+  }
   state.chapterSeen = typeof d.chapterSeen === 'number' ? d.chapterSeen : 0;
   state.visited = Array.isArray(d.visited) ? d.visited.slice() : [];
   state.found = Array.isArray(d.found) ? d.found.slice() : [];
@@ -784,6 +801,7 @@ el('closePlaces').onclick = () => el('placesPanel').classList.add('hidden');
 const interiorCache = new Map();
 let activeInterior = null;
 let mode = 'street';
+let driving = false;
 
 // when the player is dropped at a place, turn both the character and the camera to face
 // the place itself, so the first thing you see is the thing you asked to go to
@@ -819,11 +837,11 @@ function enterPlace(id, silent = false) {
     person.play('idle');
     // a marker over the head: in a big room the person is small, and a kid will not hunt for them
     const marker = new THREE.Mesh(
-      new THREE.ConeGeometry(0.13, 0.2, 4),
-      new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.95, depthWrite: false })
+      new THREE.ConeGeometry(0.16, 0.24, 4),
+      new THREE.MeshBasicMaterial({ color: 0xffb52e, depthWrite: false })
     );
     marker.rotation.x = Math.PI;
-    marker.position.y = 1.95;
+    marker.position.y = 1.74;
     person.root.add(marker);
     room.person = { def, char: person, place: id, marker };
     room.hotspot = room.hotspot || { x: 0, z: 0, r: 2 };
@@ -946,6 +964,35 @@ function setRoomHour(room) {
   });
 }
 
+// ---------------------------------------------------------------- the car
+function nearCar() {
+  return Math.hypot(player.root.position.x - car.state.x, player.root.position.z - car.state.z) < 3.6;
+}
+
+function toggleDrive() {
+  if (driving) {
+    driving = false;
+    sound.engineStop();
+    player.root.visible = true;
+    emy.root.visible = true;
+    // step out on the kerb side, not into the road
+    player.root.position.set(car.state.x + Math.cos(car.state.heading) * 1.6, 0, car.state.z - Math.sin(car.state.heading) * 1.6);
+    emy.root.position.set(player.root.position.x + 1.2, 0.12, player.root.position.z + 1.0);
+    cam.dist = 11;
+    setAction(null);
+    saveGame();
+    return;
+  }
+  if (state.fuel <= 0.01) {
+    toast('العربية مافيهاش بنزين. عبّيها من المحطة', 3200);
+    return;
+  }
+  driving = true;
+  sound.engineStart();
+  cam.dist = 9;
+  toast('دوس بالچويستيك عشان تمشي', 3000);
+}
+
 // ---------------------------------------------------------------- talking and jobs
 function carryingFor(placeId) {
   return state.carrying.find((c) => c.to === placeId) || null;
@@ -983,6 +1030,24 @@ function openTalk(per) {
   }
   if (job && taken && !done) {
     choices.push({ label: 'الشغل اللي بعتّه معايا', onClick: () => talk.say(`الشغل ده لـ${PEOPLE[job.to] ? PEOPLE[job.to].name : job.to}. خده هناك.`, [{ label: 'تمام', onClick: () => talk.close() }]) });
+  }
+  if (id === 'station') {
+    choices.push({
+      label: `عبّي بنزين (٥ عملات)`,
+      onClick: () => {
+        if (state.coins < 5) {
+          talk.say('معاكش ٥ عملات يا أحمد. تعالى لما يبقى معاك.', [{ label: 'ماشي', onClick: () => talk.close() }]);
+          return;
+        }
+        state.coins -= 5;
+        state.fuel = 100;
+        car.state.fuel = 100;
+        refreshHud();
+        saveGame();
+        sound.pickup(1);
+        talk.say('الاستان شغال، العربية بقت مليانة. خد بالك من نفسك.', [{ label: 'تمام', primary: true, onClick: () => talk.close() }]);
+      },
+    });
   }
   choices.push({
     label: 'اسأل عن المكان',
@@ -1083,6 +1148,28 @@ function moveCharacter(char, dir, speed, dt, colliders, heightFn) {
 
 function updateStreet(dt) {
   const { ix, iy, mag } = readInput();
+
+  if (driving) {
+    // joystick up is throttle, left and right is steering
+    car.state.fuel = state.fuel;
+    car.update(dt, { throttle: iy, steer: ix }, world);
+    state.fuel = car.state.fuel;
+    state.carX = car.state.x;
+    state.carZ = car.state.z;
+    state.carHeading = car.state.heading;
+    sound.engine(car.state.speed, iy);
+    player.root.position.set(car.state.x, car.state.y || 0, car.state.z);
+    player.root.rotation.y = car.state.heading;
+    player.root.visible = false;
+    emy.root.position.set(car.state.x + 0.4, 0, car.state.z);
+    emy.root.visible = false;
+    camTarget.set(car.state.x, 1.5, car.state.z);
+    cam.yaw = car.state.heading + Math.PI;
+    setAction('انزل', () => toggleDrive());
+    if (state.fuel <= 0.01) toast('العربية مافيهاش بنزين', 2600);
+    return;
+  }
+
   const moving = mag > 0.12;
   let running = false;
 
@@ -1198,6 +1285,12 @@ function updateStreet(dt) {
       nearest = { place: p, spot };
     }
   }
+  if (nearCar()) {
+    setAction('اركب العربية', () => toggleDrive());
+    collectibles.update(dt, player.root.position, scene);
+    world.update(dt);
+    return;
+  }
   if (nearest) {
     if (best < 9) visitStop(nearest.place);
     // the villa is walked into through its own gate and door, so it offers no enter button
@@ -1262,7 +1355,7 @@ function updateInterior(dt) {
     const dPer = Math.hypot(player.root.position.x - per.char.root.position.x, player.root.position.z - per.char.root.position.z);
     // the marker breathes so it reads as a marker and not as a hat
     if (per.marker) {
-      per.marker.position.y = 1.95 + Math.sin(walked * 2.4) * 0.05;
+      per.marker.position.y = 1.74 + Math.sin(walked * 2.4) * 0.04;
       per.marker.rotation.y += dt * 1.6;
     }
     // someone you are talking to looks at you; standing with your back turned reads as scenery
@@ -1406,7 +1499,8 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk,
+window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive,
+  get driving() { return driving; },
   get room() { return activeInterior; }, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
 window.addEventListener('resize', () => {
