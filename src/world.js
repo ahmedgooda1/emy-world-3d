@@ -653,7 +653,9 @@ export function buildWorld(scene) {
       }
     }
 
-    if (!facadeTex) switch (cfg.kind) {
+    // the villa's courtyard is its plot, not a stand-in for a painted front: it has to run
+    // whether or not the house carries a plate
+    if (!facadeTex || cfg.kind === 'villa') switch (cfg.kind) {
       case 'cinema': {
         const marquee = box(w * 0.8, 2.2, 1.2, PALETTE.ink);
         marquee.position.set(0, 3.4, d / 2 + 0.7);
