@@ -223,8 +223,10 @@ export function buildWed(place) {
   addVestibule(scene, { D, doorW, H: 3.0, floorColor: 0xc8bca0 });
   // the vestibule caps the doorway with a plain wall; in a garden that reads as a slab in the
   // sky, so the gate is dressed as hedge with a lantern either side
-  box(0, 3.6, D / 2 - 0.1, doorW + 2.4, 2.6, 0.8, hedge);
-  box(0, 4.95, D / 2 - 0.1, doorW + 2.6, 0.16, 0.9, m(0x4a7040));
+  // it sits above the door head (3.0) so the gate keeps its full height, and runs high
+  // enough to hide the vestibule roof behind it
+  box(0, 4.9, D / 2 - 0.1, doorW + 3.6, 3.4, 0.9, hedge);
+  box(0, 6.62, D / 2 - 0.1, doorW + 3.8, 0.16, 1.0, m(0x4a7040));
   [-1.9, 1.9].forEach((x) => {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.4, 8), wood);
     post.position.set(x, 1.2, D / 2 - 0.5);
