@@ -202,11 +202,11 @@ export function createCharacter(opts = {}) {
     // A straight cylinder gave a hard box silhouette, which read as a helmet.
     const bobLen = Math.PI * (0.72 + hairLength * 2.2);
     const bob = new THREE.Mesh(
-      new THREE.SphereGeometry(R * 1.05, 30, 24, FRONT + gap / 2, Math.PI * 2 - gap, 0, bobLen),
+      new THREE.SphereGeometry(R * 0.99, 30, 24, FRONT + gap / 2, Math.PI * 2 - gap, 0, bobLen),
       hairMat,
     );
-    bob.position.set(0, CY - 0.008, -0.004);
-    bob.scale.set(1.02, 1.5, 1.06);
+    bob.position.set(0, CY - 0.004, -0.010);
+    bob.scale.set(1.0, 1.42, 1.03);
     bob.material.side = THREE.DoubleSide;
     head.add(bob);
 
