@@ -1298,6 +1298,41 @@ export function buildWorld(scene) {
     return h;
   };
 
+  // ---- static geometry merge -------------------------------------------------------
+  // One mesh per material for everything static. Painted fronts keep their own mesh and their
+  // own texture; anything transparent, animated (userData.dynamic) or shader-driven is left alone.
+  scene.updateMatrixWorld(true);
+  const buckets = new Map();
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.geometry || o.userData.dynamic) return;
+    const m = o.material;
+    if (!m || Array.isArray(m) || m.transparent || m.uniforms || m.map) return;
+    if (!o.geometry.getAttribute('uv') || !o.geometry.getAttribute('normal')) return;
+    if (!buckets.has(m.uuid)) buckets.set(m.uuid, { mat: m, geos: [], meshes: [] });
+    const b = buckets.get(m.uuid);
+    const g = o.geometry.clone();
+    g.applyMatrix4(o.matrixWorld);
+    b.geos.push(g);
+    b.meshes.push(o);
+  });
+  let mergedMeshes = 0;
+  let savedCalls = 0;
+  buckets.forEach(({ mat: m, geos, meshes }) => {
+    if (geos.length < 2) { geos.forEach((g) => g.dispose()); return; }
+    const geom = mergeGeometries(geos, false);
+    if (!geom) { geos.forEach((g) => g.dispose()); return; }
+    geos.forEach((g) => g.dispose());
+    const mesh = new THREE.Mesh(geom, m);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = 'merged-static';
+    scene.add(mesh);
+    meshes.forEach((o) => { if (o.parent) o.parent.remove(o); });
+    mergedMeshes += meshes.length;
+    savedCalls += meshes.length - 1;
+  });
+  scene.userData.mergeReport = { mergedMeshes, savedCalls };
+
   const update = (dt) => animated.forEach((fn) => fn(dt));
   if (pendingTex === 0) readyResolve();
 
