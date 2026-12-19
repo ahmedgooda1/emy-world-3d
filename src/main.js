@@ -262,7 +262,7 @@ const ROOM_VIEWS = {
   living: { pos: [0.2, 1.55, 1.9], target: [0.0, 1.05, -6.2] },
   living_back: { pos: [5.0, 1.55, -2.4], target: [-2.0, 1.1, -6.6] },
   bedroom: { pos: [1.6, 1.5, -10.7], target: [-5.2, 1.0, -11.3] },
-  bedroom_back: { pos: [-6.4, 1.55, -13.4], target: [0.6, 1.1, -8.6] },
+  bedroom_back: { pos: [-7.0, 1.5, -7.6], target: [1.0, 1.05, -11.8] },
   kitchen: { pos: [1.9, 1.55, -7.9], target: [7.4, 0.95, -10.9] },
   kitchen_back: { pos: [6.2, 1.55, -13.3], target: [2.2, 1.0, -8.2] },
 };

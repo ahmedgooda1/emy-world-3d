@@ -1803,18 +1803,30 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const mattress = box(1.9, 0.24, 2.16, 0xf2ead8);
   mattress.position.y = 0.48;
   bedGroup.add(mattress);
-  const duvet = box(1.94, 0.16, 1.5, 0xcfd8dd);
-  duvet.position.set(0, 0.63, 0.28);
+  // the duvet drapes over the mattress and turns back at the pillows: one flat white box read
+  // as a foam slab from the doorway
+  const duvet = box(2.02, 0.2, 1.62, 0xc98a63);
+  duvet.position.set(0, 0.62, 0.34);
   bedGroup.add(duvet);
-  const duvetFold = box(1.94, 0.1, 0.22, 0xe6eef1);
-  duvetFold.position.set(0, 0.7, -0.5);
+  const duvetDrop = box(2.02, 0.3, 0.06, 0xb87a55);
+  duvetDrop.position.set(0, 0.52, 1.16);
+  bedGroup.add(duvetDrop);
+  const duvetFold = box(1.98, 0.1, 0.34, 0xf7f1e4);
+  duvetFold.position.set(0, 0.73, -0.5);
   bedGroup.add(duvetFold);
+  const runner = box(2.04, 0.08, 0.5, 0x2f5d5a);
+  runner.position.set(0, 0.73, 0.86);
+  bedGroup.add(runner);
   [-0.46, 0.46].forEach((px) => {
-    const pil = box(0.78, 0.16, 0.42, 0xf7f1e4);
-    pil.position.set(px, 0.66, -0.92);
-    pil.rotation.x = -0.12;
+    const pil = box(0.8, 0.22, 0.44, 0xf7f1e4);
+    pil.position.set(px, 0.74, -0.92);
+    pil.rotation.x = -0.3;
     bedGroup.add(pil);
   });
+  const cushion = box(0.52, 0.3, 0.14, 0xb5724f);
+  cushion.position.set(0.02, 0.79, -0.62);
+  cushion.rotation.x = -0.22;
+  bedGroup.add(cushion);
   [[-0.92, -1.05], [0.92, -1.05], [-0.92, 1.05], [0.92, 1.05]].forEach(([dx, dz]) => {
     const leg = box(0.12, 0.2, 0.12, 0x4a3220);
     leg.position.set(dx, 0.1, dz);
@@ -1850,25 +1862,26 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   });
 
   // wardrobe on the right wall, doors and handles
+  // against the west wall, doors facing the room. On the partition wall its back filled the
+  // doorway sight line and the wardrobe read as a plain brown slab with no doors at all.
   const ward = new THREE.Group();
-  // pushed back along the wall: standing in the doorway, the wardrobe's side filled the opening
-  ward.position.set(0.6 - 0.42, 0, BED_MID - 1.6);
+  ward.position.set(-ROOM_HALF + 0.42, 0, BED_MID - 1.6);
   const wardBody = box(0.72, 2.3, 2.2, 0x8a6238);
   wardBody.position.y = 1.15;
   ward.add(wardBody);
   [-0.54, 0.54].forEach((dz) => {
     const door = box(0.06, 2.14, 1.0, 0x9c7040);
-    door.position.set(-0.38, 1.15, dz);
+    door.position.set(0.38, 1.15, dz);
     ward.add(door);
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 8), mat(0xb99a58, { metalness: 0.5, roughness: 0.4 }));
-    handle.position.set(-0.44, 1.15, dz + (dz < 0 ? 0.42 : -0.42));
+    handle.position.set(0.44, 1.15, dz + (dz < 0 ? 0.42 : -0.42));
     ward.add(handle);
   });
   const wardTop = box(0.8, 0.06, 2.26, 0x7a5533);
   wardTop.position.y = 2.33;
   ward.add(wardTop);
   group.add(ward);
-  const pward = toWorld(ROOM_HALF - 0.42, BED_MID + 0.4);
+  const pward = toWorld(-ROOM_HALF + 0.42, BED_MID - 1.6);
   addCollider(pward.x, pward.z, 0.8, 2.3);
 
   // a rug under the bed and a bench at its foot
