@@ -21,7 +21,7 @@ export function buildCinema(place) {
   scene.add(new THREE.AmbientLight(0xfff0dc, 1.45));
   scene.add(new THREE.HemisphereLight(0xbccddc, 0x3a302a, 0.8));
 
-  const floorMat = m(0x3a352f);
+  const floorMat = m(0x474138);
   const wallMat = m(0x4a443c);
   const panelMat = m(0x5a5044);
   const dark = m(0x1a1817);
@@ -46,6 +46,11 @@ export function buildCinema(place) {
   });
   box(0, H - 0.5, D / 2, doorW, 1.0, 0.4, wallMat);
   box(0, H, 0, W, 0.3, D, m(0x24211f));
+
+  // the entrance walkway read as a black void from the doorway: one warm downlight over it
+  const walkLight = new THREE.PointLight(0xffe2b8, 1.15, 18, 1.5);
+  walkLight.position.set(0, H - 1.8, 8.4);
+  scene.add(walkLight);
 
   // the screen: the light in the auditorium comes off it
   const sc = document.createElement('canvas');

@@ -2252,10 +2252,10 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   group.add(teaTowel);
   // the front wall beside the door from the living room was bare: a print and a tall plant
   const kfPrint = box(0.9, 0.66, 0.03, 0xf2e8d2);
-  kfPrint.position.set(4.9, 2.05, KIT_Z1 - 0.2);
+  kfPrint.position.set(4.9, 2.05, KIT_Z1 - 1.06);
   group.add(kfPrint);
   const kfArt = box(0.74, 0.5, 0.02, 0x4f7a46);
-  kfArt.position.set(4.9, 2.05, KIT_Z1 - 0.18);
+  kfArt.position.set(4.9, 2.05, KIT_Z1 - 1.07);
   group.add(kfArt);
   const kfPot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 12), mat(0xb5875a, { roughness: 0.9 }));
   kfPot.position.set(2.5, 0.15, KIT_Z1 - 0.4);
