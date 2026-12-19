@@ -33,6 +33,29 @@ function box(w, h, d, color, extra) {
   return m;
 }
 
+// square tiles with a grout line, so a floor reads as tile at play distance
+function tileTex(cols, rows, base, grout, jitter = 10) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = grout;
+  g.fillRect(0, 0, 512, 512);
+  const w = 512 / cols;
+  const h = 512 / rows;
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows; j++) {
+      const t = 1 - jitter / 200 + Math.random() * (jitter / 100);
+      const rgb = base.match(/\d+/g).map((v) => Math.min(255, Math.round(+v * t)));
+      g.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      g.fillRect(i * w + 1.5, j * h + 1.5, w - 3, h - 3);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 let plasterTex = null;
 function plaster() {
   if (plasterTex) return plasterTex;
@@ -674,13 +697,19 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // the roof and cornice sit behind the painted wall, never in front of it: a slab that
   // pokes out past the plate reads as a white bar across the painting from the courtyard
   // the roof runs over the living room and on over the bedroom wing behind it
-  const roofD = HOUSE_D + 7;
-  const roof = box(HOUSE_HALF * 2, 0.35, roofD, 0x9a7f5c);
-  roof.position.set(0, H + 0.15, (houseFrontZ + houseBack) / 2 - 0.35 - 3.5);
-  group.add(roof);
-  const cornice = box(HOUSE_HALF * 2 + 0.1, 0.4, roofD + 0.1, 0xe8d8b4);
-  cornice.position.set(0, H - 0.25, (houseFrontZ + houseBack) / 2 - 0.4 - 3.5);
-  group.add(cornice);
+  // The slab stops at the roof terrace: its west half over the bedroom wing is open to the
+  // sky, so the roof and the cornice are built as two pieces that leave that quadrant clear.
+  const TR_X0 = -HOUSE_HALF, TR_X1 = 0.6, TR_Z0 = -14, TR_Z1 = -7;
+  const roofBand = (y, h, over, col) => {
+    const front = box(HOUSE_HALF * 2 + over, h, houseFrontZ + 0.35 - TR_Z1 + over / 2, col);
+    front.position.set(0, y, (houseFrontZ + 0.35 + TR_Z1) / 2 + over / 4);
+    group.add(front);
+    const back = box(HOUSE_HALF - TR_X1 + over / 2, h, TR_Z1 - TR_Z0 + 0.35 + over / 2, col);
+    back.position.set((TR_X1 + HOUSE_HALF) / 2 + over / 4, y, (TR_Z1 + TR_Z0 - 0.35) / 2);
+    group.add(back);
+  };
+  roofBand(H + 0.15, 0.35, 0, 0x9a7f5c);
+  roofBand(H - 0.25, 0.4, 0.1, 0xe8d8b4);
   // the veranda floor the painting shows under the colonnade: a step, not a slab on the wall
   const verFloor = box(HOUSE_HALF * 2 - 0.4, 0.2, 1.8, 0xd8c3a0);
   verFloor.position.set(0, 0.1, houseFrontZ + 0.9);
@@ -1792,18 +1821,38 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   );
   bedCeil.position.set(0, ROOM_H, BED_MID);
   group.add(bedCeil);
+  const TR_UP = ROOM_H + 0.15;   // the upper floor's surface
+  const TR_PAR = 1.05;           // terrace parapet height
   [-1, 1].forEach((sx) => {
-    const w = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, BED_D), roomWallMat);
-    w.position.set(sx * ROOM_HALF, H / 2, BED_MID);
-    w.receiveShadow = true;
-    group.add(w);
+    if (sx < 0) {
+      // the west wall of this wing stops at the terrace parapet: above it the terrace is
+      // open to the sky, which is what makes it a roof terrace and not a room
+      const low = new THREE.Mesh(new THREE.BoxGeometry(wallT, TR_UP, BED_D), roomWallMat);
+      low.position.set(sx * ROOM_HALF, TR_UP / 2, BED_MID);
+      low.receiveShadow = true;
+      group.add(low);
+      const par = new THREE.Mesh(new THREE.BoxGeometry(wallT, TR_PAR, BED_D), roomWallMat);
+      par.position.set(sx * ROOM_HALF, TR_UP + TR_PAR / 2, BED_MID);
+      par.receiveShadow = true;
+      group.add(par);
+    } else {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, BED_D), roomWallMat);
+      w.position.set(sx * ROOM_HALF, H / 2, BED_MID);
+      w.receiveShadow = true;
+      group.add(w);
+    }
     const p = toWorld(sx * ROOM_HALF, BED_MID);
     addCollider(p.x, p.z, wallT + 0.1, BED_D);
   });
-  const rearWall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, H, wallT), roomWallMat);
-  rearWall.position.set(0, H / 2, BED_BACK);
-  rearWall.receiveShadow = true;
-  group.add(rearWall);
+  // the rear wall is full height behind her room, and only a parapet along the terrace
+  const rearWallE = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF - 0.6, H, wallT), roomWallMat);
+  rearWallE.position.set((0.6 + ROOM_HALF) / 2, H / 2, BED_BACK);
+  rearWallE.receiveShadow = true;
+  group.add(rearWallE);
+  const rearWallW = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF + 0.6, TR_UP + TR_PAR, wallT), roomWallMat);
+  rearWallW.position.set((-ROOM_HALF + 0.6) / 2, (TR_UP + TR_PAR) / 2, BED_BACK);
+  rearWallW.receiveShadow = true;
+  group.add(rearWallW);
   const prear = toWorld(0, BED_BACK);
   addCollider(prear.x, prear.z, ROOM_HALF * 2, wallT + 0.1);
   // skirting all round, matching the living room
@@ -2124,8 +2173,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const BA_X0 = -2.6, BA_X1 = 0.6, BA_Z0 = -9.8, BA_Z1 = -7.0;
   const BA_CX = (BA_X0 + BA_X1) / 2, BA_CZ = (BA_Z0 + BA_Z1) / 2;
   const tileWall = 0xe4e9e7;
-  const baFloor = box(BA_X1 - BA_X0, 0.02, BA_Z1 - BA_Z0, 0xd3d9d8);
+  const baTile = tileTex(6, 6, 'rgb(226,232,230)', '#b9c2c0', 8);
+  baTile.repeat.set((BA_X1 - BA_X0) / 1.2, (BA_Z1 - BA_Z0) / 1.2);
+  const baFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(BA_X1 - BA_X0, 0.02, BA_Z1 - BA_Z0),
+    new THREE.MeshStandardMaterial({ map: baTile, roughness: 0.55 })
+  );
   baFloor.position.set(BA_CX, 0.215, BA_CZ);
+  baFloor.receiveShadow = true;
   group.add(baFloor);
   // partition down the west side
   const baWest = box(0.1, ROOM_H, BA_Z1 - BA_Z0, tileWall);
@@ -2369,8 +2424,104 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   erWard.position.set(1.3, 1.0, -7.6);
   erG.add(erWard);
   const erRug = box(2.4, 0.03, 1.8, 0xb98d7a);
-  erRug.position.set(4.4, UP_Y + 0.06, -10.6);
+  erRug.position.set(4.4, 0.03, -10.6);
   erG.add(erRug);
+  // her room dressed: a second pillow and a throw on the bed, a bedside table with a lamp,
+  // legs under the chair, things on the desk, doors and knobs on the wardrobe, a shelf of
+  // books and a poster on the wall, and curtains at the window
+  const erPillow2 = box(0.6, 0.14, 0.32, 0xf3e6d6);
+  erPillow2.position.set(0.1, 0.58, -0.72);
+  erPillow2.rotation.x = -0.22;
+  erG.add(erPillow2);
+  const erThrow = box(1.24, 0.1, 0.42, 0x2f5d5a);
+  erThrow.position.set(6.4, 0.62, -11.75);
+  erG.add(erThrow);
+  const erBedSkirt = box(1.28, 0.12, 2.12, 0x7a5533);
+  erBedSkirt.position.set(6.4, 0.09, -12.6);
+  erG.add(erBedSkirt);
+  const erSide = box(0.44, 0.5, 0.44, 0x8a6238);
+  erSide.position.set(7.6, 0.25, -11.9);
+  erG.add(erSide);
+  const erLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.2, 10), mat(0xbfa47c, { metalness: 0.3, roughness: 0.5 }));
+  erLampBase.position.set(7.6, 0.6, -11.9);
+  erG.add(erLampBase);
+  const erLampShade = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.16, 0.18, 14, 1, true),
+    mat(0xf6e2bc, { side: THREE.DoubleSide, emissive: 0xffcf94, emissiveIntensity: 0.55 })
+  );
+  erLampShade.position.set(7.6, 0.8, -11.9);
+  erG.add(erLampShade);
+  [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].forEach(([dx, dz]) => {
+    const leg = box(0.045, 0.44, 0.045, 0x5a3d26);
+    leg.position.set(2.0 + dx, 0.22, -12.9 + dz);
+    erG.add(leg);
+  });
+  const dLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.05, 12), mat(0x2f5d5a));
+  dLampBase.position.set(1.45, 0.8, -13.6);
+  erG.add(dLampBase);
+  const dLampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 8), mat(0x2f5d5a));
+  dLampArm.position.set(1.45, 1.0, -13.6);
+  erG.add(dLampArm);
+  const dLampHead = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.16, 12, 1, true), mat(0x2f5d5a, { side: THREE.DoubleSide }));
+  dLampHead.position.set(1.45, 1.2, -13.55);
+  dLampHead.rotation.x = 0.5;
+  erG.add(dLampHead);
+  [[0x8d4a3c, 0.06], [0x2f5d5a, 0.05], [0xc9a97c, 0.04]].forEach(([c, dy], k) => {
+    const bk = box(0.24, 0.045, 0.17, c);
+    bk.position.set(2.35, 0.79 + dy + k * 0.045, -13.62);
+    erG.add(bk);
+  });
+  const erCup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.11, 10), mat(0xc0483c));
+  erCup.position.set(2.62, 0.83, -13.45);
+  erG.add(cup);
+  const erNote = box(0.22, 0.02, 0.28, 0xf2e8d2);
+  erNote.position.set(1.95, 0.79, -13.35);
+  erNote.rotation.y = 0.2;
+  erG.add(nb);
+  [-1, 1].forEach((sx) => {
+    const dr = box(0.52, 1.9, 0.03, 0x8a6238);
+    dr.position.set(1.3 + sx * 0.28, 1.0, -7.6 + 0.31);
+    erG.add(dr);
+    const kn = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0xb99a58, { metalness: 0.3, roughness: 0.5 }));
+    kn.position.set(1.3 + sx * 0.06, 1.0, -7.6 + 0.35);
+    erG.add(kn);
+  });
+  const sh1 = box(0.22, 0.04, 1.3, 0x8a6238);
+  sh1.position.set(0.74, 1.5, -10.4);
+  erG.add(sh1);
+  const sh2 = box(0.22, 0.04, 1.3, 0x8a6238);
+  sh2.position.set(0.74, 2.05, -10.4);
+  erG.add(sh2);
+  const erBookCols = [0x8d4a3c, 0x2f5d5a, 0xc9a97c, 0x4f7a46, 0x6b4a2e, 0xb5724f, 0x3d5a6b];
+  erBookCols.forEach((c, k) => {
+    const h = 0.2 + (k % 3) * 0.05;
+    const bk = box(0.16, h, 0.055, c);
+    bk.position.set(0.74, 1.52 + h / 2, -10.95 + k * 0.16);
+    erG.add(bk);
+  });
+  [0x3d5a6b, 0x8d4a3c, 0xc9a97c].forEach((c, k) => {
+    const bk = box(0.15, 0.18, 0.05, c);
+    bk.position.set(0.74, 2.07 + 0.09, -10.2 + k * 0.15);
+    erG.add(bk);
+  });
+  const poster = box(0.03, 0.82, 0.62, 0xf2e8d2);
+  poster.position.set(0.68, 2.5, -8.9);
+  erG.add(poster);
+  const posterArt = box(0.02, 0.62, 0.44, 0xc0483c);
+  posterArt.position.set(0.7, 2.5, -8.9);
+  erG.add(posterArt);
+  [-1, 1].forEach((sx) => {
+    const cu = box(0.34, 1.9, 0.06, 0xf2e8d2);
+    cu.position.set(5.4 + sx * 1.02, 5.9, -13.72);
+    erG.add(cu);
+  });
+  const erRail = box(2.7, 0.05, 0.05, 0x5a3d26);
+  erRail.position.set(5.4, 6.88, -13.72);
+  erG.add(rail);
+  const erBasket = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.26, 12), mat(0xb5875a, { roughness: 0.98 }));
+  erBasket.position.set(2.4, 0.13, -7.9);
+  erG.add(erBasket);
+
   const erLight = new THREE.PointLight(0xffe6c0, 9, 8, 2);
   erLight.position.set(4.4, 7.9, -10.5);
   group.add(erLight);
@@ -2381,170 +2532,79 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   erCord.position.set(4.4, 8.6, -10.5);
   group.add(erCord);
 
-  // the roof terrace over the bedroom: parapet round the open edges, two chairs and a plant
-  const parMat = 0xe8d8b4;
-  const parWest = box(0.16, 1.0, 7.0, parMat);
-  parWest.position.set(-ROOM_HALF + 0.08, UP_Y + 0.5, -10.5);
-  group.add(parWest);
-  const parBack = box(ROOM_HALF * 2, 1.0, 0.16, parMat);
-  parBack.position.set(0, UP_Y + 0.5, -14 + 0.08);
-  group.add(parBack);
-  const parFront = box(ROOM_HALF + ER_X0, 1.0, 0.16, parMat);
-  parFront.position.set((-ROOM_HALF + ER_X0) / 2, UP_Y + 0.5, -7 - 0.08);
-  group.add(parFront);
+  // ---------------------------------------------------------------- the roof terrace
+  // Open to the sky now that the roof is cut away: a tiled deck on the slab, a parapet round
+  // the two open edges, two chairs and a table, and pots along the parapet.
+  const deckTex = tileTex(7, 7, 'rgb(206,168,124)', '#9c7a52', 12);
+  deckTex.repeat.set((ER_X0 - TR_X0) / 2.1, (TR_Z1 - TR_Z0) / 2.1);
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(ER_X0 - TR_X0 - 0.1, 0.04, TR_Z1 - TR_Z0 - 0.1),
+    new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.8 })
+  );
+  deck.position.set((TR_X0 + ER_X0) / 2, UP_Y + 0.02, (TR_Z0 + TR_Z1) / 2);
+  deck.receiveShadow = true;
+  group.add(deck);
+  const coping = (w, d, x, z) => {
+    const m = box(w, 0.08, d, 0xe8d8b4);
+    m.position.set(x, UP_Y + TR_PAR + 0.04, z);
+    group.add(m);
+  };
+  coping(0.5, TR_Z1 - TR_Z0, TR_X0 + 0.08, (TR_Z0 + TR_Z1) / 2);
+  coping(ER_X0 - TR_X0, 0.5, (TR_X0 + ER_X0) / 2, TR_Z0 + 0.08);
+
   [[-5.6, -9.0], [-4.4, -9.0]].forEach(([cx, cz]) => {
     const seat = box(0.6, 0.08, 0.6, 0x9c7040);
-    seat.position.set(cx, UP_Y + 0.42, cz);
+    seat.position.set(cx, UP_Y + 0.46, cz);
     group.add(seat);
+    const cush = box(0.52, 0.06, 0.52, 0x8d4a3c);
+    cush.position.set(cx, UP_Y + 0.52, cz);
+    group.add(cush);
     const back = box(0.6, 0.5, 0.07, 0x9c7040);
-    back.position.set(cx, UP_Y + 0.68, cz - 0.3);
+    back.position.set(cx, UP_Y + 0.72, cz - 0.3);
     group.add(back);
     [[-0.24, -0.24], [0.24, -0.24], [-0.24, 0.24], [0.24, 0.24]].forEach(([dx, dz]) => {
-      const leg = box(0.05, 0.42, 0.05, 0x5a3d26);
-      leg.position.set(cx + dx, UP_Y + 0.21, cz + dz);
+      const leg = box(0.05, 0.46, 0.05, 0x5a3d26);
+      leg.position.set(cx + dx, UP_Y + 0.23, cz + dz);
       group.add(leg);
     });
   });
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.4, 14), mat(0xb5724f));
-  pot.position.set(-7.0, UP_Y + 0.2, -13.2);
+  const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 18), mat(0x9c7040));
+  tTop.position.set(-5.0, UP_Y + 0.56, -9.9);
+  group.add(tTop);
+  const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.55, 10), mat(0x5a3d26));
+  tLeg.position.set(-5.0, UP_Y + 0.28, -9.9);
+  group.add(tLeg);
+  const tCup = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 12), mat(0xf2e8d2));
+  tCup.position.set(-4.9, UP_Y + 0.63, -9.85);
+  group.add(tCup);
+
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.23, 0.44, 14), mat(0xb5724f));
+  pot.position.set(-7.0, UP_Y + 0.22, -13.2);
   group.add(pot);
-  for (let i = 0; i < 5; i++) {
-    const leaf = box(0.5, 0.06, 0.14, 0x4f7a46);
-    leaf.position.set(-7.0 + Math.cos(i * 1.25) * 0.22, UP_Y + 0.5 + i * 0.1, -13.2 + Math.sin(i * 1.25) * 0.22);
-    leaf.rotation.y = i * 1.25;
-    leaf.rotation.z = 0.4;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.7, 8), mat(0x6b4a2e));
+  trunk.position.set(-7.0, UP_Y + 0.78, -13.2);
+  group.add(trunk);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9;
+    const leaf = box(0.46, 0.05, 0.16, 0x4f7a46);
+    leaf.position.set(-7.0 + Math.cos(a) * 0.2, UP_Y + 1.06 + (i % 3) * 0.12, -13.2 + Math.sin(a) * 0.2);
+    leaf.rotation.y = a;
+    leaf.rotation.z = 0.35;
     group.add(leaf);
   }
-
-  // ---------------------------------------------------------------- the entry hall
-  // The door opens straight into the living room, which left the first three metres of the
-  // house as bare boards. This is the hall that was missing: a runner from the threshold, a
-  // console and mirror on the west wall, a bench and a coat stand by the door, and its own
-  // warm light, so stepping in reads as arriving somewhere and not as walking onto a set.
-  const HALL_CX = (DOOR.x0 + DOOR.x1) / 2;
-  const HALL_Z = ROOM_FRONT - 0.1;
-  // runner: a woven stripe, not a flat colour
-  const runnerTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 256;
-    const g = c.getContext('2d');
-    g.fillStyle = '#8d4a3c';
-    g.fillRect(0, 0, 128, 256);
-    for (let y = 0; y < 256; y += 32) {
-      g.fillStyle = 'rgba(232,214,180,0.85)';
-      g.fillRect(10, y + 6, 108, 5);
-      g.fillStyle = 'rgba(46,74,72,0.8)';
-      g.fillRect(10, y + 17, 108, 4);
+  [[-7.55, -8.4], [-7.55, -11.2]].forEach(([px, pz]) => {
+    const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.24, 12), mat(0xb5724f));
+    p2.position.set(px, UP_Y + TR_PAR + 0.12, pz);
+    group.add(p2);
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), mat(0x4f7a46));
+    bush.position.set(px, UP_Y + TR_PAR + 0.34, pz);
+    group.add(bush);
+    for (let k = 0; k < 4; k++) {
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), mat(0xc0483c));
+      fl.position.set(px + Math.cos(k * 1.6) * 0.12, UP_Y + TR_PAR + 0.4 + (k % 2) * 0.06, pz + Math.sin(k * 1.6) * 0.12);
+      group.add(fl);
     }
-    g.strokeStyle = 'rgba(240,226,196,0.9)';
-    g.lineWidth = 5;
-    g.strokeRect(6, 6, 116, 244);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  })();
-  const hallRunner = new THREE.Mesh(
-    new THREE.BoxGeometry(1.6, 0.05, 3.4),
-    new THREE.MeshStandardMaterial({ map: runnerTex, roughness: 0.96 })
-  );
-  hallRunner.position.set(HALL_CX, 0.245, HALL_Z - 1.9);
-  group.add(hallRunner);
-
-  // console table on the west wall
-  const conX = -ROOM_HALF + 0.42;
-  const conZ = HALL_Z - 3.3;
-  const conTop = box(0.4, 0.07, 1.7, 0x7d5a38);
-  conTop.position.set(conX, 0.86, conZ);
-  group.add(conTop);
-  [[-1, -0.75], [-1, 0.75], [1, -0.75], [1, 0.75]].forEach(([sx, sz]) => {
-    const leg = box(0.07, 0.83, 0.07, 0x5a3d26);
-    leg.position.set(conX + sx * 0.14, 0.415, conZ + sz);
-    group.add(leg);
   });
-  const conShelf = box(0.34, 0.05, 1.5, 0x7d5a38);
-  conShelf.position.set(conX, 0.3, conZ);
-  group.add(conShelf);
-  // a woven basket under it, and a bowl and a lamp on top
-  const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.24, 12), mat(0xb5875a, { roughness: 0.98 }));
-  basket.position.set(conX, 0.45, conZ - 0.45);
-  group.add(basket);
-  const hallBowl = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), mat(0x9fb0a8, { roughness: 0.4 }));
-  hallBowl.position.set(conX, 0.97, conZ + 0.5);
-  group.add(hallBowl);
-  const hallLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.3, 12), mat(0xbfa47c, { metalness: 0.3, roughness: 0.5 }));
-  hallLampBase.position.set(conX, 1.05, conZ - 0.3);
-  group.add(hallLampBase);
-  const hallShade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.24, 14, 1, true), mat(0xf2e4c6, { side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0.25 }));
-  hallShade.position.set(conX, 1.32, conZ - 0.3);
-  group.add(hallShade);
-  const pCon = toWorld(conX, conZ);
-  addCollider(pCon.x, pCon.z, 0.5, 1.8);
-
-  // mirror over the console, on the west wall
-  const hallMirror = box(0.04, 1.1, 0.72, 0xd7e6ea, { metalness: 0.88, roughness: 0.1 });
-  hallMirror.position.set(-ROOM_HALF + 0.2, 1.85, conZ);
-  group.add(hallMirror);
-  const hmFrame = box(0.05, 1.22, 0.84, 0xb08b3e, { metalness: 0.4, roughness: 0.5 });
-  hmFrame.position.set(-ROOM_HALF + 0.18, 1.85, conZ);
-  group.add(hmFrame);
-
-  // shoe bench along the front wall, right of the door, kept low so the painted veranda
-  // still reads above it
-  const benchX = DOOR.x1 + 1.0;
-  const shoeBench = box(1.2, 0.09, 0.4, 0x9c7040);
-  shoeBench.position.set(benchX, 0.44, HALL_Z - 0.28);
-  group.add(shoeBench);
-  [[-0.5, -1], [0.5, -1], [-0.5, 1], [0.5, 1]].forEach(([sx, sz]) => {
-    const leg = box(0.07, 0.42, 0.07, 0x5a3d26);
-    leg.position.set(benchX + sx, 0.21, HALL_Z - 0.28 + sz * 0.13);
-    group.add(leg);
-  });
-  // a pair of sandals under it, so the bench has a reason to be there
-  [[-0.22, 0x6b4a2e], [0.16, 0x6b4a2e]].forEach(([dx, c]) => {
-    const sole = box(0.12, 0.03, 0.3, c);
-    sole.position.set(benchX + dx, 0.24, HALL_Z - 0.3);
-    group.add(sole);
-  });
-  const pBench = toWorld(benchX, HALL_Z - 0.28);
-  addCollider(pBench.x, pBench.z, 1.3, 0.5);
-
-  // coat stand by the door, west corner
-  const csX = -ROOM_HALF + 0.6;
-  const csZ = HALL_Z - 0.7;
-  const csPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.78, 10), mat(0x5a3d26));
-  csPole.position.set(csX, 0.89, csZ);
-  group.add(csPole);
-  const csBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.05, 14), mat(0x4a3120));
-  csBase.position.set(csX, 0.03, csZ);
-  group.add(csBase);
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2;
-    const peg = box(0.05, 0.05, 0.26, 0x5a3d26);
-    peg.position.set(csX + Math.cos(a) * 0.13, 1.62, csZ + Math.sin(a) * 0.13);
-    peg.rotation.y = -a;
-    group.add(peg);
-  }
-  // a scarf on one peg, hanging
-  const scarf = box(0.16, 0.72, 0.05, 0x8d4a3c);
-  scarf.position.set(csX + 0.24, 1.28, csZ + 0.04);
-  group.add(scarf);
-  const pCs = toWorld(csX, csZ);
-  addCollider(pCs.x, pCs.z, 0.5, 0.5);
-
-  // the hall's own light: warm, low, under the ceiling near the threshold
-  const hallLight = new THREE.PointLight(0xffd7a2, 16, 9, 2);
-  hallLight.position.set(HALL_CX, ROOM_H - 0.7, HALL_Z - 1.7);
-  group.add(hallLight);
-  const hallCord = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.55, 6), mat(0x3a3028));
-  hallCord.position.set(HALL_CX, ROOM_H - 0.28, HALL_Z - 1.7);
-  group.add(hallCord);
-  const hallPendant = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.13, 0.2, 0.2, 14, 1, true),
-    mat(0xf2e4c6, { side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0.5 })
-  );
-  hallPendant.position.set(HALL_CX, ROOM_H - 0.62, HALL_Z - 1.7);
-  group.add(hallPendant);
 
   // ---- static geometry merge -------------------------------------------------------
   // The villa is built from many small boxes; every one of them is a draw call. Anything that
