@@ -70,9 +70,9 @@ export function buildTrain(place) {
   // ---- the arched roof: ribs across the shed, a skylight strip down the middle, lamps below
   for (let i = 0; i < 7; i++) {
     const z = -11 + i * 3.8;
+    // the rib arches across the shed (x), one at each bay down the platform (z)
     const rib = new THREE.Mesh(new THREE.TorusGeometry(9.4, 0.14, 6, 18, Math.PI), steel);
     rib.position.set(0, H - 6.4, z);
-    rib.rotation.y = Math.PI / 2;
     rib.rotation.z = 0;
     rib.scale.set(1, 0.52, 1);
     scene.add(rib);
