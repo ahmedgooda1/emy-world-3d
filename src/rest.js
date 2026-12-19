@@ -186,6 +186,8 @@ export function buildRest(place) {
   table(-4.4, 3.6, 2);
   table(-1.6, -6.2, 2);
   table(-1.6, -1.4, 4);
+  table(-2.5, 2.4, 2);
+  table(2.5, 2.4, 2);
   table(-4.4, 7.2, 2);
   table(4.0, 7.4, 2);
   table(4.4, -5.0, 2);
@@ -210,13 +212,27 @@ export function buildRest(place) {
       scene.add(l);
     }
   };
-  [[-7.6, -4.2], [-7.6, 0.4], [-7.6, 5.4], [-4.4, -6.4], [-4.4, -1.2], [-4.4, 3.6], [-1.6, -6.2], [-1.6, -1.4], [-4.4, 7.2], [4.0, 7.4], [4.4, -5.0], [4.4, 1.0], [4.4, 6.0]].forEach(([x, z], i) => pend(x, z, H - 1.5, i % 2 === 0));
+  [[-7.6, -4.2], [-7.6, 0.4], [-7.6, 5.4], [-4.4, -6.4], [-4.4, -1.2], [-4.4, 3.6], [-1.6, -6.2], [-1.6, -1.4], [-2.5, 2.4], [2.5, 2.4], [-4.4, 7.2], [4.0, 7.4], [4.4, -5.0], [4.4, 1.0], [4.4, 6.0]].forEach(([x, z], i) => pend(x, z, H - 1.5, i % 2 === 0));
   const fill = new THREE.PointLight(0xffe8c4, 0.55, 24, 1.4);
   fill.position.set(0, 3.6, 3.0);
   scene.add(fill);
   const fill2 = new THREE.PointLight(0xffe8c4, 0.5, 22, 1.4);
   fill2.position.set(0, 3.6, -6.0);
   scene.add(fill2);
+
+  // ---- wall sconces on the long walls
+  [[-W / 2 + 0.3, -1.5, 1], [-W / 2 + 0.3, 7.4, 1], [W / 2 - 0.3, 3.0, -1]].forEach(([x, z, s2]) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.06), brass);
+    arm.position.set(x + s2 * 0.14, 3.0, z);
+    scene.add(arm);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.22, 10, 1, true), brass);
+    shade.material.side = THREE.DoubleSide;
+    shade.position.set(x + s2 * 0.3, 3.08, z);
+    scene.add(shade);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe8bc }));
+    glow.position.set(x + s2 * 0.3, 2.98, z);
+    scene.add(glow);
+  });
 
   // ---- pictures on the side walls so the long walls are not bare
   const frame = (x, z, rot, w, h) => {
