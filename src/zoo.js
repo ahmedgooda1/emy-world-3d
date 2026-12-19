@@ -95,9 +95,9 @@ export function buildZoo(place) {
     r.rotation.set(Math.random(), Math.random(), Math.random());
     scene.add(r);
   };
-  rockAt(-3.4, -1.6, 1.5);
-  rockAt(-5.4, -0.4, 1.1);
-  rockAt(-2.4, -3.4, 1.0);
+  rockAt(-2.7, -2.0, 1.5);
+  rockAt(-4.6, -0.6, 1.1);
+  rockAt(-2.2, -3.8, 1.0);
   rockAt(-6.2, -3.6, 1.3);
   const lionMat = m(0xd2a860);
   const maneMat = m(0x8a5a2a);
@@ -136,7 +136,7 @@ export function buildZoo(place) {
   ltail.position.set(-0.85, 0.95, 0.1);
   ltail.rotation.z = 0.9;
   lion.add(ltail);
-  lion.position.set(-3.6, 0.0, -2.0);
+  lion.position.set(-2.6, 0.0, -2.4);
   lion.rotation.y = 0.35;
   scene.add(lion);
 
@@ -250,7 +250,7 @@ export function buildZoo(place) {
   gtail.position.set(0, 2.3, -1.15);
   gtail.rotation.x = 0.4;
   giraffe.add(gtail);
-  giraffe.position.set(4.2, 0, -3.4);
+  giraffe.position.set(2.9, 0, -5.0);
   giraffe.rotation.y = -0.5;
   scene.add(giraffe);
 
@@ -280,6 +280,15 @@ export function buildZoo(place) {
     });
   };
   acacia(-3.6, -8.0, 1.1);
+  // a tree line across the back so the elephant is not standing against bare sky
+  for (let i = 0; i < 9; i++) {
+    const x = -7.4 + i * 1.85;
+    const c = new THREE.Mesh(new THREE.SphereGeometry(1.25 + (i % 3) * 0.2, 12, 8), m(0x46703c));
+    c.position.set(x, 3.1 + (i % 2) * 0.4, -9.8);
+    c.scale.y = 0.85;
+    scene.add(c);
+    cyl(x, 1.4, -9.8, 0.12, 0.16, 2.8, m(0x5a4a34), 6);
+  }
   acacia(4.6, -8.2, 0.9);
   acacia(-6.4, -6.6, 0.8);
   const palm = (x, z, s) => {
@@ -344,6 +353,12 @@ export function buildZoo(place) {
   box(0, 3.95, gz, 4.1, 0.3, 0.3, rail);
   box(0, 4.45, gz, 2.6, 0.7, 0.14, m(0xe8e0c8));
   box(0, 4.45, gz - 0.09, 2.1, 0.16, 0.03, m(0x6a8a44));
+  // shrubs either side hide the vestibule's side walls, which otherwise read as tan stubs
+  [-2.65, 2.65].forEach((x) => {
+    ball(x, 0.85, gz, 0.85, m(0x4a7a44), 1.1);
+    ball(x + 0.1, 1.75, gz, 0.6, m(0x568648), 1.1);
+    ball(x - 0.1, 2.45, gz, 0.42, m(0x4a7a44), 1.1);
+  });
 
   // ---- grass tufts and bushes so the lawn is not a flat sheet
   for (let i = 0; i < 70; i++) {
