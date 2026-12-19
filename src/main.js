@@ -265,8 +265,8 @@ const ROOM_VIEWS = {
   bedroom_back: { pos: [-1.2, 1.5, -12.0], target: [-7.4, 1.1, -10.0] },
   kitchen: { pos: [1.9, 1.55, -7.9], target: [7.4, 0.95, -10.9] },
   kitchen_back: { pos: [6.2, 1.55, -13.3], target: [2.2, 1.0, -8.2] },
-  bathroom: { pos: [-0.6, 1.55, -11.1], target: [-1.7, 1.05, -8.2] },
-  bathroom_in: { pos: [0.3, 1.5, -9.4], target: [-2.3, 1.15, -8.0] },
+  bathroom: { pos: [-0.5, 1.55, -9.35], target: [-2.1, 1.15, -7.6] },
+  bathroom_in: { pos: [0.3, 1.5, -9.45], target: [-2.3, 1.15, -8.0] },
   hall: { pos: [-3.6, 1.6, 6.5], target: [-7.4, 1.35, 4.7] },
   hall_back: { pos: [-5.0, 1.6, 4.2], target: [-3.3, 1.5, 7.9] },
   stairs: { pos: [3.0, 1.7, -0.2], target: [7.3, 3.2, -6.2] },
@@ -295,7 +295,8 @@ function updateCamera(dt) {
     const f = window.__freeCam;
     camera.position.set(f.pos[0], f.pos[1], f.pos[2]);
     camera.lookAt(f.target[0], f.target[1], f.target[2]);
-    player.root.visible = true;
+    // the proof camera looks at rooms, not at the back of the player's head
+    player.root.visible = false;
     return;
   }
   if (camMode === 'first') {
