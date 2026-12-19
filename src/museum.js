@@ -252,20 +252,46 @@ export function buildMuseum(place) {
   // the sarcophagus: the thing you walk around in the middle of the hall
   const sarc = new THREE.Group();
   sarc.position.set(0, 0, 1.6);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 3.0), m(0x8a7350));
+  const stoneDark = m(0x6d5a3e);
+  const stoneMid = m(0x8d7448);
+  const sarcGold = m(0xc9a45c, { metalness: 0.45, roughness: 0.45 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 3.0), stoneDark);
   base.position.y = 0.18;
   sarc.add(base);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 2.7), m(0xb99a63));
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 2.7), stoneMid);
   box.position.y = 0.78;
   sarc.add(box);
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.16, 2.78), m(0x9c7f4c));
-  lid.position.y = 1.28;
+  // a stepped lid, so the top is not one flat slab
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.12, 2.8), stoneDark);
+  lid.position.y = 1.27;
   sarc.add(lid);
+  const lidTop = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 2.5), stoneMid);
+  lidTop.position.y = 1.39;
+  sarc.add(lidTop);
+  // corner posts and a band round the body: gold against dark stone
+  [[-0.52, -1.3], [0.52, -1.3], [-0.52, 1.3], [0.52, 1.3]].forEach(([px, pz]) => {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), sarcGold);
+    post.position.set(px, 0.8, pz);
+    sarc.add(post);
+  });
   for (let i = 0; i < 3; i++) {
-    const band = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.09, 0.14), m(0xd8b878));
-    band.position.set(0, 0.95, -0.9 + i * 0.9);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(1.19, 0.09, 2.74), sarcGold);
+    band.position.set(0, 0.5 + i * 0.28, 0);
     sarc.add(band);
   }
+  // a carved face panel at the head end, the thing that makes it a coffin
+  const headPanel = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.62, 0.06), sarcGold);
+  headPanel.position.set(0, 1.1, -1.36);
+  sarc.add(headPanel);
+  const headFace = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), stoneMid);
+  headFace.position.set(0, 1.12, -1.39);
+  headFace.scale.set(1, 1.25, 0.5);
+  sarc.add(headFace);
+  [-1, 1].forEach((sx) => {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.03), m(0x1b1a18));
+    eye.position.set(sx * 0.07, 1.16, -1.42);
+    sarc.add(eye);
+  });
   scene.add(sarc);
 
   // the mask on its plinth, lit: the room's focal exhibit
@@ -274,11 +300,45 @@ export function buildMuseum(place) {
   const maskBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.1, 12), m(0xd8cdb6));
   maskBase.position.y = 0.55;
   maskGroup.add(maskBase);
-  const mask = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), m(0xd9a53a, { metalness: 0.7, roughness: 0.35, emissive: 0x4a3208, emissiveIntensity: 0.35 }));
-  mask.position.y = 1.55;
-  mask.rotation.x = Math.PI;
-  mask.scale.set(1, 1.15, 0.8);
-  maskGroup.add(mask);
+  // the mask itself: a face plate under a striped headdress, so it reads as a mask on a
+  // stand rather than a gold bowl (which is what an inverted half-sphere looked like)
+  const gold = m(0xd9a53a, { metalness: 0.75, roughness: 0.3, emissive: 0x4a3208, emissiveIntensity: 0.4 });
+  const goldDark = m(0xa87c22, { metalness: 0.7, roughness: 0.4 });
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), gold);
+  face.position.y = 1.62;
+  face.scale.set(1, 1.3, 0.62);
+  maskGroup.add(face);
+  // the headdress: a wide flat shell behind the face, in gold and deep blue stripes
+  const headdress = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), goldDark);
+  headdress.position.set(0, 1.72, -0.12);
+  headdress.scale.set(1.12, 1.15, 0.7);
+  headdress.rotation.x = Math.PI * 0.5;
+  maskGroup.add(headdress);
+  const stripeMat = m(0x24406e, { metalness: 0.3, roughness: 0.6 });
+  [-0.3, -0.18, -0.06, 0.06, 0.18, 0.3].forEach((dx) => {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.5, 0.1), stripeMat);
+    st.position.set(dx, 1.9, -0.2);
+    st.rotation.z = dx * 0.5;
+    maskGroup.add(st);
+  });
+  // eyes and a beard, so the face has a front
+  [-1, 1].forEach((sx) => {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.055, 0.04), m(0x1b1a18));
+    eye.position.set(sx * 0.1, 1.68, 0.19);
+    maskGroup.add(eye);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.03, 0.04), stripeMat);
+    brow.position.set(sx * 0.1, 1.73, 0.19);
+    maskGroup.add(brow);
+  });
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.13, 0.07), goldDark);
+  nose.position.set(0, 1.6, 0.2);
+  maskGroup.add(nose);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.03), m(0x6b4a1e));
+  mouth.position.set(0, 1.51, 0.19);
+  maskGroup.add(mouth);
+  const beard = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.08), stripeMat);
+  beard.position.set(0, 1.4, 0.16);
+  maskGroup.add(beard);
   scene.add(maskGroup);
 
   // stanchions and a rope in front of the mask and the plate
