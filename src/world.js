@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PLACES } from './data/places.js';
 import { buildCairoFacade } from './facade.js';
+import { buildVilla } from './villa.js';
 import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture } from './signs.js';
 import { PLATE_TONE } from './data/tones.js';
 import { CAP_TINT, TILE_TONE } from './data/capTones.js';
@@ -99,7 +100,7 @@ const CFG = {
   ashrafco: { w: 14, d: 12, h: 7, color: 0xc9bba6, kind: 'warehouse' },
   // the villa is the one house on the row with a plot: a wide front, set back behind a
   // walled courtyard with a gate, trees and the pool, so you walk in rather than stand at a door
-  villa: { w: 22, d: 14, h: 9.5, color: 0xf0e2c8, kind: 'villa', band: 1.35, slot: 22, setback: 11 },
+  villa: { w: 24, d: 15, h: 9.5, color: 0xf0e2c8, kind: 'villa', slot: 24, setback: 12.5 },
   cafe: { w: 12, d: 10, h: 6, color: 0xd9a97a, kind: 'cafe' },
   // the park is a real gateway building now: its painted front is the entrance arch, scaled
   // up off the shopfront band so the arch and its sign read at park-gate size
@@ -307,6 +308,17 @@ export function buildWorld(scene) {
     group.position.set(cx, 0.12, cz);
     group.rotation.y = facing;
     scene.add(group);
+
+    // the villa is one continuous space, so it is built whole: painted front with the gate cut
+    // out of it, the courtyard, the house and the living room behind it. nothing else in the
+    // world is entered by a button any more, and this is the pattern the rest will follow.
+    if (p.id === 'villa') {
+      buildVilla({ group, addCollider, toWorld });
+      doors.push({ x: cx, side: Math.sign(cz) || 1 });
+      const gate = toWorld(0, 22.5);
+      places.set(p.id, { place: p, center: { x: cx, z: cz }, entrance: { x: gate.x, z: gate.z }, group });
+      continue;
+    }
 
     // stone plaza pad
     const padW = cfg.w + 6;

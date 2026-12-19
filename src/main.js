@@ -860,7 +860,9 @@ function updateStreet(dt) {
   }
   if (nearest) {
     if (best < 9) visitStop(nearest.place);
-    setAction(nearest.place.enterLabel, () => enterPlace(nearest.place.id));
+    // the villa is walked into through its own gate and door, so it offers no enter button
+    if (nearest.place.id === 'villa') setAction(null);
+    else setAction(nearest.place.enterLabel, () => enterPlace(nearest.place.id));
   } else {
     setAction(null);
   }
