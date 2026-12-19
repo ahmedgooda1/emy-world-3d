@@ -309,7 +309,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // A blind arch, a bench and a lantern sit in that line, so the opening frames a place.
   const ARCH_X = -4.35;
   const archStone = mat(0xd6c19a, { roughness: 0.9 });
-  const archDark = mat(0x6d5a3e, { roughness: 0.96 });
+  const archDark = mat(0x4e4029, { roughness: 0.97 });
   const archFaceZ = streetZ - WALL_T; // 19.6: the courtyard face of the gate wall
   // the recess: a darker panel set a hair behind the face, so the arch has depth
   const recess = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.0), archDark);
@@ -337,6 +337,38 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   archInner.rotation.x = Math.PI / 2;
   archInner.position.set(ARCH_X, 2.15, archFaceZ + 0.02);
   group.add(archInner);
+  // a bougainvillea climbing the gate wall either side of the arch. At twelve metres the
+  // carved detail barely reads, but a planted wall reads at any distance, and it gives the
+  // doorway a silhouette instead of a lit plane.
+  const vineLeafA = mat(0x3f6b38, { roughness: 0.9 });
+  const vineLeafB = mat(0x4f7a44, { roughness: 0.9 });
+  const vineBloom = mat(0xb03a6a, { roughness: 0.85 });
+  [-6.15, -2.62].forEach((vx, vi) => {
+    for (let i = 0; i < 26; i++) {
+      const t = i / 25;
+      const y = 0.7 + t * 3.9;
+      const wob = Math.sin(i * 1.7 + vi) * 0.34;
+      const r = 0.26 + ((i * 7) % 5) * 0.035;
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 7, 5), i % 2 ? vineLeafA : vineLeafB);
+      leaf.position.set(vx + wob, y, archFaceZ - 0.18 - ((i * 3) % 4) * 0.05);
+      leaf.scale.set(1, 0.78, 0.6);
+      group.add(leaf);
+      if (i % 3 === 0) {
+        const bloom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.55, 6, 4), vineBloom);
+        bloom.position.set(vx + wob + 0.16, y + 0.14, archFaceZ - 0.26);
+        group.add(bloom);
+      }
+    }
+  });
+  // a strand across the top of the arch, so the two columns are one plant
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.24, 7, 5), i % 2 ? vineLeafB : vineLeafA);
+    leaf.position.set(-6.15 + t * 3.53, 4.55 + Math.sin(t * Math.PI) * 0.28, archFaceZ - 0.2);
+    leaf.scale.set(1, 0.8, 0.6);
+    group.add(leaf);
+  }
+
   // a stone bench under it
   const benchSeat = box(1.7, 0.09, 0.46, 0xc7b18a);
   benchSeat.position.set(ARCH_X, 0.45, archFaceZ - 0.62);
