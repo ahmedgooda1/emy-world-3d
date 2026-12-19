@@ -47,7 +47,7 @@ function paving() {
       const shade = 176 + ((r * 7 + q * 5) % 4) * 9;
       g.fillStyle = `rgb(${shade},${shade - 18},${shade - 52})`;
       g.fillRect(x + 2, y + 2, 60, 60);
-      g.fillStyle = 'rgba(120,100,74,0.35)';
+      g.fillStyle = 'rgba(104,86,62,0.55)';
       g.fillRect(x, y, 64, 2);
       g.fillRect(x, y, 2, 64);
     }
@@ -55,7 +55,7 @@ function paving() {
   pavingTex = new THREE.CanvasTexture(c);
   pavingTex.colorSpace = THREE.SRGBColorSpace;
   pavingTex.wrapS = pavingTex.wrapT = THREE.RepeatWrapping;
-  pavingTex.repeat.set(5, 5);
+  pavingTex.repeat.set(9, 7);
   return pavingTex;
 }
 
@@ -99,6 +99,33 @@ function palmAt(x, z, height = 6) {
     g.add(leaf);
   }
   return g;
+}
+
+let waterTex = null;
+function waterRipples() {
+  if (waterTex) return waterTex;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#3f9fbe';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 90; i++) {
+    const y = (i * 37) % 256;
+    const w = 40 + ((i * 53) % 150);
+    const x = (i * 71) % 256;
+    g.strokeStyle = i % 3 === 0 ? 'rgba(226,248,252,0.30)' : 'rgba(28,104,128,0.22)';
+    g.lineWidth = 1 + (i % 3);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.bezierCurveTo(x + w * 0.3, y - 5, x + w * 0.6, y + 5, x + w, y);
+    g.stroke();
+  }
+  waterTex = new THREE.CanvasTexture(c);
+  waterTex.colorSpace = THREE.SRGBColorSpace;
+  waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+  waterTex.repeat.set(2.5, 3.5);
+  return waterTex;
 }
 
 export function buildVilla({ group, addCollider, toWorld }) {
@@ -229,7 +256,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
   pool.position.set(0, 0, 14.4);
   const water = new THREE.Mesh(
     new THREE.BoxGeometry(3.6, 0.12, 5.0),
-    new THREE.MeshStandardMaterial({ color: 0x4aa6c8, roughness: 0.12, metalness: 0.25 })
+    new THREE.MeshStandardMaterial({ map: waterRipples(), roughness: 0.14, metalness: 0.35 })
   );
   water.position.y = 0.06;
   pool.add(water);
