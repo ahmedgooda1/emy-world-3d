@@ -977,6 +977,11 @@ function toggleDrive() {
     driving = false;
     sound.engineStop();
     player.root.visible = true;
+    if (emy.root.parent === car.root) {
+      car.root.remove(emy.root);
+      scene.add(emy.root);
+      emy.play('idle');
+    }
     emy.root.visible = true;
     // step out on the kerb side, not into the road
     player.root.position.set(car.state.x + Math.cos(car.state.heading) * 1.6, 0, car.state.z - Math.sin(car.state.heading) * 1.6);
@@ -991,6 +996,10 @@ function toggleDrive() {
     return;
   }
   driving = true;
+  car.root.add(emy.root);
+  emy.root.position.copy(car.seat);
+  emy.root.rotation.set(0, 0, 0);
+  emy.play('sit');
   sound.engineStart();
   cam.dist = 9;
   toast('دوس بالچويستيك عشان تمشي', 3000);
@@ -1164,8 +1173,15 @@ function updateStreet(dt) {
     player.root.position.set(car.state.x, car.state.y || 0, car.state.z);
     player.root.rotation.y = car.state.heading;
     player.root.visible = false;
-    emy.root.position.set(car.state.x + 0.4, 0, car.state.z);
-    emy.root.visible = false;
+    // Emy rides along in the passenger seat: this game is the two of them, and she should not
+    // vanish the moment he drives off
+    if (emy.root.parent !== car.root) {
+      car.root.add(emy.root);
+      emy.root.position.copy(car.seat);
+      emy.root.rotation.set(0, 0, 0);
+      emy.play('sit');
+    }
+    emy.root.visible = true;
     camTarget.set(car.state.x, 1.5, car.state.z);
     cam.yaw = car.state.heading + Math.PI;
     setAction('انزل', () => toggleDrive());

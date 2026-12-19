@@ -18,50 +18,103 @@ function mat(color, extra = {}) {
 
 export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }) {
   const root = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.62, 3.7), mat(color));
-  body.position.y = 0.72;
-  root.add(body);
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.24, 3.5), mat(0x24202a, { roughness: 0.8 }));
-  lower.position.y = 0.42;
-  root.add(lower);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.56, 1.7), mat(0x2b1b3a, { roughness: 0.3, metalness: 0.4 }));
-  cabin.position.set(0, 1.2, -0.15);
-  root.add(cabin);
-  const glassMat = mat(0x9fc4d8, { roughness: 0.15, metalness: 0.6, transparent: true, opacity: 0.55 });
-  const screen = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.42, 0.06), glassMat);
-  screen.position.set(0, 1.2, 0.72);
+
+  // the shape, front to back: bumper, bonnet, raked screen, greenhouse with a narrower roof,
+  // rear window, boot, and the lamps set into the faces rather than floating over them
+  const bodyMat = mat(color);
+  const darkMat = mat(0x24202a, { roughness: 0.85 });
+  const glassMat = mat(0x9fc4d8, { roughness: 0.12, metalness: 0.5, transparent: true, opacity: 0.5 });
+
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.34, 3.66), bodyMat);
+  sill.position.y = 0.72;
+  root.add(sill);
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.26, 3.40), darkMat);
+  chassis.position.y = 0.44;
+  root.add(chassis);
+
+  const bonnet = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.14, 1.06), bodyMat);
+  bonnet.position.set(0, 0.95, 1.16);
+  root.add(bonnet);
+
+  const boot = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.14, 0.74), bodyMat);
+  boot.position.set(0, 0.95, -1.42);
+  root.add(boot);
+
+  // the greenhouse: roof narrower than the body, and the glass raked in from the beltline
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.10, 1.30), bodyMat);
+  roof.position.set(0, 1.56, -0.08);
+  root.add(roof);
+
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.66, 0.05), glassMat);
+  screen.position.set(0, 1.28, 0.60);
+  screen.rotation.x = -0.52;
   root.add(screen);
 
+  const rearScreen = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.58, 0.05), glassMat);
+  rearScreen.position.set(0, 1.29, -0.74);
+  rearScreen.rotation.x = 0.46;
+  root.add(rearScreen);
+
+  [-1, 1].forEach((sx) => {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 1.16), glassMat);
+    side.position.set(sx * 0.655, 1.26, -0.07);
+    root.add(side);
+    // the A and C pillars that hold the roof up, so the glass does not look pasted on
+    const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.08), bodyMat);
+    aPillar.position.set(sx * 0.66, 1.26, 0.55);
+    aPillar.rotation.x = -0.50;
+    root.add(aPillar);
+    const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 0.10), bodyMat);
+    cPillar.position.set(sx * 0.64, 1.27, -0.72);
+    cPillar.rotation.x = 0.44;
+    root.add(cPillar);
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.08), darkMat);
+    mirror.position.set(sx * 0.80, 1.12, 0.62);
+    root.add(mirror);
+  });
+
+  // lamps sit on the faces of the body, not in the air in front of them
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xc22820 });
+  [-0.52, 0.52].forEach((hx) => {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.16, 0.05), headMat);
+    lamp.position.set(hx, 0.86, 1.845);
+    root.add(lamp);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.05), tailMat);
+    tail.position.set(hx, 0.88, -1.845);
+    root.add(tail);
+  });
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.12, 0.04), darkMat);
+  grille.position.set(0, 0.80, 1.845);
+  root.add(grille);
+  [-1, 1].forEach((sz) => {
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.16, 0.12), darkMat);
+    bumper.position.set(0, 0.60, sz * 1.82);
+    root.add(bumper);
+  });
+
+  // wheels hang off pivots so the front pair can actually turn with the steering
   const wheelGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.26, 14);
   const wheelMat = mat(0x191820, { roughness: 0.9 });
   const wheels = [];
-  [[0.92, 1.18], [-0.92, 1.18], [0.92, -1.18], [-0.92, -1.18]].forEach(([wx, wz]) => {
+  const frontPivots = [];
+  [[0.92, 1.18, true], [-0.92, 1.18, true], [0.92, -1.18, false], [-0.92, -1.18, false]].forEach(([wx, wz, front]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx, 0.37, wz);
     const w = new THREE.Mesh(wheelGeo, wheelMat);
     w.rotation.z = Math.PI / 2;
-    w.position.set(wx, 0.37, wz);
-    root.add(w);
+    pivot.add(w);
+    root.add(pivot);
     wheels.push(w);
-  });
-
-  const headMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
-  [-0.58, 0.58].forEach((hx) => {
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.06), headMat);
-    lamp.position.set(hx, 0.78, 1.86);
-    root.add(lamp);
-  });
-  const tailMat = new THREE.MeshBasicMaterial({ color: 0x8a1a1a });
-  [-0.6, 0.6].forEach((hx) => {
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.06), tailMat);
-    lamp.position.set(hx, 0.8, -1.86);
-    root.add(lamp);
+    if (front) frontPivots.push(pivot);
   });
 
   root.position.set(x, 0, z);
   root.rotation.y = heading;
   scene.add(root);
 
-  const state = { speed: 0, heading, x, z, fuel: 100, engine: false };
-
+  const state = { speed: 0, heading, x, z, fuel: 100, engine: false, steerAngle: 0 };
   // a box around the car, so it cannot be driven through a wall
   function blocked(nx, nz, colliders) {
     const hw = 1.0;
@@ -121,14 +174,20 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
 
     // wheels roll, and the front pair leans into the turn
     const spin = state.speed * dt * 3.2;
-    wheels.forEach((w, i) => {
+    wheels.forEach((w) => {
       w.rotation.x += spin;
-      if (i < 2) w.rotation.y = steer * 0.4;
+    });
+    state.steerAngle += ((steer * 0.5) - state.steerAngle) * Math.min(1, dt * 10);
+    frontPivots.forEach((p) => {
+      p.rotation.y = state.steerAngle;
     });
 
     if (hasFuel && Math.abs(state.speed) > 0.05) state.fuel = Math.max(0, state.fuel - Math.abs(state.speed) * dt * 0.22);
     return state;
   }
 
-  return { root, state, update };
+  // where a passenger sits, in the car's own space
+  const seat = new THREE.Vector3(-0.44, 0.12, 0.22);
+
+  return { root, state, update, seat };
 }

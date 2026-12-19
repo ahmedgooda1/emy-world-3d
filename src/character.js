@@ -425,6 +425,7 @@ export function createCharacter(opts = {}) {
     idle: mixer.clipAction(clips.idle),
     walk: mixer.clipAction(clips.walk),
     run: mixer.clipAction(clips.run),
+    sit: mixer.clipAction(clips.sit),
   };
   actions.idle.play();
 
@@ -512,5 +513,23 @@ function makeClips() {
     q('hips', 'position[y]', [0, 1.8, 3.6], [0.6, 0.606, 0.6]),
   ]);
 
-  return { walk, run, idle };
+  // sitting: hips folded, knees down, hands resting forward. Used for the passenger seat, so the
+  // character does not stand up through the car roof.
+  const sit = new THREE.AnimationClip('sit', 2.4, [
+    q('hipL', 'rotation[x]', [0, 1.2, 2.4], [-1.42, -1.44, -1.42]),
+    q('hipR', 'rotation[x]', [0, 1.2, 2.4], [-1.42, -1.44, -1.42]),
+    q('kneeL', 'rotation[x]', [0, 1.2, 2.4], [1.46, 1.44, 1.46]),
+    q('kneeR', 'rotation[x]', [0, 1.2, 2.4], [1.46, 1.44, 1.46]),
+    q('ankleL', 'rotation[x]', [0, 1.2, 2.4], [0.06, 0.06, 0.06]),
+    q('ankleR', 'rotation[x]', [0, 1.2, 2.4], [0.06, 0.06, 0.06]),
+    q('shoulderL', 'rotation[x]', [0, 1.2, 2.4], [-0.42, -0.40, -0.42]),
+    q('shoulderR', 'rotation[x]', [0, 1.2, 2.4], [-0.42, -0.40, -0.42]),
+    q('elbowL', 'rotation[x]', [0, 1.2, 2.4], [-0.55, -0.52, -0.55]),
+    q('elbowR', 'rotation[x]', [0, 1.2, 2.4], [-0.55, -0.52, -0.55]),
+    q('hips', 'position[y]', [0, 1.2, 2.4], [0.40, 0.402, 0.40]),
+    q('torso', 'rotation[x]', [0, 1.2, 2.4], [0.06, 0.07, 0.06]),
+    q('head', 'rotation[y]', [0, 1.2, 2.4], [0.06, -0.05, 0.06]),
+  ]);
+
+  return { walk, run, idle, sit };
 }
