@@ -673,11 +673,13 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
 
   // the roof and cornice sit behind the painted wall, never in front of it: a slab that
   // pokes out past the plate reads as a white bar across the painting from the courtyard
-  const roof = box(HOUSE_HALF * 2, 0.35, HOUSE_D, 0x9a7f5c);
-  roof.position.set(0, H + 0.15, (houseFrontZ + houseBack) / 2 - 0.35);
+  // the roof runs over the living room and on over the bedroom wing behind it
+  const roofD = HOUSE_D + 7;
+  const roof = box(HOUSE_HALF * 2, 0.35, roofD, 0x9a7f5c);
+  roof.position.set(0, H + 0.15, (houseFrontZ + houseBack) / 2 - 0.35 - 3.5);
   group.add(roof);
-  const cornice = box(HOUSE_HALF * 2 + 0.1, 0.4, HOUSE_D + 0.1, 0xe8d8b4);
-  cornice.position.set(0, H - 0.25, (houseFrontZ + houseBack) / 2 - 0.4);
+  const cornice = box(HOUSE_HALF * 2 + 0.1, 0.4, roofD + 0.1, 0xe8d8b4);
+  cornice.position.set(0, H - 0.25, (houseFrontZ + houseBack) / 2 - 0.4 - 3.5);
   group.add(cornice);
   // the veranda floor the painting shows under the colonnade: a step, not a slab on the wall
   const verFloor = box(HOUSE_HALF * 2 - 0.4, 0.2, 1.8, 0xd8c3a0);
@@ -1698,6 +1700,159 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     canvas.position.set(px, 2.12, ROOM_BACK + 0.245);
     group.add(canvas);
   });
+
+  // ---------------------------------------------------------------- the bedroom
+  // A rear wing behind the living room's back wall. The wall stays sealed until the room is
+  // finished; the doorway through it is cut in the next pass.
+  const BED_D = 7;
+  const BED_BACK = ROOM_BACK - BED_D; // -14
+  const BED_MID = (ROOM_BACK + BED_BACK) / 2; // -10.5
+  const bedFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(ROOM_HALF * 2, 0.2, BED_D),
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72 })
+  );
+  bedFloor.position.set(0, 0.1, BED_MID);
+  bedFloor.receiveShadow = true;
+  group.add(bedFloor);
+  const bedCeil = new THREE.Mesh(
+    new THREE.BoxGeometry(ROOM_HALF * 2 + 0.4, 0.24, BED_D),
+    new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.95, emissive: 0xd9c6a4, emissiveIntensity: 0.34 })
+  );
+  bedCeil.position.set(0, ROOM_H, BED_MID);
+  group.add(bedCeil);
+  [-1, 1].forEach((sx) => {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, BED_D), roomWallMat);
+    w.position.set(sx * ROOM_HALF, H / 2, BED_MID);
+    w.receiveShadow = true;
+    group.add(w);
+    const p = toWorld(sx * ROOM_HALF, BED_MID);
+    addCollider(p.x, p.z, wallT + 0.1, BED_D);
+  });
+  const rearWall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, H, wallT), roomWallMat);
+  rearWall.position.set(0, H / 2, BED_BACK);
+  rearWall.receiveShadow = true;
+  group.add(rearWall);
+  const prear = toWorld(0, BED_BACK);
+  addCollider(prear.x, prear.z, ROOM_HALF * 2, wallT + 0.1);
+  // skirting all round, matching the living room
+  [[0, ROOM_BACK - 0.19, ROOM_HALF * 2, 0.06], [0, BED_BACK + 0.19, ROOM_HALF * 2, 0.06]].forEach(([x, z, w, d]) => {
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), skirtMat);
+    sk.position.set(x, 0.07, z);
+    group.add(sk);
+  });
+  [-1, 1].forEach((sx) => {
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, BED_D), skirtMat);
+    sk.position.set(sx * (ROOM_HALF - 0.19), 0.07, BED_MID);
+    group.add(sk);
+  });
+
+  if (addInterior) {
+    const a = toWorld(-ROOM_HALF, BED_BACK);
+    const b = toWorld(ROOM_HALF, ROOM_BACK);
+    addInterior(Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z), 3.9);
+  }
+
+  // the bed: frame, mattress, duvet turned back, two pillows, a headboard
+  const bedWood = 0x6b4a2e;
+  const bedGroup = new THREE.Group();
+  bedGroup.position.set(-4.4, 0, BED_MID - 0.6);
+  const bedFrame = box(2.0, 0.34, 2.3, bedWood);
+  bedFrame.position.y = 0.2;
+  bedGroup.add(bedFrame);
+  const headboard = box(2.14, 1.05, 0.12, bedWood);
+  headboard.position.set(0, 0.75, -1.16);
+  bedGroup.add(headboard);
+  const mattress = box(1.9, 0.24, 2.16, 0xf2ead8);
+  mattress.position.y = 0.48;
+  bedGroup.add(mattress);
+  const duvet = box(1.94, 0.16, 1.5, 0xcfd8dd);
+  duvet.position.set(0, 0.63, 0.28);
+  bedGroup.add(duvet);
+  const duvetFold = box(1.94, 0.1, 0.22, 0xe6eef1);
+  duvetFold.position.set(0, 0.7, -0.5);
+  bedGroup.add(duvetFold);
+  [-0.46, 0.46].forEach((px) => {
+    const pil = box(0.78, 0.16, 0.42, 0xf7f1e4);
+    pil.position.set(px, 0.66, -0.92);
+    pil.rotation.x = -0.12;
+    bedGroup.add(pil);
+  });
+  [[-0.92, -1.05], [0.92, -1.05], [-0.92, 1.05], [0.92, 1.05]].forEach(([dx, dz]) => {
+    const leg = box(0.12, 0.2, 0.12, 0x4a3220);
+    leg.position.set(dx, 0.1, dz);
+    bedGroup.add(leg);
+  });
+  group.add(bedGroup);
+  const pbed = toWorld(-4.4, BED_MID - 0.6);
+  addCollider(pbed.x, pbed.z, 2.1, 2.4);
+
+  // nightstands and their lamps
+  const nightMat = 0x7a5533;
+  [[-6.05, -11.35], [-2.75, -11.35]].forEach(([nx, nz]) => {
+    const stand = box(0.48, 0.52, 0.42, nightMat);
+    stand.position.set(nx, 0.26, nz);
+    group.add(stand);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), mat(0xb99a58, { metalness: 0.3, roughness: 0.5 }));
+    knob.position.set(nx, 0.34, nz + 0.22);
+    group.add(knob);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.04, 12), mat(0xb99a58, { metalness: 0.3, roughness: 0.5 }));
+    base.position.set(nx, 0.54, nz);
+    group.add(base);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 8), mat(0xb99a58, { metalness: 0.3, roughness: 0.5 }));
+    stem.position.set(nx, 0.68, nz);
+    group.add(stem);
+    const shade = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.17, 0.18, 16, 1, true),
+      mat(0xf6e2bc, { side: THREE.DoubleSide, emissive: 0xffb347, emissiveIntensity: 0.25, roughness: 0.95 })
+    );
+    shade.position.set(nx, 0.86, nz);
+    group.add(shade);
+    const pw = toWorld(nx, nz);
+    addCollider(pw.x, pw.z, 0.5, 0.45);
+  });
+
+  // wardrobe on the right wall, doors and handles
+  const ward = new THREE.Group();
+  ward.position.set(ROOM_HALF - 0.42, 0, BED_MID + 0.4);
+  const wardBody = box(0.72, 2.3, 2.2, 0x8a6238);
+  wardBody.position.y = 1.15;
+  ward.add(wardBody);
+  [-0.54, 0.54].forEach((dz) => {
+    const door = box(0.06, 2.14, 1.0, 0x9c7040);
+    door.position.set(-0.38, 1.15, dz);
+    ward.add(door);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 8), mat(0xb99a58, { metalness: 0.5, roughness: 0.4 }));
+    handle.position.set(-0.44, 1.15, dz + (dz < 0 ? 0.42 : -0.42));
+    ward.add(handle);
+  });
+  const wardTop = box(0.8, 0.06, 2.26, 0x7a5533);
+  wardTop.position.y = 2.33;
+  ward.add(wardTop);
+  group.add(ward);
+  const pward = toWorld(ROOM_HALF - 0.42, BED_MID + 0.4);
+  addCollider(pward.x, pward.z, 0.8, 2.3);
+
+  // a rug under the bed and a bench at its foot
+  const bedRug = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.03, 3.0), new THREE.MeshStandardMaterial({ color: 0x8a5a4a, roughness: 0.95 }));
+  bedRug.position.set(-4.4, 0.225, BED_MID - 0.4);
+  group.add(bedRug);
+  const bench = box(1.5, 0.36, 0.46, 0x6b4a2e);
+  bench.position.set(-4.4, 0.34, BED_MID + 1.15);
+  group.add(bench);
+
+  // light: a pendant over the bed and a warm fill for the room
+  const bedLight = new THREE.PointLight(0xffdcb0, 13, 11, 2);
+  bedLight.position.set(-4.4, ROOM_H - 0.6, BED_MID - 0.4);
+  group.add(bedLight);
+  const bedPendant = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), mat(0x3a3028));
+  bedPendant.position.set(-4.4, ROOM_H - 0.3, BED_MID - 0.4);
+  group.add(bedPendant);
+  const bedShade = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.3, 0.26, 18, 1, true),
+    mat(0xf6e2bc, { side: THREE.DoubleSide, emissive: 0xffb347, emissiveIntensity: 0.3, roughness: 0.95 })
+  );
+  bedShade.position.set(-4.4, ROOM_H - 0.62, BED_MID - 0.4);
+  group.add(bedShade);
 
   return { fan, roomLight };
   // ---- static geometry merge -------------------------------------------------------
