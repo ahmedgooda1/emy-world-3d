@@ -639,11 +639,12 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const courtKey = new THREE.PointLight(0xffe4bc, 42, 24, 2);
   courtKey.position.set(doorCx, 4.2, houseFrontZ + 6.0);
   group.add(courtKey);
-  const courtLow = new THREE.PointLight(0xffd9a6, 16, 18, 2);
+  const courtLow = new THREE.PointLight(0xffd9a6, 12, 18, 2);
   courtLow.position.set(doorCx, 1.9, houseFrontZ + 3.2);
   group.add(courtLow);
-  const doorSpill = new THREE.PointLight(0xffd2a2, 8, 7, 2);
-  doorSpill.position.set(doorCx, 1.75, houseFrontZ - 1.5);
+  // kept low and set back: at 8/0.9m it put a white specular blob on his shoulders
+  const doorSpill = new THREE.PointLight(0xffd2a2, 3, 9, 2);
+  doorSpill.position.set(doorCx, 2.6, houseFrontZ - 2.2);
   group.add(doorSpill);
 
   // ---------------------------------------------------------------- the living room
