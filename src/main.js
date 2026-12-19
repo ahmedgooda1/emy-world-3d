@@ -807,10 +807,14 @@ function enterPlace(id, silent = false) {
   if (!room.person && PEOPLE[id]) {
     const def = PEOPLE[id];
     const person = createCharacter({ top: def.look.top, lower: def.look.lower, girl: def.look.girl, hair: def.look.hair, height: 0.97 });
-    const hx = room.hotspot ? room.hotspot.x : 0;
-    const hz = room.hotspot ? room.hotspot.z : 0;
-    person.root.position.set(hx + 1.6, 0, hz + 1.4);
-    person.root.rotation.y = Math.atan2(-(hx + 1.6), -(hz + 1.4));
+    // beside the door, not on the hotspot: the hotspot sits in the middle of the room, which in the
+    // cinema means the middle of the seat bank. The entrance walkway is always open floor.
+    const dx = room.door ? room.door.x : 0;
+    const dz = room.door ? room.door.z : 0;
+    const px = dx + 1.9;
+    const pz = dz - 2.4;
+    person.root.position.set(px, 0, pz);
+    person.root.rotation.y = Math.atan2(-px, -pz);
     room.scene.add(person.root);
     person.play('idle');
     room.person = { def, char: person, place: id };
