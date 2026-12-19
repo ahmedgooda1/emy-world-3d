@@ -119,22 +119,47 @@ function mosaic() {
   return mosaicTex;
 }
 
+function frondGeo(len = 2.5, w = 0.62) {
+  // a flat tapered strip that droops: reads as a palm frond, not a cone on a pole
+  const seg = 5;
+  const g = new THREE.PlaneGeometry(w, len, 1, seg);
+  const pos = g.attributes.position;
+  for (let k = 0; k < pos.count; k++) {
+    const y = pos.getY(k);
+    const t = (y + len / 2) / len; // 0 at the base, 1 at the tip
+    pos.setX(k, pos.getX(k) * (1 - t * 0.72));
+    pos.setZ(k, -t * t * len * 0.42);
+  }
+  g.computeVertexNormals();
+  g.translate(0, len / 2, 0); // base at the origin
+  return g;
+}
+
 function palmAt(x, z, height = 6) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, height, 8), mat(0x8a6a44));
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.3, height, 8), mat(0x8a6a44));
   trunk.position.y = height / 2;
   trunk.castShadow = true;
   g.add(trunk);
-  const leafMat = mat(0x3f6b3a);
-  for (let i = 0; i < 7; i++) {
-    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.34, 2.6, 4), leafMat);
-    const a = (i / 7) * Math.PI * 2;
-    leaf.position.set(Math.cos(a) * 1.0, height + 0.35, Math.sin(a) * 1.0);
-    leaf.rotation.z = Math.cos(a) * 0.9;
-    leaf.rotation.x = -Math.sin(a) * 0.9;
+  const leafMat = mat(0x3f6b3a, { side: THREE.DoubleSide });
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), mat(0x4a6f3a));
+  crown.position.y = height + 0.1;
+  crown.castShadow = true;
+  g.add(crown);
+  const n = 11;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (i % 2 ? 0.12 : 0);
+    const outer = i % 3 === 0;
+    const len = outer ? 3.0 : 2.4;
+    const pivot = new THREE.Group();
+    pivot.position.set(0, height + 0.12, 0);
+    pivot.rotation.y = a;
+    const leaf = new THREE.Mesh(frondGeo(len, outer ? 0.7 : 0.56), leafMat);
+    leaf.rotation.x = outer ? 1.25 : 0.85; // outer fronds hang, inner ones lift
     leaf.castShadow = true;
-    g.add(leaf);
+    pivot.add(leaf);
+    g.add(pivot);
   }
   return g;
 }
