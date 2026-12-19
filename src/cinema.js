@@ -95,8 +95,8 @@ export function buildCinema(place) {
   });
 
   // the raked floor: nine tiers stepping up away from the screen
-  const rows = 9;
-  const rowDepth = 1.9;
+  const rows = 8;
+  const rowDepth = 1.7;
   const rise = 0.3;
   const z0 = -D / 2 + 6.2;
   for (let r = 0; r < rows; r++) {
@@ -111,7 +111,9 @@ export function buildCinema(place) {
   }
 
   // the seats: instanced, so 90 seats cost three draw calls
-  const cols = 10;
+  const perBlock = 5;
+  const aisle = 1.9; // a centre aisle: the entrance view runs straight down it to the screen
+  const cols = perBlock * 2;
   const seatMat = m(0x8a2f3a, { roughness: 0.95 });
   const seatGeo = new THREE.BoxGeometry(0.58, 0.14, 0.5);
   const backGeo = new THREE.BoxGeometry(0.58, 0.62, 0.12);
@@ -124,15 +126,18 @@ export function buildCinema(place) {
   for (let r = 0; r < rows; r++) {
     const y = r * rise;
     const z = z0 + r * rowDepth + 0.35;
-    for (let c = 0; c < cols; c++) {
-      const x = (c - (cols - 1) / 2) * 0.86;
-      mat4.makeTranslation(x, y + 0.55, z);
-      seats.setMatrixAt(n, mat4);
-      mat4.makeTranslation(x, y + 0.9, z + 0.26);
-      backs.setMatrixAt(n, mat4);
-      mat4.makeTranslation(x, y + 1.24, z + 0.28);
-      heads.setMatrixAt(n, mat4);
-      n++;
+    for (let b = 0; b < 2; b++) {
+      const s = b === 0 ? -1 : 1;
+      for (let c = 0; c < perBlock; c++) {
+        const x = s * (aisle / 2 + 0.29 + c * 0.86);
+        mat4.makeTranslation(x, y + 0.55, z);
+        seats.setMatrixAt(n, mat4);
+        mat4.makeTranslation(x, y + 0.9, z + 0.26);
+        backs.setMatrixAt(n, mat4);
+        mat4.makeTranslation(x, y + 1.24, z + 0.28);
+        heads.setMatrixAt(n, mat4);
+        n++;
+      }
     }
   }
   [seats, backs, heads].forEach((mesh) => {

@@ -217,7 +217,7 @@ export function buildMall(place) {
   scene.add(esc);
 
   // planters and a bench in the middle of the ground floor
-  [[-5.2, -6], [5.2, 6], [-5.2, 5], [5.2, -5]].forEach(([px, z]) => {
+  [[-5.2, -6], [5.2, 6], [-5.2, 5], [5.2, -5], [-4.4, 8.8], [4.4, 8.8]].forEach(([px, z]) => {
     const box = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.7, 0.7, 12), m(0xb0a892));
     box.position.set(px, 0.35, z);
     scene.add(box);
@@ -238,6 +238,63 @@ export function buildMall(place) {
       leg.position.set(2.4 + s * 1.1, 0.22, z);
       scene.add(leg);
     });
+  });
+
+  // the far end of the concourse: a two-storey feature wall with the centre's name lit on it and
+  // a stepped fountain at its foot, so the view down the middle from the door has somewhere to go
+  const featureZ = -D / 2 + 0.7;
+  const stone = m(0xcbbfa6);
+  const fw = new THREE.Mesh(new THREE.BoxGeometry(11.4, 8.6, 0.5), stone);
+  fw.position.set(0, 4.3, featureZ);
+  scene.add(fw);
+  [-5.9, 5.9].forEach((x) => {
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.75, 8.6, 0.95), m(0xbfb198));
+    pil.position.set(x, 4.3, featureZ + 0.2);
+    scene.add(pil);
+  });
+  const nc = document.createElement('canvas');
+  nc.width = 512;
+  nc.height = 128;
+  const ng = nc.getContext('2d');
+  ng.fillStyle = '#2f4f5a';
+  ng.fillRect(0, 0, 512, 128);
+  ng.fillStyle = '#f3e6c8';
+  ng.font = 'bold 62px sans-serif';
+  ng.textAlign = 'center';
+  ng.textBaseline = 'middle';
+  ng.fillText('إيمي مول', 256, 68);
+  const nameTex = new THREE.CanvasTexture(nc);
+  nameTex.colorSpace = THREE.SRGBColorSpace;
+  const namePanel = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.6, 1.9),
+    new THREE.MeshBasicMaterial({ map: nameTex })
+  );
+  namePanel.position.set(0, 6.5, featureZ + 0.27);
+  scene.add(namePanel);
+  const fwLight = new THREE.PointLight(0xffe7bc, 1.0, 20, 1.4);
+  fwLight.position.set(0, 5.4, featureZ + 3.4);
+  scene.add(fwLight);
+  // the fountain: three stone tiers with water in them
+  [[2.5, 0.55, 0.45], [1.7, 0.95, 0.38], [0.95, 1.35, 0.3]].forEach(([r, y, h]) => {
+    const tier = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.94, h, 18), stone);
+    tier.position.set(0, y, -D / 2 + 3.6);
+    scene.add(tier);
+    const water = new THREE.Mesh(
+      new THREE.CircleGeometry(r - 0.16, 18),
+      new THREE.MeshStandardMaterial({ color: 0x7fb4bd, roughness: 0.15, metalness: 0.35 })
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, y + h / 2 + 0.01, -D / 2 + 3.6);
+    scene.add(water);
+  });
+  // banners hung down the atrium, so the middle of the hall has depth overhead
+  [[2, 0x8a3b34], [-3, 0x2f5a6a], [-8, 0x6a5a2f]].forEach(([z, col]) => {
+    const ban = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.6, 0.07), m(col));
+    ban.position.set(0, 7.5, z);
+    scene.add(ban);
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.08), metal);
+    rod.position.set(0, 8.86, z);
+    scene.add(rod);
   });
 
   addVestibule(scene, { D, doorW, H: 7 });

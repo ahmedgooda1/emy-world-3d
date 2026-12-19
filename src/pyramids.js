@@ -182,15 +182,117 @@ export function buildPyramids(place) {
   const platformEdge = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.08, 7.2), m(0xc9a45c, { metalness: 0.4, roughness: 0.5 }));
   platformEdge.position.set(0, 0.36, -10.2);
   scene.add(platformEdge);
-  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.2, 3.4), granite);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.15, 3.3), m(0x7a6650, { roughness: 0.72 }));
   chest.position.set(0, 0.9, -10.2);
   scene.add(chest);
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.18, 3.52), m(0x3b332c));
-  lid.position.set(0, 1.5, -10.2);
+  const gold = m(0xc9a45c, { metalness: 0.55, roughness: 0.35 });
+  [-1.25, 0, 1.25].forEach((dz) => {
+    const bandM = new THREE.Mesh(new THREE.BoxGeometry(1.97, 0.13, 0.18), gold);
+    bandM.position.set(0, 0.9, -10.2 + dz);
+    scene.add(bandM);
+  });
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.2, 3.44), m(0x8a7358));
+  lid.position.set(0, 1.57, -10.2);
   scene.add(lid);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.1, 3.46), m(0x6d5f4c));
-  rim.position.set(0, 1.42, -10.2);
-  scene.add(rim);
+  // the raised head end with a carved face: without it the coffin reads as a crate
+  const headEnd = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.36, 1.05), m(0x96805f));
+  headEnd.position.set(0, 1.83, -11.35);
+  scene.add(headEnd);
+  const face = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.24, 0.1), gold);
+  face.position.set(0, 1.86, -11.9);
+  scene.add(face);
+  [-0.24, 0.24].forEach((x) => {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.06), m(0x241c14));
+    eye.position.set(x, 1.9, -11.96);
+    scene.add(eye);
+  });
+  const footBand = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.16, 0.55), gold);
+  footBand.position.set(0, 1.6, -8.75);
+  scene.add(footBand);
+
+  // the painted tomb wall behind the sarcophagus: the wall is the painting, the stone courses
+  // only frame it. This is what the view from the door runs toward.
+  const pc = document.createElement('canvas');
+  pc.width = 512;
+  pc.height = 320;
+  const pg = pc.getContext('2d');
+  pg.fillStyle = '#d9bd88';
+  pg.fillRect(0, 0, 512, 320);
+  pg.fillStyle = '#b8894a';
+  pg.fillRect(0, 0, 512, 26);
+  pg.fillRect(0, 294, 512, 26);
+  pg.fillStyle = '#2f5a6a';
+  pg.fillRect(0, 26, 512, 10);
+  pg.fillRect(0, 284, 512, 10);
+  // the winged sun over the door of the tomb
+  pg.fillStyle = '#c9a45c';
+  pg.beginPath();
+  pg.arc(256, 96, 34, 0, Math.PI * 2);
+  pg.fill();
+  pg.fillStyle = '#8a6a2c';
+  pg.beginPath();
+  pg.arc(256, 96, 22, 0, Math.PI * 2);
+  pg.fill();
+  pg.fillStyle = '#c9a45c';
+  for (let i = 1; i <= 4; i++) {
+    pg.beginPath();
+    pg.moveTo(256 - 34 - i * 26, 96 - i * 5);
+    pg.lineTo(256 - 34 - (i - 1) * 26, 96 - 16 - i * 4);
+    pg.lineTo(256 - 34 - (i - 1) * 26, 96 + 10 + i * 3);
+    pg.lineTo(256 - 34 - i * 26, 96 + 6 + i * 4);
+    pg.closePath();
+    pg.fill();
+    pg.beginPath();
+    pg.moveTo(256 + 34 + i * 26, 96 - i * 5);
+    pg.lineTo(256 + 34 + (i - 1) * 26, 96 - 16 - i * 4);
+    pg.lineTo(256 + 34 + (i - 1) * 26, 96 + 10 + i * 3);
+    pg.lineTo(256 + 34 + i * 26, 96 + 6 + i * 4);
+    pg.closePath();
+    pg.fill();
+  }
+  // two seated figures and their offering tables
+  [-1, 1].forEach((s) => {
+    const cx = 256 + s * 132;
+    pg.fillStyle = '#7a3f2c';
+    pg.beginPath();
+    pg.arc(cx, 158, 15, 0, Math.PI * 2);
+    pg.fill();
+    pg.fillRect(cx - 16, 174, 32, 62);
+    pg.fillStyle = '#2f4f3a';
+    pg.fillRect(cx - 20, 236, 44, 12);
+    pg.fillStyle = '#c9a45c';
+    pg.fillRect(cx - 46, 214, 26, 8);
+    pg.fillRect(cx - 50, 222, 34, 6);
+  });
+  // columns of marks either side
+  pg.fillStyle = '#4e3620';
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 9; r++) {
+      const x = 34 + c * 22;
+      const y = 60 + r * 24;
+      pg.fillRect(x, y, 3, 14);
+      pg.fillRect(x - 4, y + 4, 11, 3);
+      pg.fillRect(x + 6, y + 9, 3, 6);
+    }
+    for (let r = 0; r < 9; r++) {
+      const x = 416 + c * 22;
+      const y = 60 + r * 24;
+      pg.fillRect(x, y, 3, 14);
+      pg.fillRect(x - 4, y + 4, 11, 3);
+      pg.fillRect(x + 6, y + 9, 3, 6);
+    }
+  }
+  const paintTex = new THREE.CanvasTexture(pc);
+  paintTex.colorSpace = THREE.SRGBColorSpace;
+  const tombWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(9.2, 5.6),
+    new THREE.MeshBasicMaterial({ map: paintTex })
+  );
+  tombWall.position.set(0, 4.0, -D / 2 + 0.34);
+  scene.add(tombWall);
+  const wallWash = new THREE.PointLight(0xffe0b0, 0.9, 16, 1.4);
+  wallWash.position.set(0, 3.4, -D / 2 + 2.6);
+  scene.add(wallWash);
   // two alabaster jars beside it
   [-2.0, 2.0].forEach((x) => {
     const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.7, 10), m(0xd8cdb4));
