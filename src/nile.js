@@ -52,6 +52,19 @@ export function buildNile(place) {
     return mesh;
   };
 
+  // the low sun and two bands of haze, so the sky is a golden hour and not a flat peach
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(1.9, 30), new THREE.MeshBasicMaterial({ color: 0xfff0c0 }));
+  sunDisc.position.set(-4.0, 6.2, -34.0);
+  scene.add(sunDisc);
+  [[9.0, 0.14], [11.6, 0.1], [14.2, 0.07]].forEach(([y, o], i) => {
+    const band = new THREE.Mesh(
+      new THREE.PlaneGeometry(W + 26, 1.6 + i * 0.9),
+      new THREE.MeshBasicMaterial({ color: 0xffd8a8, transparent: true, opacity: o })
+    );
+    band.position.set(0, y, -33.0 + i * 0.5);
+    scene.add(band);
+  });
+
   // ---- the river: a wide sheet of water with a lighter band of reflected sky
   const river = new THREE.Mesh(new THREE.PlaneGeometry(W + 26, 26), water);
   river.rotation.x = -Math.PI / 2;
@@ -129,8 +142,9 @@ export function buildNile(place) {
   sailShape.lineTo(-2.4, 1.35);
   sailShape.closePath();
   const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape), sailCloth);
-  sail.position.set(0.1, 0.2, -0.15);
-  sail.rotation.y = Math.PI / 2;
+  sail.position.set(0.1, 0.2, 0.05);
+  sail.rotation.y = 0.12;
+  sail.rotation.z = 0.03;
   boat.add(sail);
   // a red pennant at the masthead
   const pennant = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.22), m(0xc0453f, { side: THREE.DoubleSide }));
@@ -174,7 +188,7 @@ export function buildNile(place) {
   fsailShape.lineTo(-1.4, 0.7);
   fsailShape.closePath();
   const fsail = new THREE.Mesh(new THREE.ShapeGeometry(fsailShape), sailCloth);
-  fsail.rotation.y = Math.PI / 2;
+  fsail.rotation.y = 0.35;
   far.add(fsail);
   far.position.set(-6.2, 0.0, -11.5);
   far.rotation.y = 0.5;
