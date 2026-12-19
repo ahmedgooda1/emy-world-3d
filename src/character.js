@@ -299,43 +299,36 @@ export function createCharacter(opts = {}) {
   // arms, hanging with a slight bend at the elbow
   function arm(side) {
     const s = side === 'L' ? 1 : -1;
-    const shoulder = joint(torso, `shoulder${side}`, 0.086 * s, 0.252, 0);
-    shoulder.rotation.z = 0.13 * s;
-    // a deltoid cap in the shirt colour, so the arm grows out of the shoulder instead of
-    // hanging beside it as a separate tube
-    const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), topMat);
-    deltoid.position.set(0, 0.004, 0);
-    deltoid.scale.set(1.15, 0.95, 1.05);
-    shoulder.add(deltoid);
-    // a short sleeve ending above the elbow, with a rolled cuff, so a bare forearm shows below
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.085, 3, 10), topMat);
-    upper.position.y = -0.062;
+    const shoulder = joint(torso, `shoulder${side}`, 0.088 * s, 0.258, 0);
+    shoulder.rotation.z = 0.09 * s;
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.12, 3, 9), topMat);
+    upper.position.y = -0.082;
     shoulder.add(upper);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.0315, 0.0305, 0.028, 14), trimMat);
-    cuff.position.y = -0.114;
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.029, 0.022, 12), trimMat);
+    cuff.position.y = -0.158;
     shoulder.add(cuff);
-    const elbow = joint(shoulder, `elbow${side}`, 0, -0.126, 0);
+    const elbow = joint(shoulder, `elbow${side}`, 0, -0.165, 0);
     elbow.rotation.x = 0.16;
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.0235, 0.105, 3, 10), skinMat);
-    fore.position.y = -0.078;
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.10, 3, 9), skinMat);
+    fore.position.y = -0.072;
     elbow.add(fore);
     // hand: palm, four fingers and a thumb, hanging open
     const hand = new THREE.Group();
     hand.name = `hand${side}`;
-    hand.position.y = -0.152;
-    const palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.0195, 0.030, 3, 10), skinMat);
-    palm.position.y = -0.014;
-    palm.scale.set(1.05, 1, 0.66);
+    hand.position.y = -0.140;
+    const palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.0165, 0.026, 3, 8), skinMat);
+    palm.position.y = -0.012;
+    palm.scale.set(1.05, 1, 0.62);
     hand.add(palm);
     for (let i = 0; i < 4; i++) {
-      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0062, 0.032, 2, 6), skinMat);
-      f.position.set(-0.0125 + i * 0.0086, -0.050, 0.001);
+      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.028, 2, 6), skinMat);
+      f.position.set(-0.0105 + i * 0.0072, -0.044, 0.001);
       f.rotation.z = (i - 1.5) * 0.06;
       f.rotation.x = 0.10;
       hand.add(f);
     }
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0072, 0.024, 2, 6), skinMat);
-    thumb.position.set(0.020, -0.026, 0.007);
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0065, 0.022, 2, 6), skinMat);
+    thumb.position.set(0.017, -0.022, 0.006);
     thumb.rotation.z = -0.95;
     hand.add(thumb);
     elbow.add(hand);
