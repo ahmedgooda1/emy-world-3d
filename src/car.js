@@ -134,6 +134,12 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
     hub.rotation.z = Math.PI / 2;
     hub.position.x = Math.sign(wx) * 0.155;
     pivot.add(hub);
+    // a dark wheel well on the body side, a little larger than the tyre, so the wheel sits in an
+    // arch instead of hanging off a flat red panel
+    const well = new THREE.Mesh(new THREE.CircleGeometry(0.50, 18), mat(0x171219, { roughness: 0.95 }));
+    well.position.set(Math.sign(wx) * 0.795, 0.37, wz);
+    well.rotation.y = Math.sign(wx) * Math.PI / 2;
+    root.add(well);
     root.add(pivot);
     wheels.push(w);
     if (front) frontPivots.push(pivot);

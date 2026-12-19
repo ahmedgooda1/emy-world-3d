@@ -253,8 +253,10 @@ emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
 const STREET_FOLK = [
   {
     id: 'sabir',
-    near: 'cafe',
-    side: 1,
+    // on the pavement in front of the cafe frontage, not off its entrance vector: the entrance
+    // vector points into the road, which is where he used to stand
+    x: -78,
+    z: 6.2,
     name: 'عم صابر',
     role: 'قاعد على الكرسي قدام القهوة',
     greet: 'أهلاً يا أحمد. اقعد، الدنيا لسه بتفتح والشارع فاضي.',
@@ -268,19 +270,9 @@ const STREET_FOLK = [
 ];
 
 const streetPeople = STREET_FOLK.map((def) => {
-  const spot = world.places.get(def.near);
   const ch = createCharacter({ top: def.look.top, lower: def.look.lower, girl: def.look.girl, hair: def.look.hair, height: 0.97 });
-  let x = 0;
-  let z = 0;
-  if (spot) {
-    const dx = spot.entrance.x - spot.center.x;
-    const dz = spot.entrance.z - spot.center.z;
-    const len = Math.hypot(dx, dz) || 1;
-    const ox = dx / len;
-    const oz = dz / len;
-    x = spot.entrance.x + ox * 3.2 - oz * def.side * 3.0;
-    z = spot.entrance.z + oz * 3.2 + ox * def.side * 3.0;
-  }
+  const x = def.x;
+  const z = def.z;
   ch.root.position.set(x, world.heightAt ? world.heightAt(x, z) : 0, z);
   ch.root.rotation.y = Math.atan2(startPos.x - x, startPos.z - z);
   ch.play('idle');
