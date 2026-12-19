@@ -340,9 +340,10 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // a bougainvillea mass on the gate wall, on one side of the arch only. Two symmetric columns
   // mirrored the door opening and read as a garland hung across it; one irregular bank of
   // planting reads as a distant wall instead.
-  const vineLeafA = mat(0x3f6b38, { roughness: 0.9 });
-  const vineLeafB = mat(0x4f7a44, { roughness: 0.9 });
-  const vineBloom = mat(0xb03a6a, { roughness: 0.85 });
+  // three greens and no flowers: coloured dots on a green mass read as a tomato plant
+  const vineLeafA = mat(0x35602f, { roughness: 0.9 });
+  const vineLeafB = mat(0x44703a, { roughness: 0.9 });
+  const vineLeafC = mat(0x517d45, { roughness: 0.9 });
   for (let i = 0; i < 76; i++) {
     const t = i / 75;
     // a wedge that is wide at the ground and thins as it climbs
@@ -350,15 +351,11 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     const spread = 1.25 * (1 - t * 0.72);
     const off = Math.sin(i * 2.3) * spread + Math.sin(i * 0.7) * 0.25;
     const r = 0.062 + ((i * 7) % 6) * 0.015;
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 6, 4), i % 2 ? vineLeafA : vineLeafB);
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 6, 4), [vineLeafA, vineLeafB, vineLeafC][i % 3]);
     leaf.position.set(-5.9 + off, y, archFaceZ - 0.14 - ((i * 3) % 5) * 0.055);
-    leaf.scale.set(1, 0.8, 0.62);
+    leaf.scale.set(1, 0.72, 0.5);
+    leaf.rotation.set(0.3 * Math.sin(i), i * 0.7, 0.4 * Math.cos(i * 1.3));
     group.add(leaf);
-    if (i % 5 === 2) {
-      const bloom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.55, 5, 4), vineBloom);
-      bloom.position.set(-5.9 + off + 0.1, y + 0.1, archFaceZ - 0.24);
-      group.add(bloom);
-    }
   }
 
   // a stone bench under it
@@ -370,21 +367,41 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     leg.position.set(ARCH_X + dx, 0.21, archFaceZ - 0.62);
     group.add(leg);
   });
-  // a lantern on the jamb, so the bright rectangle has a warm point in it
-  const lanternArm = box(0.06, 0.06, 0.34, 0x3a3a40);
-  lanternArm.position.set(ARCH_X + 1.12, 2.55, archFaceZ - 0.2);
+  // a wall lantern on the jamb, so the bright rectangle has a warm point in it. It is built as a
+  // housing - back plate, corner posts, hood, finial - because a bare emissive box twelve metres
+  // away reads as a white ball floating in the doorway.
+  const lanternX = ARCH_X + 1.12;
+  const lanternZ = archFaceZ - 0.34;
+  const lanternIron = 0x2f2f34;
+  const backPlate = box(0.05, 0.44, 0.3, lanternIron);
+  backPlate.position.set(lanternX, 2.36, archFaceZ - 0.14);
+  group.add(backPlate);
+  const lanternArm = box(0.05, 0.05, 0.32, lanternIron);
+  lanternArm.position.set(lanternX, 2.6, archFaceZ - 0.26);
   group.add(lanternArm);
-  const lanternBody = box(0.24, 0.34, 0.24, 0x3a3a40);
-  lanternBody.position.set(ARCH_X + 1.12, 2.33, archFaceZ - 0.34);
-  group.add(lanternBody);
+  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.14, 4), mat(lanternIron, { metalness: 0.5, roughness: 0.6 }));
+  hood.rotation.y = Math.PI / 4;
+  hood.position.set(lanternX, 2.53, lanternZ);
+  group.add(hood);
+  const lanternFoot = box(0.26, 0.04, 0.26, lanternIron);
+  lanternFoot.position.set(lanternX, 2.17, lanternZ);
+  group.add(lanternFoot);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    const post = box(0.024, 0.34, 0.024, lanternIron);
+    post.position.set(lanternX + sx * 0.1, 2.35, lanternZ + sz * 0.1);
+    group.add(post);
+  });
   const lanternGlass = new THREE.Mesh(
-    new THREE.BoxGeometry(0.17, 0.25, 0.17),
-    new THREE.MeshStandardMaterial({ color: 0xffe6b8, emissive: 0xffb968, emissiveIntensity: 1.1, roughness: 0.6 })
+    new THREE.BoxGeometry(0.16, 0.3, 0.16),
+    new THREE.MeshStandardMaterial({ color: 0xffdcae, emissive: 0xffa94f, emissiveIntensity: 0.4, roughness: 0.55, transparent: true, opacity: 0.8 })
   );
-  lanternGlass.position.set(ARCH_X + 1.12, 2.33, archFaceZ - 0.34);
+  lanternGlass.position.set(lanternX, 2.35, lanternZ);
   group.add(lanternGlass);
-  const lanternLight = new THREE.PointLight(0xffc286, 4.5, 7, 2);
-  lanternLight.position.set(ARCH_X + 1.12, 2.3, archFaceZ - 0.5);
+  const lanternFinial = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), mat(lanternIron));
+  lanternFinial.position.set(lanternX, 2.62, lanternZ);
+  group.add(lanternFinial);
+  const lanternLight = new THREE.PointLight(0xffc286, 2.6, 6, 2);
+  lanternLight.position.set(lanternX, 2.3, lanternZ - 0.18);
   group.add(lanternLight);
 
   // side walls of the plot. The west wall is a proper garden wall: beyond it sits a
@@ -525,9 +542,13 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
       leaf.castShadow = true;
       g.add(leaf);
     }
-    const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.26 * scale, 8, 6), bloomMat);
-    bloom.position.y = 1.12 * scale;
-    g.add(bloom);
+    for (let i = 0; i < 3; i++) {
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.2 * scale, 8, 6), leafMat2);
+      const a2 = (i / 3) * Math.PI * 2 + 0.6;
+      top.position.set(Math.cos(a2) * 0.13 * scale, (1.05 + (i % 2) * 0.14) * scale, Math.sin(a2) * 0.13 * scale);
+      top.scale.set(1, 0.75, 1);
+      g.add(top);
+    }
     group.add(g);
     const w = toWorld(x, z);
     addCollider(w.x, w.z, 0.9 * scale, 0.9 * scale);
@@ -1553,6 +1574,62 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.14, 12), mat(0x3a3028));
   fitting.position.set(0, ROOM_H - 0.55, 0.5);
   group.add(fitting);
+
+  // cornice round the ceiling, so the walls and the ceiling meet on a moulding and not a seam
+  const corniceMat = mat(0xe8dcc2, { roughness: 0.92 });
+  [-1, 1].forEach((sx) => {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, ROOM_FRONT - ROOM_BACK - 0.1), corniceMat);
+    c.position.set(sx * (ROOM_HALF - 0.07), ROOM_H - 0.09, midZ);
+    group.add(c);
+  });
+  [ROOM_BACK + 0.07, ROOM_FRONT - 0.07].forEach((cz) => {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2 - 0.1, 0.16, 0.14), corniceMat);
+    c.position.set(0, ROOM_H - 0.09, cz);
+    group.add(c);
+  });
+  // a ceiling rose round the light fitting
+  const ceilRose = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.06, 20), corniceMat);
+  ceilRose.position.set(0, ROOM_H - 0.03, 0.5);
+  group.add(ceilRose);
+
+  // two framed pictures over the sofa. A frame with a blank middle reads as a blackboard, so
+  // each carries a small painted scene of its own.
+  const pictureTex = (skyTop, skyLow, ground) => {
+    const c = document.createElement('canvas');
+    c.width = 160;
+    c.height = 210;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 210);
+    grad.addColorStop(0, skyTop);
+    grad.addColorStop(0.62, skyLow);
+    grad.addColorStop(0.63, ground);
+    grad.addColorStop(1, ground);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 160, 210);
+    g.fillStyle = 'rgba(90,60,30,0.55)';
+    g.beginPath();
+    g.moveTo(18, 132); g.lineTo(52, 132); g.lineTo(52, 96); g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(96, 132); g.lineTo(140, 132); g.lineTo(140, 108); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(40,30,20,0.35)';
+    g.fillRect(0, 131, 160, 3);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  [[-1.5, 1.05, '#e8c489', '#f0d6a6', '#b98d5c'], [0.9, 0.85, '#d9b98a', '#e6cfa4', '#a97f52']].forEach(([px, sc, a, b, gr]) => {
+    const fw = 0.9 * sc;
+    const fh = 1.18 * sc;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.06), mat(0xb08b3e, { metalness: 0.45, roughness: 0.45 }));
+    frame.position.set(px, 2.12, ROOM_BACK + 0.21);
+    group.add(frame);
+    const canvas = new THREE.Mesh(
+      new THREE.PlaneGeometry(fw - 0.14, fh - 0.14),
+      new THREE.MeshStandardMaterial({ map: pictureTex(a, b, gr), roughness: 0.9 })
+    );
+    canvas.position.set(px, 2.12, ROOM_BACK + 0.245);
+    group.add(canvas);
+  });
 
   return { fan, roomLight };
   // ---- static geometry merge -------------------------------------------------------
