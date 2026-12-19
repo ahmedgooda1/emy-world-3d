@@ -247,6 +247,76 @@ player.root.position.copy(startPos);
 player.root.rotation.y = START_YAW;
 emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
 
+// ---------------------------------------------------------------- somebody on the street
+// A city with nobody outside reads as empty the moment you walk it, so one person stands on the
+// pavement near the cafe and will talk about the street he lives on.
+const STREET_FOLK = [
+  {
+    id: 'sabir',
+    near: 'cafe',
+    side: 1,
+    name: 'عم صابر',
+    role: 'قاعد على الكرسي قدام القهوة',
+    greet: 'أهلاً يا أحمد. اقعد، الدنيا لسه بتفتح والشارع فاضي.',
+    lines: [
+      'الشارع ده بيفضل هادي لحد المغرب، بعدها يبقى زحمة عربيات وناس.',
+      'لو شفت العربية الحمرا اللي واقفة هناك، دي بتاعة ابن عمي.',
+      'قهوة القهوة دي أحسن قهوة في المدينة، مش هتلاقي زيها.',
+    ],
+    look: { top: 0x8a7a5a, lower: 0x3a3630, girl: false, hair: 0x2a2420 },
+  },
+];
+
+const streetPeople = STREET_FOLK.map((def) => {
+  const spot = world.places.get(def.near);
+  const ch = createCharacter({ top: def.look.top, lower: def.look.lower, girl: def.look.girl, hair: def.look.hair, height: 0.97 });
+  let x = 0;
+  let z = 0;
+  if (spot) {
+    const dx = spot.entrance.x - spot.center.x;
+    const dz = spot.entrance.z - spot.center.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const ox = dx / len;
+    const oz = dz / len;
+    x = spot.entrance.x + ox * 3.2 - oz * def.side * 3.0;
+    z = spot.entrance.z + oz * 3.2 + ox * def.side * 3.0;
+  }
+  ch.root.position.set(x, world.heightAt ? world.heightAt(x, z) : 0, z);
+  ch.root.rotation.y = Math.atan2(startPos.x - x, startPos.z - z);
+  ch.play('idle');
+  scene.add(ch.root);
+  const marker = new THREE.Mesh(
+    new THREE.ConeGeometry(0.13, 0.2, 4),
+    new THREE.MeshBasicMaterial({ color: 0xffb52e, depthWrite: false })
+  );
+  marker.rotation.x = Math.PI;
+  marker.position.y = 1.27;
+  ch.root.add(marker);
+  return { def, char: ch, marker };
+});
+
+function openStreetTalk(per) {
+  sound.talk();
+  talk.open({
+    name: per.def.name,
+    role: per.def.role,
+    line: per.def.greet,
+    choices: [
+      {
+        label: 'إيه أخبار الشارع؟',
+        onClick: () => {
+          sound.talk();
+          talk.say(per.def.lines[Math.floor(Math.random() * per.def.lines.length)], [
+            { label: 'شكراً عم صابر', onClick: () => talk.close() },
+            { label: 'سلام', onClick: () => talk.close() },
+          ]);
+        },
+      },
+      { label: 'سلام', onClick: () => talk.close() },
+    ],
+  });
+}
+
 // a ring of light on the ground at the next stop, instead of anything floating over the player
 const nextMarker = new THREE.Group();
 const markerRing = new THREE.Mesh(
@@ -1294,6 +1364,20 @@ function updateStreet(dt) {
     nextMarker.visible = false;
   }
 
+  // somebody on the street: they breathe, they turn to you, and they will talk
+  let nearFolk = null;
+  let folkD = 1e9;
+  for (const f of streetPeople) {
+    f.char.mixer.update(dt);
+    if (f.marker) f.marker.rotation.y += dt * 1.6;
+    const d = Math.hypot(f.char.root.position.x - player.root.position.x, f.char.root.position.z - player.root.position.z);
+    if (d < 3.4) {
+      const want = Math.atan2(player.root.position.x - f.char.root.position.x, player.root.position.z - f.char.root.position.z);
+      f.char.root.rotation.y = lerpAngle(f.char.root.rotation.y, want, Math.min(1, dt * 5));
+    }
+    if (d < folkD) { folkD = d; nearFolk = f; }
+  }
+
   // nearest place: walk up and the enter button appears
   let nearest = null;
   let best = 1e9;
@@ -1307,6 +1391,12 @@ function updateStreet(dt) {
   }
   if (nearCar()) {
     setAction('اركب العربية', () => toggleDrive());
+    collectibles.update(dt, player.root.position, scene);
+    world.update(dt);
+    return;
+  }
+  if (nearFolk && folkD < 2.6) {
+    setAction(`كلّم ${nearFolk.def.name}`, () => openStreetTalk(nearFolk));
     collectibles.update(dt, player.root.position, scene);
     world.update(dt);
     return;

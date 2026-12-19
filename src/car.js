@@ -74,6 +74,25 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
     root.add(mirror);
   });
 
+  // the cabin is looked straight through the windscreen, so it cannot be an empty box
+  const trimMat = mat(0x2e2530, { roughness: 0.75 });
+  [-0.42, 0.42].forEach((sx) => {
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.46), trimMat);
+    cushion.position.set(sx, 0.50, 0.16);
+    root.add(cushion);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.52, 0.10), trimMat);
+    back.position.set(sx, 0.74, -0.10);
+    back.rotation.x = 0.16;
+    root.add(back);
+  });
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.18, 0.34), trimMat);
+  dash.position.set(0, 1.02, 0.60);
+  root.add(dash);
+  const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 8, 16), mat(0x14121a, { roughness: 0.6 }));
+  wheelRim.position.set(0.42, 1.08, 0.44);
+  wheelRim.rotation.x = -1.05;
+  root.add(wheelRim);
+
   // lamps sit on the faces of the body, not in the air in front of them
   const headMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
   const tailMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
@@ -97,6 +116,7 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
   // wheels hang off pivots so the front pair can actually turn with the steering
   const wheelGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.26, 14);
   const wheelMat = mat(0x191820, { roughness: 0.9 });
+  const rimMat = mat(0xb9c0cc, { metalness: 0.55, roughness: 0.35 });
   const wheels = [];
   const frontPivots = [];
   [[0.92, 1.18, true], [-0.92, 1.18, true], [0.92, -1.18, false], [-0.92, -1.18, false]].forEach(([wx, wz, front]) => {
@@ -105,6 +125,15 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
     const w = new THREE.Mesh(wheelGeo, wheelMat);
     w.rotation.z = Math.PI / 2;
     pivot.add(w);
+    // a lighter rim on the outer face, so the wheel is not a black drum
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.04, 12), rimMat);
+    rim.rotation.z = Math.PI / 2;
+    rim.position.x = Math.sign(wx) * 0.14;
+    pivot.add(rim);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 8), mat(0x8d939e, { metalness: 0.6, roughness: 0.35 }));
+    hub.rotation.z = Math.PI / 2;
+    hub.position.x = Math.sign(wx) * 0.155;
+    pivot.add(hub);
     root.add(pivot);
     wheels.push(w);
     if (front) frontPivots.push(pivot);
@@ -187,7 +216,7 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
   }
 
   // where a passenger sits, in the car's own space
-  const seat = new THREE.Vector3(-0.42, 0.26, 0.16);
+  const seat = new THREE.Vector3(-0.42, 0.18, 0.16);
 
   return { root, state, update, seat };
 }
