@@ -2257,7 +2257,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const baTile = tileTex(6, 6, 'rgb(226,232,230)', '#b9c2c0', 8);
   baTile.repeat.set((BA_X1 - BA_X0) / 1.2, (BA_Z1 - BA_Z0) / 1.2);
   const baFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(BA_X1 - BA_X0, 0.02, BA_Z1 - BA_Z0),
+    new THREE.BoxGeometry(BA_X1 - BA_X0 + 0.26, 0.02, BA_Z1 - BA_Z0 + 0.26),
     new THREE.MeshStandardMaterial({ map: baTile, roughness: 0.55 })
   );
   baFloor.position.set(BA_CX, 0.215, BA_CZ);
@@ -2369,8 +2369,10 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   group.add(baBin);
 
   // shower in the north-west corner: tray, two glass panels, head and tiles
-  const trayStep = box(1.16, 0.12, 1.06, 0xd8dedd);
-  trayStep.position.set(-2.05, 0.28, -7.5);
+  // the tray's edge used to sit on the tile line and showed a warm band underneath it:
+  // the tray now starts below the floor slab, so its edge is closed all the way down
+  const trayStep = box(1.16, 0.26, 1.06, 0xd8dedd);
+  trayStep.position.set(-2.05, 0.23, -7.5);
   group.add(trayStep);
   const tray = box(1.1, 0.06, 1.0, 0xeef2f2);
   tray.position.set(-2.05, 0.37, -7.5);
