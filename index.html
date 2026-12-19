@@ -11,9 +11,16 @@
   <body>
     <canvas id="game"></canvas>
 
+    <div id="chapterCard" class="chapter-card hidden">
+      <div class="chapter-kicker" id="chapterKicker">الفصل الأول</div>
+      <div class="chapter-name" id="chapterName"></div>
+      <div class="chapter-line" id="chapterLine"></div>
+    </div>
+
     <div id="hud" class="hud">
       <div class="chip"><span id="coins">٠</span> 🪙</div>
       <div class="chip" id="stops">محطة ٠ / ١٣</div>
+      <div class="chip chapter-chip" id="chapter">الفصل ١</div>
       <div class="chip" id="love">القرب: أصحاب</div>
       <div class="chip found-chip"><span id="found">٠ / ١٢</span> ✨</div>
     </div>

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { PLACES, TOUR, COPY, byId } from './data/places.js';
+import { CHAPTERS, chapterOf, currentChapter, chapterProgress, chapterComplete, nextChapter, TOTAL_STOPS } from './data/chapters.js';
 import { buildWorld } from './world.js';
 import { createCharacter } from './character.js';
 import { buildInterior } from './interiors.js';
@@ -15,7 +16,7 @@ const el = (id) => document.getElementById(id);
 const SAVE_KEY = 'emyworld3d.save.v1';
 const AR_NUM = (n) => Number(n).toLocaleString('ar-EG', { useGrouping: false });
 
-const state = { coins: 0, love: 0, stopsDone: 0, visited: [], found: [], inside: null, introSeen: false };
+const state = { coins: 0, love: 0, stopsDone: 0, visited: [], found: [], inside: null, introSeen: false, chaptersDone: [], chapterSeen: 0 };
 // nothing is written until the run has a state worth keeping, so a background tab
 // loading the page can never wipe an existing save
 let hydrated = false;
@@ -541,9 +542,29 @@ function toast(text, ms = 3600) {
 function refreshHud() {
   el('coins').textContent = AR_NUM(state.coins);
   el('stops').textContent = `محطة ${AR_NUM(state.stopsDone)} / ١٣`;
+  {
+    const ch = currentChapter(state.visited);
+    if (ch) {
+      const p = chapterProgress(ch, state.visited);
+      el('chapter').textContent = `الفصل ${AR_NUM(ch.n)} · ${AR_NUM(p.done)}/${AR_NUM(p.total)}`;
+    } else {
+      el('chapter').textContent = 'خلصت الحدوتة';
+    }
+  }
   const tier = state.love >= 15 ? 3 : state.love >= 10 ? 2 : state.love >= 5 ? 1 : 0;
   el('love').textContent = `القرب: ${COPY.loveTiers[tier]}`;
   el('found').textContent = `${AR_NUM(state.found.length)} / ${AR_NUM(FOUND_TOTAL)}`;
+}
+
+const AR_ORD = ['الأول', 'التاني', 'التالت', 'الرابع', 'الخامس'];
+let chapterCardTimer = 0;
+function showChapterCard(kicker, name, line, ms = 5200) {
+  el('chapterKicker').textContent = kicker;
+  el('chapterName').textContent = name;
+  el('chapterLine').textContent = line;
+  el('chapterCard').classList.remove('hidden');
+  clearTimeout(chapterCardTimer);
+  chapterCardTimer = setTimeout(() => el('chapterCard').classList.add('hidden'), ms);
 }
 
 function setAction(label, onClick) {
@@ -572,6 +593,8 @@ function saveGame() {
         coins: state.coins,
         love: state.love,
         stopsDone: state.stopsDone,
+        chaptersDone: state.chaptersDone,
+        chapterSeen: state.chapterSeen,
         visited: state.visited,
         found: state.found,
         x: player.root.position.x,
@@ -604,6 +627,8 @@ function applySave(d) {
   state.coins = d.coins || 0;
   state.love = d.love || 0;
   state.stopsDone = d.stopsDone || 0;
+  state.chaptersDone = Array.isArray(d.chaptersDone) ? d.chaptersDone.slice() : [];
+  state.chapterSeen = typeof d.chapterSeen === 'number' ? d.chapterSeen : 0;
   state.visited = Array.isArray(d.visited) ? d.visited.slice() : [];
   state.found = Array.isArray(d.found) ? d.found.slice() : [];
   collectibles.setFound(state.found);
@@ -623,6 +648,8 @@ function resetProgress() {
   state.coins = 0;
   state.love = 0;
   state.stopsDone = 0;
+  state.chaptersDone = [];
+  state.chapterSeen = 0;
   state.visited = [];
   state.found = [];
   collectibles.setFound([]);
@@ -850,9 +877,30 @@ function visitStop(p) {
   state.stopsDone = state.visited.length;
   state.coins += 5;
   refreshHud();
-  const left = 13 - state.stopsDone;
+  const left = TOTAL_STOPS - state.stopsDone;
   toast(`محطة ${AR_NUM(p.tour)}: ${p.name} — ٥ عملات${left > 0 ? ` · فاضل ${AR_NUM(left)}` : ' · خلصت الجولة!'}`, 4200);
+  checkChapters();
   saveGame();
+}
+
+function checkChapters() {
+  const done = chapterOf(state.visited[state.visited.length - 1]);
+  if (done && chapterComplete(done, state.visited) && !state.chaptersDone.includes(done.id)) {
+    state.chaptersDone.push(done.id);
+    state.coins += 12;
+    state.love += 2;
+    refreshHud();
+    const nx = nextChapter(done);
+    showChapterCard(`خلص الفصل ${AR_ORD[done.index]}`, done.name, `${done.done}${nx ? ` · ${nx.line}` : ''}`, 7000);
+    sound.pickup(state.chaptersDone.length + 4);
+    return;
+  }
+  // a chapter opening for the first time: say what it is before the player walks into it
+  const ch = currentChapter(state.visited);
+  if (ch && ch.index > state.chapterSeen) {
+    state.chapterSeen = ch.index;
+    showChapterCard(`الفصل ${AR_ORD[ch.index]}`, ch.name, ch.line, 6200);
+  }
 }
 
 // ---------------------------------------------------------------- movement
@@ -942,7 +990,9 @@ function updateStreet(dt) {
     emyLineTimer += dt;
     if (emyLineTimer > 17) {
       emyLineTimer = 0;
-      toast(COPY.emyLines[emyLineIdx % COPY.emyLines.length], 4200);
+      const ch = currentChapter(state.visited);
+      const pool = ch && ch.emyLines && ch.emyLines.length ? ch.emyLines : COPY.emyLines;
+      toast(pool[emyLineIdx % pool.length], 4200);
       sound.talk();
       emyLineIdx += 1;
     }
