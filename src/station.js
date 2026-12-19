@@ -24,7 +24,7 @@ export function buildStation(place) {
   sun.position.set(-9, 14, 8);
   scene.add(sun);
 
-  const concrete = m(0xb8b4aa);
+  const concrete = m(0x8f8b81);
   const white = m(0xe8e4da);
   const red = m(0xb03a34);
   const dark = m(0x33353a);
@@ -37,6 +37,17 @@ export function buildStation(place) {
   };
 
   box(0, -0.1, 0, W, 0.2, D, concrete);
+  // painted lane lines, so the forecourt reads as a forecourt and not a grey field
+  [-3.3, 3.3].forEach((x) => {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, D - 2), new THREE.MeshBasicMaterial({ color: 0xe8e2cc }));
+    line.position.set(x, 0.02, 0);
+    scene.add(line);
+  });
+  [-6.6, 0, 6.6].forEach((x) => {
+    const box2 = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.02, 0.16), new THREE.MeshBasicMaterial({ color: 0xd8b84a }));
+    box2.position.set(x + 2.3, 0.02, -6.6);
+    scene.add(box2);
+  });
   // a low parapet round the forecourt, with the back wall carrying the door
   box(0, H / 2, -D / 2, W, H, 0.4, m(0xd8d2c4));
   box(-W / 2, 1.4, 0, 0.4, 2.8, D, m(0xd8d2c4));
@@ -54,7 +65,7 @@ export function buildStation(place) {
 
   // the canopy: a slab on four columns, red fascia, strip lights underneath
   const canopyY = 5.4;
-  box(0, canopyY, -2.0, W - 2.4, 0.5, 12.0, white);
+  box(0, canopyY, -2.0, W - 2.4, 0.5, 12.0, m(0xd2cdc0));
   box(0, canopyY - 0.1, -2.0 + 6.0, W - 2.4, 0.7, 0.25, red);
   box(0, canopyY - 0.1, -2.0 - 6.0, W - 2.4, 0.7, 0.25, red);
   [-1, 1].forEach((s) => {
@@ -66,7 +77,7 @@ export function buildStation(place) {
     });
   });
   for (let i = 0; i < 4; i++) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(W - 4, 0.1, 0.6), new THREE.MeshBasicMaterial({ color: 0xfff6e2 }));
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(W - 4, 0.1, 0.34), new THREE.MeshBasicMaterial({ color: 0xfff6e2 }));
     strip.position.set(0, canopyY - 0.3, -6.6 + i * 3.2);
     scene.add(strip);
   }
