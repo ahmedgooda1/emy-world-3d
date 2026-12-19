@@ -816,8 +816,10 @@ function updateStreet(dt) {
     // Emy follows a step behind and to the side
     // she walks a step behind and to the side. The side offset was 0.7, which put her on the
     // very edge of a phone's 30-degree view and cut her in half when they stood together.
-    const behind = new THREE.Vector3(-tmpDir.x, 0, -tmpDir.z).multiplyScalar(1.15);
-    const side = new THREE.Vector3(tmpDir.z, 0, -tmpDir.x).multiplyScalar(0.45);
+    // she stands at his shoulder, not a stride behind: 0.35 back and 0.5 to the side puts her
+    // about 0.6 m from him, close enough to read as standing together
+    const behind = new THREE.Vector3(-tmpDir.x, 0, -tmpDir.z).multiplyScalar(0.35);
+    const side = new THREE.Vector3(tmpDir.z, 0, -tmpDir.x).multiplyScalar(0.5);
     const goal = player.root.position.clone().add(behind).add(side);
     const toGoal = goal.clone().sub(emy.root.position);
     toGoal.y = 0;
