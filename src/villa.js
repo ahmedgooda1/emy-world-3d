@@ -221,27 +221,31 @@ export function buildVilla({ group, addCollider, toWorld }) {
   });
 
   // the pool, off the path so the gate looks straight past it into the water
+  // the pool sits straight ahead of the gate, so the way in is water and mosaic and the
+  // pavement sees it through the opening the painting draws
   const pool = new THREE.Group();
-  pool.position.set(4.6, 0, 13.6);
+  pool.position.set(0, 0, 14.4);
   const water = new THREE.Mesh(
-    new THREE.BoxGeometry(6.0, 0.12, 4.2),
+    new THREE.BoxGeometry(3.6, 0.12, 5.0),
     new THREE.MeshStandardMaterial({ color: 0x4aa6c8, roughness: 0.12, metalness: 0.25 })
   );
   water.position.y = 0.06;
   pool.add(water);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.4, 5.1), new THREE.MeshStandardMaterial({ map: mosaic(), roughness: 0.8 }));
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.4, 5.9), new THREE.MeshStandardMaterial({ map: mosaic(), roughness: 0.8 }));
   rim.position.y = 0.18;
   pool.add(rim);
   // cut the water surface back in over the rim
   water.position.y = 0.4;
   group.add(pool);
-  const pw = toWorld(4.6, 13.6);
-  addCollider(pw.x, pw.z, 6.9, 5.1);
+  const pw = toWorld(0, 14.4);
+  addCollider(pw.x, pw.z, 4.5, 5.9);
 
-  // a path from the gate to the house door
-  const path = box(2.6, 0.06, courtD - 0.4, 0xd7c6a2);
-  path.position.set(0, 0.18, (streetZ + houseFrontZ) / 2);
-  group.add(path);
+  // paving either side of the pool, from the gate to the house door
+  [-1, 1].forEach((sx) => {
+    const path = box(1.9, 0.06, courtD - 0.6, 0xd7c6a2);
+    path.position.set(sx * 3.35, 0.19, (streetZ + houseFrontZ) / 2);
+    group.add(path);
+  });
 
   // palms and planters
   [[-7.4, 11.5], [-7.6, 17.4], [7.6, 17.0]].forEach(([x, z]) => {
@@ -262,7 +266,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
   });
 
   // two loungers by the pool
-  [[1.2, 16.6], [2.6, 16.6]].forEach(([x, z]) => {
+  [[3.4, 15.2], [3.4, 13.3]].forEach(([x, z]) => {
     const l = new THREE.Group();
     l.position.set(x, 0, z);
     const seat = box(0.7, 0.12, 1.9, 0xe8dcc0);

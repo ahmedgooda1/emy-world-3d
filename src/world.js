@@ -1271,7 +1271,7 @@ export function buildWorld(scene) {
   const walkZ = ROAD_HALF + 1.0;
   const props = [
     ['crate', -34, 1, 0.2], ['cart', -27, -1, 0], ['bench', -21, -1, 0],
-    ['tree', -14, 1, 4.6], ['crate', -9, 1, 0.6], ['tree', 3, -1, 4.2],
+    ['tree', -19.6, 1, 4.6], ['crate', -9, 1, 0.6], ['tree', 3, -1, 4.2],
     ['bench', 9, 1, 0], ['crate', 15, -1, 0.1], ['cart', 22, 1, 0],
     ['tree', 30, -1, 4.8], ['bench', 37, -1, 0], ['crate', 44, 1, 0.4],
   ];
