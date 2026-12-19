@@ -243,7 +243,7 @@ export function createCharacter(opts = {}) {
   const glintMat = std(0xfffdf8, { roughness: 0.08 });
   const browMat = std(0x2b1a10, { roughness: 0.5 });
   const lipMat = std(new THREE.Color(skin).multiplyScalar(0.90).getHex(), { roughness: 0.6 });
-  const lipDark = std(new THREE.Color(skin).multiplyScalar(0.62).getHex(), { roughness: 0.65 });
+  const lipDark = std(new THREE.Color(skin).multiplyScalar(0.46).getHex(), { roughness: 0.65 });
   const skinShadow = std(new THREE.Color(skin).multiplyScalar(0.84).getHex(), { roughness: 0.8 });
 
   const EYE_Y = CY + 0.009;
@@ -291,15 +291,15 @@ export function createCharacter(opts = {}) {
   const nostril = addMesh(head, new THREE.SphereGeometry(0.0072, 10, 8), skinShadow, CY - 0.0225, 0, noseZ + 0.001);
   nostril.scale.set(1.15, 0.40, 0.60);
   // mouth: two lips with a darker seam between them, corners lifted a touch
-  const mouthY = CY - 0.036;
+  const mouthY = CY - 0.0335;
   const mouthZ = faceZ(0, mouthY) - 0.001;
-  const upLip = addMesh(head, new THREE.SphereGeometry(0.0105, 14, 12), lipMat, mouthY + 0.0020, 0, mouthZ + 0.001);
-  upLip.scale.set(1.22, 0.19, 0.28);
-  const loLip = addMesh(head, new THREE.SphereGeometry(0.0105, 14, 12), lipMat, mouthY - 0.0022, 0, mouthZ + 0.0015);
-  loLip.scale.set(1.06, 0.22, 0.30);
-  const seam = addMesh(head, new THREE.BoxGeometry(0.0212, 0.0019, 0.004), lipDark, mouthY, 0, mouthZ + 0.0026);
+  const upLip = addMesh(head, new THREE.SphereGeometry(0.0105, 14, 12), lipMat, mouthY + 0.0022, 0, mouthZ + 0.001);
+  upLip.scale.set(1.36, 0.21, 0.28);
+  const loLip = addMesh(head, new THREE.SphereGeometry(0.0105, 14, 12), lipMat, mouthY - 0.0026, 0, mouthZ + 0.0015);
+  loLip.scale.set(1.24, 0.26, 0.30);
+  const seam = addMesh(head, new THREE.BoxGeometry(0.0300, 0.0034, 0.005), lipDark, mouthY, 0, mouthZ + 0.0026);
   for (const sgn of [1, -1]) {
-    const corner = addMesh(head, new THREE.SphereGeometry(0.0032, 8, 8), lipDark, mouthY + 0.0016, 0.0118 * sgn, mouthZ + 0.0015);
+    const corner = addMesh(head, new THREE.SphereGeometry(0.0037, 8, 8), lipDark, mouthY + 0.0016, 0.0148 * sgn, mouthZ + 0.0015);
     corner.scale.set(1, 0.7, 0.6);
   }
 
