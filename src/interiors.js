@@ -16,6 +16,7 @@ import { buildAshrafco } from './ashrafco.js';
 import { buildCafe } from './cafe.js';
 import { buildRest } from './rest.js';
 import { buildDorm } from './dorm.js';
+import { buildFlat } from './flat.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -24,6 +25,7 @@ const VARIANTS = {
   mosque: 'room',
   uni: 'room',
   dorm: 'room',
+  flat: 'room',
   ashrafco: 'room',
   villa: 'room',
   cafe: 'room',
@@ -180,6 +182,8 @@ export function buildInterior(place) {
   if (place.id === 'rest') return buildRest(place);
   // المدينة الجامعية: the dorm room - bed, desk under the window, wardrobe, books
   if (place.id === 'dorm') return buildDorm(place);
+  // شقة أحمد: sofa, kitchenette, the shelf of things he collected
+  if (place.id === 'flat') return buildFlat(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);

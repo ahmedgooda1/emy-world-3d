@@ -155,8 +155,15 @@ export function buildDorm(place) {
   const poster = (x, z, rot, w, h, color) => {
     const p = box(x, 2.0, z, w, h, 0.03, m(color));
     p.rotation.y = rot;
-    const p2 = box(x + Math.sin(rot) * 0.02, 2.0, z + Math.cos(rot) * 0.02, w * 0.86, h * 0.86, 0.02, m(0x2a2a30));
+    const p2 = box(x + Math.sin(rot) * 0.02, 2.0, z + Math.cos(rot) * 0.02, w * 0.84, h * 0.84, 0.02, m(0xd8d2c2));
     p2.rotation.y = rot;
+    // a simple sun-and-hills motif so the poster is artwork, not a black panel
+    const sun = new THREE.Mesh(new THREE.CircleGeometry(Math.min(w, h) * 0.16, 16), m(color));
+    sun.position.set(x + Math.sin(rot) * 0.04, 2.22, z + Math.cos(rot) * 0.04);
+    sun.rotation.y = rot;
+    scene.add(sun);
+    const hill = box(x + Math.sin(rot) * 0.04, 1.72, z + Math.cos(rot) * 0.04, w * 0.8, h * 0.3, 0.01, m(0x6a8a6a));
+    hill.rotation.y = rot;
   };
   poster(W / 2 - 0.18, 1.6, -Math.PI / 2, 0.9, 1.3, 0xd8c070);
   // two on the back wall, one over the bed and one beside the window
