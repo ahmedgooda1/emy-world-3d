@@ -16,7 +16,7 @@ function m(color, extra = {}) {
 export function buildAirport(place) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xcfdde8);
-  scene.fog = new THREE.Fog(0xcfdde8, 44, 78);
+  scene.fog = new THREE.Fog(0xcfdde8, 90, 160);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.95));
   scene.add(new THREE.HemisphereLight(0xe4f0ff, 0x9a9488, 0.8));
@@ -64,18 +64,18 @@ export function buildAirport(place) {
   box(-W / 2 + 0.4, 0.7, 0, 0.5, 1.4, D - 1.6, m(0xc8c2b4));
   box(-W / 2 + 0.4, H - 0.5, 0, 0.5, 0.6, D - 1.6, m(0xc8c2b4));
   // outside: the apron, a tail fin and a fuselage end
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 18), m(0x9a9a94));
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 18), m(0x8e8e88));
   apron.position.set(-W / 2 - 4.6, 0.4, -2);
   scene.add(apron);
   const tail = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 2.4), m(0xe8e8ea));
-  tail.position.set(-W / 2 - 6.4, 2.4, -4);
+  tail.position.set(-W / 2 - 5.0, 3.0, -5.2);
   scene.add(tail);
   const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.6, 1.4), m(0xb03a34));
-  fin.position.set(-W / 2 - 6.4, 3.2, -4);
+  fin.position.set(-W / 2 - 5.0, 3.9, -5.2);
   scene.add(fin);
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 7, 14), m(0xe8e8ea));
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 11, 16), m(0xeceded));
   body.rotation.x = Math.PI / 2;
-  body.position.set(-W / 2 - 6.6, 1.6, 2.5);
+  body.position.set(-W / 2 - 5.4, 2.1, 2.0);
   scene.add(body);
 
   // check-in desks along the back wall, with screens and a bag belt behind each
