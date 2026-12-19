@@ -333,9 +333,10 @@ function updateCamera(dt) {
     const f = window.__freeCam;
     camera.position.set(f.pos[0], f.pos[1], f.pos[2]);
     camera.lookAt(f.target[0], f.target[1], f.target[2]);
-    // the proof camera looks at rooms, not at the back of the player's head
+    // the proof camera looks at rooms, not at the back of the player's head; a passenger riding
+    // in the car stays visible, because she is part of what the frame is meant to show
     player.root.visible = false;
-    emy.root.visible = false;
+    if (emy.root.parent !== car.root) emy.root.visible = false;
     return;
   }
   if (camMode === 'first') {

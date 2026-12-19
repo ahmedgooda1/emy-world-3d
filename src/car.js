@@ -76,7 +76,7 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
 
   // lamps sit on the faces of the body, not in the air in front of them
   const headMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
-  const tailMat = new THREE.MeshBasicMaterial({ color: 0xc22820 });
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
   [-0.52, 0.52].forEach((hx) => {
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.16, 0.05), headMat);
     lamp.position.set(hx, 0.86, 1.845);
@@ -187,7 +187,7 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
   }
 
   // where a passenger sits, in the car's own space
-  const seat = new THREE.Vector3(-0.44, 0.12, 0.22);
+  const seat = new THREE.Vector3(-0.42, 0.26, 0.16);
 
   return { root, state, update, seat };
 }
