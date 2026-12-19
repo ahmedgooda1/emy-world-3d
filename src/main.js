@@ -280,18 +280,20 @@ function updateCamera(dt) {
   ).multiplyScalar(cam.dist);
   let desired = camTarget.clone().add(off);
   if (mode === 'street') {
-    // pull the camera in when a building would sit between it and the player
+    // pull the camera in to the first wall between it and the player. March outward from the
+    // player and keep the last free point: walking inward from the far end picked the first
+    // free spot, which was beyond the wall, so inside the villa the camera sat outside the
+    // house looking at the back of its wall.
     const dir = off.clone().normalize();
-    let found = false;
-    for (let t = 1; t >= 0.22; t -= 0.04) {
+    let best = null;
+    for (let t = 0.22; t <= 1.0001; t += 0.04) {
       const probe = camTarget.clone().add(dir.clone().multiplyScalar(cam.dist * t));
-      if (!cameraBlocked(probe)) {
-        desired = probe;
-        found = true;
-        break;
-      }
+      if (cameraBlocked(probe)) break;
+      best = probe;
     }
-    if (!found) {
+    if (best) {
+      desired = best;
+    } else {
       // nothing free along the line: sit close and above the player rather than inside a wall
       desired = camTarget.clone().add(dir.clone().multiplyScalar(cam.dist * 0.22));
       desired.y = camTarget.y + 0.9;
