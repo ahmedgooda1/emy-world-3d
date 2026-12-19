@@ -309,20 +309,16 @@ function openStreetTalk(per) {
   });
 }
 
-// a ring of light on the ground at the next stop, instead of anything floating over the player
+// a soft column of light at the next stop, instead of anything floating over the player
 const nextMarker = new THREE.Group();
-const markerRing = new THREE.Mesh(
-  new THREE.TorusGeometry(1.6, 0.1, 8, 30),
-  new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.95 })
-);
-markerRing.rotation.x = -Math.PI / 2;
-markerRing.position.y = 0.16;
 const markerBeam = new THREE.Mesh(
   new THREE.CylinderGeometry(0.8, 0.8, 8, 14, 1, true),
   new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
 );
 markerBeam.position.y = 4;
-nextMarker.add(markerRing, markerBeam);
+// the pale ring on the ground was flagged as a stray shape in a proof frame, so only the soft
+// column of light is left to guide the player to the next stop
+nextMarker.add(markerBeam);
 scene.add(nextMarker);
 
 // ---------------------------------------------------------------- camera rig
@@ -1348,8 +1344,6 @@ function updateStreet(dt) {
   if (next) {
     const spot = world.places.get(next.id);
     nextMarker.position.set(spot.entrance.x, 0.12, spot.entrance.z);
-    const pulse = 1 + Math.sin(walked * 1.6) * 0.06;
-    markerRing.scale.setScalar(pulse);
     markerBeam.material.opacity = 0.1 + Math.sin(walked * 1.6) * 0.03;
     nextMarker.visible = true;
   } else {
