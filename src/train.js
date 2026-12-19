@@ -179,19 +179,19 @@ export function buildTrain(place) {
   box(lx - 1.6, 5.0, trainZ, 1.6, 0.1, 0.1, steel);
 
   // ---- the departure board hanging over the platform
-  box(0, 5.0, -1.6, 5.6, 2.0, 0.24, dark);
+  box(-3.6, 5.0, -1.6, 5.6, 2.0, 0.24, dark);
   const boardFace = new THREE.Mesh(
     new THREE.PlaneGeometry(5.3, 1.75),
     new THREE.MeshBasicMaterial({ color: 0x101a22 })
   );
-  boardFace.position.set(0, 5.0, -1.46);
+  boardFace.position.set(-3.6, 5.0, -1.46);
   scene.add(boardFace);
   for (let i = 0; i < 4; i++) {
-    box(-2.2, 5.55 - i * 0.36, -1.45, 3.0, 0.12, 0.03, new THREE.MeshBasicMaterial({ color: 0xd8b84a }));
-    box(1.7, 5.55 - i * 0.36, -1.45, 1.1, 0.12, 0.03, new THREE.MeshBasicMaterial({ color: 0x5ac8a0 }));
+    box(-5.8, 5.55 - i * 0.36, -1.45, 3.0, 0.12, 0.03, new THREE.MeshBasicMaterial({ color: 0xd8b84a }));
+    box(-1.9, 5.55 - i * 0.36, -1.45, 1.1, 0.12, 0.03, new THREE.MeshBasicMaterial({ color: 0x5ac8a0 }));
   }
-  box(0, 6.35, -1.6, 5.9, 0.2, 0.34, steel);
-  [-1, 1].forEach((s) => box(s * 2.6, 6.6, -1.6, 0.1, 0.6, 0.1, steel));
+  box(-3.6, 6.35, -1.6, 5.9, 0.2, 0.34, steel);
+  [-1, 1].forEach((s) => box(-3.6 + s * 2.6, 6.6, -1.6, 0.1, 0.6, 0.1, steel));
 
   // ---- the clock over the platform
   const clockBody = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.24, 24), dark);
