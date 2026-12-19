@@ -63,20 +63,88 @@ export function buildAirport(place) {
   }
   box(-W / 2 + 0.4, 0.7, 0, 0.5, 1.4, D - 1.6, m(0xc8c2b4));
   box(-W / 2 + 0.4, H - 0.5, 0, 0.5, 0.6, D - 1.6, m(0xc8c2b4));
-  // outside: the apron, a tail fin and a fuselage end
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 18), m(0x8e8e88));
-  apron.position.set(-W / 2 - 4.6, 0.4, -2);
+  // outside: an airliner parked at the apron, close enough to the glass to read as an aircraft
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(11, 0.2, 22), m(0x8b8b86));
+  apron.position.set(-W / 2 - 5.2, 0.4, -2);
   scene.add(apron);
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 2.4), m(0xe8e8ea));
-  tail.position.set(-W / 2 - 5.0, 3.0, -5.2);
-  scene.add(tail);
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.6, 1.4), m(0xb03a34));
-  fin.position.set(-W / 2 - 5.0, 3.9, -5.2);
-  scene.add(fin);
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 11, 16), m(0xeceded));
+  // apron lane markings
+  for (let i = 0; i < 5; i++) {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 3.2), m(0xe6e2d2));
+    line.position.set(-W / 2 - 2.6, 0.52, -8 + i * 3.6);
+    scene.add(line);
+  }
+  const AX = -W / 2 - 3.4;            // the aircraft sits 3.4 m beyond the glass
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 15, 18), m(0xf2f2f2));
   body.rotation.x = Math.PI / 2;
-  body.position.set(-W / 2 - 5.4, 2.1, 2.0);
+  body.position.set(AX, 3.4, 1.0);
   scene.add(body);
+  // grey belly, so the tube does not read as a plain white slab
+  const belly = new THREE.Mesh(new THREE.CylinderGeometry(2.02, 2.02, 15, 18, 1, true, Math.PI, Math.PI), m(0xa9aeb3));
+  belly.rotation.x = Math.PI / 2;
+  belly.position.set(AX, 3.4, 1.0);
+  scene.add(belly);
+  // the window line: a dark stripe down the cabin
+  const winBand = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 12.6), m(0x2a3138));
+  winBand.position.set(AX + 1.95, 4.0, 1.0);
+  scene.add(winBand);
+  for (let i = 0; i < 16; i++) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.26), m(0x1d2429));
+    win.position.set(AX + 2.02, 4.0, -4.6 + i * 0.78);
+    scene.add(win);
+  }
+  // red cheat line along the cabin
+  const cheat = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 13.4), m(0xb03a34));
+  cheat.position.set(AX + 1.96, 2.9, 1.0);
+  scene.add(cheat);
+  // tail: a swept fin in red with a white band, and the stabiliser
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.34, 4.6, 3.0), m(0xb03a34));
+  fin.position.set(AX, 6.4, -7.6);
+  fin.rotation.x = -0.22;
+  scene.add(fin);
+  const finBand = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 2.9), m(0xf2f2f2));
+  finBand.position.set(AX, 5.2, -7.6);
+  finBand.rotation.x = -0.22;
+  scene.add(finBand);
+  const stab = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 5.4), m(0xe8e8ea));
+  stab.position.set(AX, 3.6, -8.4);
+  scene.add(stab);
+  // nose cone
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(2.0, 3.0, 18), m(0xf2f2f2));
+  nose.rotation.x = -Math.PI / 2;
+  nose.position.set(AX, 3.4, 9.8);
+  scene.add(nose);
+  // engine under the wing
+  const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 3.4, 14), m(0xd8d8da));
+  engine.rotation.x = Math.PI / 2;
+  engine.position.set(AX + 2.4, 1.7, 2.6);
+  scene.add(engine);
+  const intake = new THREE.Mesh(new THREE.CircleGeometry(0.82, 14), m(0x232a30));
+  intake.rotation.y = Math.PI / 2;
+  intake.position.set(AX + 2.42, 1.7, 4.32);
+  scene.add(intake);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 6.0), m(0xe4e4e6));
+  wing.position.set(AX + 1.0, 2.6, 1.0);
+  wing.rotation.z = -0.06;
+  scene.add(wing);
+  // gear
+  [[-5.2], [3.6]].forEach(([z]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.5, 8), m(0x8c9196));
+    leg.position.set(AX + 0.6, 1.6, z);
+    scene.add(leg);
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.3, 12), m(0x24282c));
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(AX + 0.6, 0.85, z);
+    scene.add(wheel);
+  });
+  // a jet bridge reaching the front door, so the aircraft is parked, not floating
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 1.6), m(0xc8c4b8));
+  bridge.position.set(-W / 2 - 1.3, 2.6, 6.2);
+  scene.add(bridge);
+  // the sky backdrop, far beyond everything
+  const skyFar = new THREE.Mesh(new THREE.PlaneGeometry(80, 30), new THREE.MeshBasicMaterial({ color: 0xdceaf4 }));
+  skyFar.rotation.y = Math.PI / 2;
+  skyFar.position.set(-W / 2 - 40, 8, 0);
+  scene.add(skyFar);
 
   // check-in desks along the back wall, with screens and a bag belt behind each
   for (let i = 0; i < 6; i++) {

@@ -14,3 +14,7 @@ DONE and looked at:
 
 ORDER: pyramids, uni, mall done. Next: cinema, party, station, airport, train, tower, ashrafco,
 cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
+
+## Airport (مطار القاهرة)
+- check-in desks with screens, hanging departure board, seating blocks, stanchion queue, window wall with mullions.
+- Outside: apron ground, tail fin, fuselage, engine nacelle, gear. First pass: the sky plane sat right on the glass and hid them, so no aircraft showed at all. Moved the sky 26 m out, added apron. Second pass: fog (near 44) washed the outside to pale grey - pushed fog to 90/160, moved the aircraft closer and larger. One-pass item: verify the aircraft reads as an aircraft, not a grey slab.
