@@ -68,7 +68,12 @@ function displayCase(x, z, artifact) {
   frame.position.y = 2.07;
   g.add(frame);
   if (artifact) {
-    artifact.position.y = 1.12;
+    // a dark mat and a bigger object: at hall distance a 0.3 m trinket inside a 1 m case is a speck
+    const mat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.02, 0.62), m(0x3b352c));
+    mat.position.y = 1.07;
+    g.add(mat);
+    artifact.position.y = 1.09;
+    artifact.scale.setScalar(1.9);
     g.add(artifact);
   }
   return g;
@@ -303,6 +308,8 @@ export function buildMuseum(place) {
   const maskBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.1, 12), m(0xd8cdb6));
   maskBase.position.y = 0.55;
   maskGroup.add(maskBase);
+  // the whole exhibit is scaled up: at play distance a life-size mask is a coin on a stand
+  maskGroup.scale.setScalar(1.4);
   // the mask itself: a flat gold face plate with the marks standing proud of it, under a
   // striped crown. Everything is a slab, so it reads as a mask from across the hall.
   const gold = m(0xd9a53a, { metalness: 0.75, roughness: 0.3, emissive: 0x4a3208, emissiveIntensity: 0.4 });
