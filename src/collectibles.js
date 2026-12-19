@@ -41,7 +41,7 @@ function body(color, extra = {}) {
   return new THREE.MeshStandardMaterial({
     color,
     emissive: color,
-    emissiveIntensity: 0.85,
+    emissiveIntensity: 0.42,
     roughness: 0.42,
     metalness: 0.08,
     ...extra,
@@ -275,10 +275,10 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-        opacity: 0.75,
+        opacity: 0.32,
       })
     );
-    glow.scale.setScalar(1.5);
+    glow.scale.setScalar(1.1);
     glow.position.y = 0.18;
     group.add(glow);
 
@@ -375,9 +375,9 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
       it.group.position.y = it.baseY + Math.sin(t * 1.7 + it.phase) * 0.07;
       it.group.rotation.y += dt * 0.9;
       const pulse = 0.55 + 0.45 * Math.sin(t * 2.4 + it.phase);
-      it.glow.scale.setScalar(1.25 + pulse * 0.55);
-      it.glow.material.opacity = 0.45 + pulse * 0.4;
-      for (const m of it.mats) m.emissiveIntensity = 0.55 + pulse * 0.75;
+      it.glow.scale.setScalar(1.0 + pulse * 0.4);
+      it.glow.material.opacity = 0.22 + pulse * 0.22;
+      for (const m of it.mats) m.emissiveIntensity = 0.34 + pulse * 0.42;
       const dx = it.group.position.x - playerPos.x;
       const dz = it.group.position.z - playerPos.z;
       if (dx * dx + dz * dz < 1.15 * 1.15) collect(it);
