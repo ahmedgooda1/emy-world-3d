@@ -2473,7 +2473,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   });
   const erCup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.11, 10), mat(0xc0483c));
   erCup.position.set(2.62, 0.83, -13.45);
-  erG.add(cup);
+  erG.add(erCup);
   const erNote = box(0.22, 0.02, 0.28, 0xf2e8d2);
   erNote.position.set(1.95, 0.79, -13.35);
   erNote.rotation.y = 0.2;
