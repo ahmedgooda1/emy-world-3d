@@ -4,6 +4,8 @@ import { PLACES, TOUR, COPY, byId } from './data/places.js';
 import { CHAPTERS, chapterOf, currentChapter, chapterProgress, chapterComplete, nextChapter, TOTAL_STOPS } from './data/chapters.js';
 import { buildWorld } from './world.js';
 import { createCharacter } from './character.js';
+import { PEOPLE, JOBS } from './data/people.js';
+import * as talk from './dialogue.js';
 import { buildInterior } from './interiors.js';
 import { createCollectibles, TOTAL as FOUND_TOTAL } from './collectibles.js';
 import { createRide } from './ride.js';
@@ -16,7 +18,7 @@ const el = (id) => document.getElementById(id);
 const SAVE_KEY = 'emyworld3d.save.v1';
 const AR_NUM = (n) => Number(n).toLocaleString('ar-EG', { useGrouping: false });
 
-const state = { coins: 0, love: 0, stopsDone: 0, visited: [], found: [], inside: null, introSeen: false, chaptersDone: [], chapterSeen: 0 };
+const state = { coins: 0, love: 0, stopsDone: 0, visited: [], found: [], inside: null, introSeen: false, chaptersDone: [], chapterSeen: 0, jobsTaken: [], jobsDone: [], carrying: [], entered: [] };
 // nothing is written until the run has a state worth keeping, so a background tab
 // loading the page can never wipe an existing save
 let hydrated = false;
@@ -541,19 +543,19 @@ function toast(text, ms = 3600) {
 
 function refreshHud() {
   el('coins').textContent = AR_NUM(state.coins);
-  el('stops').textContent = `محطة ${AR_NUM(state.stopsDone)} / ١٣`;
+  el('stops').textContent = `محطة ${frac(state.stopsDone, 13)}`;
   {
     const ch = currentChapter(state.visited);
     if (ch) {
       const p = chapterProgress(ch, state.visited);
-      el('chapter').textContent = `الفصل ${AR_NUM(ch.n)} · ${AR_NUM(p.done)}/${AR_NUM(p.total)}`;
+      el('chapter').textContent = `الفصل ${AR_NUM(ch.n)} · ${frac(p.done, p.total)}`;
     } else {
       el('chapter').textContent = 'خلصت الحدوتة';
     }
   }
   const tier = state.love >= 15 ? 3 : state.love >= 10 ? 2 : state.love >= 5 ? 1 : 0;
   el('love').textContent = `القرب: ${COPY.loveTiers[tier]}`;
-  el('found').textContent = `${AR_NUM(state.found.length)} / ${AR_NUM(FOUND_TOTAL)}`;
+  el('found').textContent = frac(state.found.length, FOUND_TOTAL);
 }
 
 const AR_ORD = ['الأول', 'التاني', 'التالت', 'الرابع', 'الخامس'];
@@ -566,6 +568,9 @@ function showChapterCard(kicker, name, line, ms = 5200) {
   clearTimeout(chapterCardTimer);
   chapterCardTimer = setTimeout(() => el('chapterCard').classList.add('hidden'), ms);
 }
+
+// a fraction has to stay in reading order inside an RTL line, or the phone flips it
+const frac = (a, b) => `\u2066${AR_NUM(a)} / ${AR_NUM(b)}\u2069`;
 
 function setAction(label, onClick) {
   const btn = el('actionBtn');
@@ -594,6 +599,10 @@ function saveGame() {
         love: state.love,
         stopsDone: state.stopsDone,
         chaptersDone: state.chaptersDone,
+        jobsTaken: state.jobsTaken,
+        jobsDone: state.jobsDone,
+        carrying: state.carrying,
+        entered: state.entered,
         chapterSeen: state.chapterSeen,
         visited: state.visited,
         found: state.found,
@@ -628,6 +637,10 @@ function applySave(d) {
   state.love = d.love || 0;
   state.stopsDone = d.stopsDone || 0;
   state.chaptersDone = Array.isArray(d.chaptersDone) ? d.chaptersDone.slice() : [];
+  state.jobsTaken = Array.isArray(d.jobsTaken) ? d.jobsTaken.slice() : [];
+  state.jobsDone = Array.isArray(d.jobsDone) ? d.jobsDone.slice() : [];
+  state.carrying = Array.isArray(d.carrying) ? d.carrying.slice() : [];
+  state.entered = Array.isArray(d.entered) ? d.entered.slice() : [];
   state.chapterSeen = typeof d.chapterSeen === 'number' ? d.chapterSeen : 0;
   state.visited = Array.isArray(d.visited) ? d.visited.slice() : [];
   state.found = Array.isArray(d.found) ? d.found.slice() : [];
@@ -649,6 +662,10 @@ function resetProgress() {
   state.love = 0;
   state.stopsDone = 0;
   state.chaptersDone = [];
+  state.jobsTaken = [];
+  state.jobsDone = [];
+  state.carrying = [];
+  state.entered = [];
   state.chapterSeen = 0;
   state.visited = [];
   state.found = [];
@@ -787,6 +804,18 @@ function enterPlace(id, silent = false) {
     interiorCache.set(id, built);
   }
   const room = interiorCache.get(id);
+  if (!room.person && PEOPLE[id]) {
+    const def = PEOPLE[id];
+    const person = createCharacter({ top: def.look.top, lower: def.look.lower, girl: def.look.girl, hair: def.look.hair, height: 0.97 });
+    const hx = room.hotspot ? room.hotspot.x : 0;
+    const hz = room.hotspot ? room.hotspot.z : 0;
+    person.root.position.set(hx + 1.6, 0, hz + 1.4);
+    person.root.rotation.y = Math.atan2(-(hx + 1.6), -(hz + 1.4));
+    room.scene.add(person.root);
+    person.play('idle');
+    room.person = { def, char: person, place: id };
+    room.hotspot = room.hotspot || { x: 0, z: 0, r: 2 };
+  }
   activeInterior = room;
   mode = 'interior';
   state.inside = id;
@@ -805,6 +834,12 @@ function enterPlace(id, silent = false) {
   el('exitBtn').classList.remove('hidden');
   setAction(null);
   sound.door();
+  if (!state.entered.includes(id)) {
+    state.entered.push(id);
+    const who = PEOPLE[id];
+    if (who && !silent) setTimeout(() => toast(`${who.name}: ${who.greet}`, 5200), 1400);
+    saveGame();
+  }
   sound.setScene(id);
   if (!silent) toast(p.blurb, 4200);
   saveGame();
@@ -883,6 +918,79 @@ function visitStop(p) {
   saveGame();
 }
 
+// ---------------------------------------------------------------- talking and jobs
+function carryingFor(placeId) {
+  return state.carrying.find((c) => c.to === placeId) || null;
+}
+
+function openTalk(per) {
+  const id = per.place;
+  const def = per.def;
+  sound.talk();
+  const job = def.job;
+  const taken = job && state.jobsTaken.includes(job.id);
+  const done = job && state.jobsDone.includes(job.id);
+  const parcel = carryingFor(id);
+  const choices = [];
+
+  // a parcel for this person is the first thing to offer
+  if (parcel) {
+    choices.push({
+      label: `سلّم ${parcel.item}`,
+      primary: true,
+      onClick: () => deliver(parcel),
+    });
+  }
+  if (job && !taken) {
+    choices.push({
+      label: 'عندك شغل؟',
+      onClick: () => {
+        sound.ui();
+        talk.say(job.ask, [
+          { label: 'أيوه، هخده', primary: true, onClick: () => takeJob(job, id) },
+          { label: 'مش دلوقتي', onClick: () => talk.close() },
+        ]);
+      },
+    });
+  }
+  if (job && taken && !done) {
+    choices.push({ label: 'الشغل اللي بعتّه معايا', onClick: () => talk.say(`الشغل ده لـ${PEOPLE[job.to] ? PEOPLE[job.to].name : job.to}. خده هناك.`, [{ label: 'تمام', onClick: () => talk.close() }]) });
+  }
+  choices.push({
+    label: 'اسأل عن المكان',
+    onClick: () => {
+      sound.talk();
+      const line = def.lines[Math.floor(Math.random() * def.lines.length)];
+      talk.say(line, [{ label: 'شكراً', onClick: () => talk.close() }, { label: 'سلام', onClick: () => talk.close() }]);
+    },
+  });
+  choices.push({ label: 'سلام', onClick: () => talk.close() });
+
+  const greet = parcel ? `وصلت! ${parcel.item}؟` : done ? def.job.done : def.greet;
+  talk.open({ name: def.name, role: def.role, line: greet, choices });
+}
+
+function takeJob(job, fromId) {
+  if (!state.jobsTaken.includes(job.id)) state.jobsTaken.push(job.id);
+  state.carrying.push({ jobId: job.id, to: job.to, item: job.item, from: fromId });
+  sound.pickup(2);
+  refreshHud();
+  saveGame();
+  talk.say(`خد ${job.item}. ${PEOPLE[job.to] ? PEOPLE[job.to].name : job.to} مستني.`, [{ label: 'ماشي', primary: true, onClick: () => talk.close() }]);
+  toast(`شغل جديد: وصّل ${job.item} لـ${PEOPLE[job.to] ? PEOPLE[job.to].name : job.to}`, 4200);
+}
+
+function deliver(parcel) {
+  state.carrying = state.carrying.filter((c) => c.jobId !== parcel.jobId);
+  if (!state.jobsDone.includes(parcel.jobId)) state.jobsDone.push(parcel.jobId);
+  state.coins += 10;
+  state.love += 1;
+  refreshHud();
+  saveGame();
+  sound.pickup(5);
+  talk.say(`وصلت ${parcel.item}. خد ١٠ عملات، ومتشكرين.`, [{ label: 'العفو', primary: true, onClick: () => talk.close() }]);
+}
+
 function checkChapters() {
   const done = chapterOf(state.visited[state.visited.length - 1]);
   if (done && chapterComplete(done, state.visited) && !state.chaptersDone.includes(done.id)) {
@@ -891,8 +999,17 @@ function checkChapters() {
     state.love += 2;
     refreshHud();
     const nx = nextChapter(done);
-    showChapterCard(`خلص الفصل ${AR_ORD[done.index]}`, done.name, `${done.done}${nx ? ` · ${nx.line}` : ''}`, 7000);
+    showChapterCard(`خلص الفصل ${AR_ORD[done.index]}`, done.name, done.done, 4600);
     sound.pickup(state.chaptersDone.length + 4);
+    if (nx) {
+      // the next chapter gets its own card once this one has been read
+      state.chapterSeen = Math.max(state.chapterSeen, nx.index - 1);
+      setTimeout(() => {
+        if (currentChapter(state.visited) !== nx) return;
+        state.chapterSeen = nx.index;
+        showChapterCard(`الفصل ${AR_ORD[nx.index]}`, nx.name, nx.line, 5200);
+      }, 4900);
+    }
     return;
   }
   // a chapter opening for the first time: say what it is before the player walks into it
@@ -1109,6 +1226,20 @@ function updateInterior(dt) {
   const hs = activeInterior.hotspot;
   const dHot = Math.hypot(player.root.position.x - hs.x, player.root.position.z - hs.z);
   const place = byId(state.inside);
+
+  // the person in the room is the first thing the button offers when you are near them
+  const per = activeInterior.person;
+  if (per) {
+    per.char.mixer.update(dt);
+    const dPer = Math.hypot(player.root.position.x - per.char.root.position.x, player.root.position.z - per.char.root.position.z);
+    if (dPer < 2.4 && !talk.isOpen()) {
+      setAction(`كلّم ${per.def.name}`, () => openTalk(per));
+      collectibles.update(dt, player.root.position, activeInterior.scene);
+      activeInterior.update(dt);
+      return;
+    }
+  }
+
   if (dHot < hs.r + 0.8) {
     if (state.inside === 'nile' && state.found.length >= FOUND_TOTAL) {
       // all twelve found: the marina's action is the reward, not another coin tap
@@ -1236,7 +1367,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
+window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

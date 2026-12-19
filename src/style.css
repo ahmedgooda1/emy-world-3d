@@ -330,3 +330,38 @@ html, body {
 .chapter-chip {
   background: rgba(255, 196, 120, 0.16) !important;
 }
+
+/* the talk panel sits above the joystick, never over it */
+.talk-panel {
+  position: fixed;
+  left: 50%;
+  bottom: 168px;
+  transform: translateX(-50%);
+  width: min(92vw, 440px);
+  padding: 14px 16px 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(36, 22, 30, 0.96), rgba(22, 14, 20, 0.96));
+  border: 1px solid rgba(255, 217, 138, 0.45);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+  color: #fff3dd;
+  z-index: 45;
+}
+.talk-panel.hidden { display: none; }
+.talk-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.talk-name { font-size: 17px; font-weight: 700; color: #ffd98a; }
+.talk-role { font-size: 12px; opacity: 0.65; }
+.talk-line { font-size: 15px; line-height: 1.7; margin-bottom: 12px; }
+.talk-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.talk-choice {
+  flex: 1 1 44%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 217, 138, 0.4);
+  background: rgba(255, 217, 138, 0.1);
+  color: #fff3dd;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.talk-choice.primary { background: rgba(255, 217, 138, 0.85); color: #2b1b3a; }
