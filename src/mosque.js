@@ -120,7 +120,7 @@ export function buildMosque(place) {
   const pierZ = [-7.6, -3.2, 1.2, 5.6];
   const pierH = 4.6;
   [-1, 1].forEach((side) => {
-    const x = side * 6.4;
+    const x = side * 4.9;
     pierZ.forEach((z) => {
       const pier = new THREE.Mesh(new THREE.BoxGeometry(0.8, pierH, 0.8), stone);
       pier.position.set(x, pierH / 2, z);
@@ -142,25 +142,25 @@ export function buildMosque(place) {
   });
 
   // the mihrab: a recessed niche with a gold frame, in the middle of the qibla wall
-  const niche = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.4, 0.5), m(0x3b2a20));
-  niche.position.set(0, 2.2, -D / 2 + 0.3);
+  const niche = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.6, 0.5), m(0x2f4a3c));
+  niche.position.set(0, 1.8, -D / 2 + 0.3);
   scene.add(niche);
   // a flat semicircle above the niche, facing into the hall: the cylinder version stuck out
   // of the wall as a brown slab
-  const archTop = new THREE.Mesh(new THREE.CircleGeometry(1.3, 22, 0, Math.PI), m(0x3b2a20));
-  archTop.position.set(0, 4.4, -D / 2 + 0.52);
+  const archTop = new THREE.Mesh(new THREE.CircleGeometry(1.1, 22, 0, Math.PI), m(0x2f4a3c));
+  archTop.position.set(0, 3.6, -D / 2 + 0.52);
   scene.add(archTop);
   const nicheFloor = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 0.7), stoneDark);
   nicheFloor.position.set(0, 0.09, -D / 2 + 0.85);
   scene.add(nicheFloor);
-  const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.4, 0.3), gold);
-  frameL.position.set(-1.4, 2.2, -D / 2 + 0.5);
+  const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.6, 0.3), gold);
+  frameL.position.set(-1.2, 1.8, -D / 2 + 0.5);
   scene.add(frameL);
   const frameR = frameL.clone();
-  frameR.position.x = 1.4;
+  frameR.position.x = 1.2;
   scene.add(frameR);
-  const frameArch = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.13, 8, 16, Math.PI), gold);
-  frameArch.position.set(0, 4.4, -D / 2 + 0.5);
+  const frameArch = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.13, 8, 16, Math.PI), gold);
+  frameArch.position.set(0, 3.6, -D / 2 + 0.5);
   scene.add(frameArch);
 
   // the minbar: three steps and a small kiosk beside the niche
