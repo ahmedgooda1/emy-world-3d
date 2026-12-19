@@ -89,7 +89,8 @@ export function buildTrain(place) {
   // the skylight strip along the ridge
   box(0, H - 2.2, 0, W - 2, 0.1, 1.5, new THREE.MeshBasicMaterial({ color: 0xe8f2f8 }));
   // columns down the platform carrying the roof
-  [-12, -6, 0, 6, 12].forEach((x) => {
+  // no column on the door axis: a post in the doorway reads as a bar across the exit
+  [-12, -6, 6, 12].forEach((x) => {
     [-3.0, 6.6].forEach((z) => {
       box(x, H / 2 - 1.6, z, 0.42, H - 3.2, 0.42, m(0xb8b2a4));
       box(x, H - 3.3, z, 1.1, 0.3, 1.1, m(0x9a9488));
