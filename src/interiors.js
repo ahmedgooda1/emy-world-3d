@@ -7,6 +7,7 @@ import { buildPyramids } from './pyramids.js';
 import { buildUni } from './uni.js';
 import { buildMall } from './mall.js';
 import { buildCinema } from './cinema.js';
+import { buildParty } from './party.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -151,6 +152,8 @@ export function buildInterior(place) {
   if (place.id === 'mall') return buildMall(place);
   // the cinema is one raked auditorium facing a big screen
   if (place.id === 'cinema') return buildCinema(place);
+  // the party hall: stage, spots, dance floor, bar
+  if (place.id === 'party') return buildParty(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);
