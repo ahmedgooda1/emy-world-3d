@@ -278,7 +278,7 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
     const group = new THREE.Group();
     group.position.set(x, y, z);
     const model = buildModel(def.kind, def.color);
-    model.scale.setScalar(1.25);
+    model.scale.setScalar(0.75);
     group.add(model);
 
     const mats = [];
@@ -296,7 +296,7 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
         opacity: 0.32,
       })
     );
-    glow.scale.setScalar(1.1);
+    glow.scale.setScalar(0.8);
     glow.position.y = 0.18;
     group.add(glow);
 
@@ -368,7 +368,7 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
       const oz = dz / len;
       const x = spot.entrance.x + ox * 2.6 - oz * def.street.side * 3.4;
       const z = spot.entrance.z + oz * 2.6 + ox * def.street.side * 3.4;
-      const y = (world.heightAt(x, z) || 0) + 1.0;
+      const y = (world.heightAt(x, z) || 0) + 0.78;
       spawn(def, x, y, z, scene);
     });
   }
@@ -380,7 +380,7 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
       const b = room.bounds;
       const x = def.side * Math.max(1.2, b.maxX - 1.9);
       const z = b.minZ + def.depth * (b.maxZ - b.minZ);
-      spawn(def, x, 1.0, z, room.scene);
+      spawn(def, x, 0.78, z, room.scene);
     });
   }
 
@@ -393,7 +393,7 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
       it.group.position.y = it.baseY + Math.sin(t * 1.7 + it.phase) * 0.07;
       it.group.rotation.y += dt * 0.9;
       const pulse = 0.55 + 0.45 * Math.sin(t * 2.4 + it.phase);
-      it.glow.scale.setScalar(1.0 + pulse * 0.4);
+      it.glow.scale.setScalar(0.72 + pulse * 0.3);
       it.glow.material.opacity = 0.22 + pulse * 0.22;
       for (const m of it.mats) m.emissiveIntensity = 0.34 + pulse * 0.42;
       const dx = it.group.position.x - playerPos.x;

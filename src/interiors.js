@@ -149,7 +149,7 @@ export function buildInterior(place) {
   const W = 11, D = deep ? 26 : 13, H = deep ? 7 : 6.5;
   const bounds = { minX: -W / 2 + 0.5, maxX: W / 2 - 0.5, minZ: -D / 2 + 0.5, maxZ: D / 2 - 0.5 };
 
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0x4a3a30));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), m(0x54423a));
   const runner = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, D - 1), m(0x5f2431));
   runner.position.y = 0.02;
   floor.position.y = -0.1;
@@ -159,7 +159,7 @@ export function buildInterior(place) {
     scene.add(runner);
   }
 
-  const wallMat = m(deep ? (hall ? 0x6a4a44 : terrace ? 0x6f5a44 : 0x6b5140) : 0x3a2a30);
+  const wallMat = m(deep ? (hall ? 0x6a4a44 : terrace ? 0x6f5a44 : 0x6b5140) : 0x6b5140);
   if (!deep) {
     const walls = [
       [0, H / 2, -D / 2, W, H, 0.3],
@@ -531,11 +531,19 @@ export function buildInterior(place) {
   }
   scene.add(hotspot);
 
-  const ambient = new THREE.HemisphereLight(0xffe6c4, 0x4a3a34, deep ? 1.25 : 0.42);
+  // every room sits at the hall's light level. a dim room has to earn it; before this the
+  // small rooms read as black boxes you walked into with a torch.
+  const ambient = new THREE.HemisphereLight(0xffe6c4, 0x4a3a34, 1.25);
   scene.add(ambient);
-  const warm = new THREE.PointLight(0xffc98a, deep ? 15 : 14, deep ? 22 : 18, 2);
+  const warm = new THREE.PointLight(0xffc98a, 15, deep ? 22 : 20, 2);
   warm.position.set(0, H - 0.6, deep ? 6 : 1);
   scene.add(warm);
+  if (!deep) {
+    // a second lamp toward the door end, so the half of the room you walk in through reads too
+    const front = new THREE.PointLight(0xffd2a0, 12, 16, 2);
+    front.position.set(0, H - 1.4, D / 2 - 3.2);
+    scene.add(front);
+  }
   const screenLight = new THREE.PointLight(0xa8c0ff, 40, 20, 2);
   screenLight.position.set(0, 3.0, -D / 2 + 1.4);
   scene.add(screenLight);
