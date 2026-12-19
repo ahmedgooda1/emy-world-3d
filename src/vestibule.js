@@ -67,12 +67,18 @@ export function addVestibule(scene, { D, doorW, H, floorColor = 0x9c8a70 }) {
   );
   sky.position.set(0, h * 0.5, z0 + depth - 0.13);
   scene.add(sky);
-  const winBar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.4, 0.05), stoneDark);
+  const winBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.4, 0.05), band);
   winBar.position.set(0, h * 0.5, z0 + depth - 0.12);
   scene.add(winBar);
   const winSill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.3, 0.12, 0.24), stoneDark);
   winSill.position.set(0, h * 0.5 - 1.26, z0 + depth - 0.2);
   scene.add(winSill);
+
+  // the wall above the vestibule roof: without this the room's sky shows over the top of the
+  // doorway, which reads as a hole in the wall
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(doorW + 1.0, 4.2, 0.3), stone);
+  cap.position.set(0, h + 2.1, z0 + 0.06);
+  scene.add(cap);
 
   // the vestibule's own light, dimmer than the room, so the doorway reads as a way out
   const lamp = new THREE.PointLight(0xffdca8, 1.2, 11, 1.6);
