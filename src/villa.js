@@ -1610,25 +1610,53 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
 
   // two framed pictures over the sofa. A frame with a blank middle reads as a blackboard, so
   // each carries a small painted scene of its own.
+  // a small painted landscape: sky, a low sun, two dune lines and a palm, so the frame holds
+  // a picture and not a beige panel
   const pictureTex = (skyTop, skyLow, ground) => {
     const c = document.createElement('canvas');
     c.width = 160;
     c.height = 210;
     const g = c.getContext('2d');
-    const grad = g.createLinearGradient(0, 0, 0, 210);
+    const grad = g.createLinearGradient(0, 0, 0, 150);
     grad.addColorStop(0, skyTop);
-    grad.addColorStop(0.62, skyLow);
-    grad.addColorStop(0.63, ground);
-    grad.addColorStop(1, ground);
+    grad.addColorStop(1, skyLow);
     g.fillStyle = grad;
-    g.fillRect(0, 0, 160, 210);
-    g.fillStyle = 'rgba(90,60,30,0.55)';
+    g.fillRect(0, 0, 160, 150);
+    g.fillStyle = 'rgba(255,238,200,0.85)';
     g.beginPath();
-    g.moveTo(18, 132); g.lineTo(52, 132); g.lineTo(52, 96); g.closePath(); g.fill();
+    g.arc(104, 96, 15, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = ground;
     g.beginPath();
-    g.moveTo(96, 132); g.lineTo(140, 132); g.lineTo(140, 108); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(40,30,20,0.35)';
-    g.fillRect(0, 131, 160, 3);
+    g.moveTo(0, 150);
+    g.bezierCurveTo(40, 132, 92, 156, 160, 138);
+    g.lineTo(160, 210);
+    g.lineTo(0, 210);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(60,40,24,0.55)';
+    g.beginPath();
+    g.moveTo(0, 168);
+    g.bezierCurveTo(50, 158, 100, 178, 160, 164);
+    g.lineTo(160, 210);
+    g.lineTo(0, 210);
+    g.closePath();
+    g.fill();
+    // a palm, drawn as a trunk and six drooping fronds
+    g.strokeStyle = 'rgba(48,32,20,0.8)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(44, 168);
+    g.quadraticCurveTo(40, 140, 46, 122);
+    g.stroke();
+    g.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const a = -0.35 - i * 0.42;
+      g.beginPath();
+      g.moveTo(46, 122);
+      g.quadraticCurveTo(46 + Math.cos(a) * 16, 122 + Math.sin(a) * 16, 46 + Math.cos(a) * 26, 122 + Math.sin(a) * 26 + 7);
+      g.stroke();
+    }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
