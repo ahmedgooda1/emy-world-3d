@@ -1,0 +1,288 @@
+// ---------------------------------------------------------------- sound
+// Everything here is synthesised in the browser: no files to download, so it works offline and
+// starts on the first tap rather than waiting on a fetch. One AudioContext, unlocked by the first
+// gesture anywhere on the page, and every play call resumes it again in case the phone suspended it.
+
+let ctx = null;
+let master = null;
+let noiseBuf = null;
+let amb = null;
+let ambZone = null;
+
+function makeNoise(c) {
+  const len = Math.floor(c.sampleRate * 2);
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+export function unlock() {
+  try {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.55;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 6;
+      master.connect(comp);
+      comp.connect(ctx.destination);
+      noiseBuf = makeNoise(ctx);
+      buildAmbient();
+      if (ambZone) applyZone(ambZone, 0.8);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  } catch (e) {
+    // a phone that refuses audio must not take the game down with it
+  }
+}
+
+// ---------------------------------------------------------------- one-shot voices
+const SURFACE = {
+  tile: { filter: 'bandpass', freq: 1500, q: 1.0, decay: 0.085, gain: 0.5, thump: 0 },
+  stone: { filter: 'bandpass', freq: 1050, q: 0.9, decay: 0.11, gain: 0.55, thump: 95 },
+  wood: { filter: 'lowpass', freq: 760, q: 0.7, decay: 0.105, gain: 0.55, thump: 140 },
+  carpet: { filter: 'lowpass', freq: 400, q: 0.6, decay: 0.07, gain: 0.4, thump: 0 },
+  sand: { filter: 'highpass', freq: 1700, q: 0.6, decay: 0.125, gain: 0.32, thump: 0 },
+  street: { filter: 'bandpass', freq: 880, q: 0.8, decay: 0.1, gain: 0.42, thump: 70 },
+};
+
+const PLACE_SURFACE = {
+  cinema: 'carpet',
+  gem: 'stone',
+  pyramids: 'sand',
+  mosque: 'stone',
+  uni: 'stone',
+  dorm: 'wood',
+  ashrafco: 'stone',
+  villa: 'tile',
+  cafe: 'wood',
+  park: 'stone',
+  mall: 'tile',
+  nile: 'wood',
+  party: 'wood',
+  rest: 'tile',
+  zoo: 'street',
+  station: 'stone',
+  bday: 'wood',
+  tower: 'tile',
+  wed: 'carpet',
+  flat: 'wood',
+  train: 'stone',
+  airport: 'tile',
+};
+
+function noiseHit(spec, when, level) {
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  src.playbackRate.value = 0.85 + Math.random() * 0.3;
+  const f = ctx.createBiquadFilter();
+  f.type = spec.filter;
+  f.frequency.value = spec.freq * (0.9 + Math.random() * 0.2);
+  f.Q.value = spec.q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, when);
+  g.gain.linearRampToValueAtTime(spec.gain * level, when + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + spec.decay);
+  src.connect(f);
+  f.connect(g);
+  g.connect(master);
+  src.start(when, Math.random() * 1.2);
+  src.stop(when + spec.decay + 0.02);
+  if (spec.thump) {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(spec.thump * 1.6, when);
+    o.frequency.exponentialRampToValueAtTime(spec.thump * 0.8, when + 0.06);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(spec.thumpGain || 0.12, when);
+    og.gain.exponentialRampToValueAtTime(0.0001, when + 0.09);
+    o.connect(og);
+    og.connect(master);
+    o.start(when);
+    o.stop(when + 0.1);
+  }
+}
+
+function tone(freq, when, dur, level, type = 'sine', endFreq = null) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, when);
+  if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, when + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, when);
+  g.gain.linearRampToValueAtTime(level, when + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g);
+  g.connect(master);
+  o.start(when);
+  o.stop(when + dur + 0.02);
+}
+
+let stepAcc = 0;
+let stepSide = 0;
+let steps = 0;
+let doors = 0;
+
+// distance walked this frame, in metres, plus which room he is in
+export function moved(dist, placeId) {
+  if (!ctx || dist <= 0) return;
+  stepAcc += dist;
+  if (stepAcc < 0.66) return;
+  stepAcc = 0;
+  stepSide = 1 - stepSide;
+  steps++;
+  const surf = placeId ? PLACE_SURFACE[placeId] || 'stone' : 'street';
+  const spec = SURFACE[surf];
+  const when = ctx.currentTime + 0.005;
+  noiseHit(spec, when, 0.85 + Math.random() * 0.3);
+  // a second, quieter scuff a hair later so a step is not a single click
+  noiseHit(spec, when + 0.045 + Math.random() * 0.02, 0.28);
+}
+
+export function door() {
+  if (!ctx) return;
+  doors++;
+  const t = ctx.currentTime;
+  // a wooden door: a low creak sweeping up, then the latch
+  tone(150, t, 0.32, 0.16, 'sawtooth', 96);
+  noiseHit({ filter: 'lowpass', freq: 620, q: 0.8, decay: 0.16, gain: 0.3 }, t + 0.02, 1);
+  noiseHit({ filter: 'bandpass', freq: 2400, q: 1.4, decay: 0.05, gain: 0.22 }, t + 0.3, 1);
+}
+
+export function ui() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  tone(880, t, 0.06, 0.1, 'triangle', 1320);
+}
+
+export function pickup() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  tone(784, t, 0.12, 0.12, 'triangle');
+  tone(1175, t + 0.08, 0.16, 0.1, 'triangle');
+}
+
+export function talk() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  for (let i = 0; i < 3; i++) tone(420 + i * 90, t + i * 0.055, 0.06, 0.07, 'square');
+}
+
+// ---------------------------------------------------------------- the ambient bed
+function buildAmbient() {
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 420;
+  lp.Q.value = 0.6;
+  const g = ctx.createGain();
+  g.gain.value = 0.0001;
+  src.connect(lp);
+  lp.connect(g);
+  g.connect(master);
+  src.start();
+
+  // slow swell, so the bed breathes instead of hissing
+  const lfo = ctx.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.value = 0.07;
+  const lfoGain = ctx.createGain();
+  lfoGain.gain.value = 0.012;
+  lfo.connect(lfoGain);
+  lfoGain.connect(g.gain);
+  lfo.start();
+
+  const drone = ctx.createOscillator();
+  drone.type = 'sine';
+  drone.frequency.value = 68;
+  const droneGain = ctx.createGain();
+  droneGain.gain.value = 0.0001;
+  drone.connect(droneGain);
+  droneGain.connect(master);
+  drone.start();
+
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = 700;
+  band.Q.value = 1.2;
+
+  amb = { src, lp, g, lfo, lfoGain, drone, droneGain, band };
+}
+
+const ZONE = {
+  street: { lp: 380, gain: 0.055, drone: 66, droneGain: 0.022, lfo: 0.07, swell: 0.014 },
+  nile: { lp: 760, gain: 0.085, drone: 0, droneGain: 0.0001, lfo: 0.22, swell: 0.03 },
+  pyramids: { lp: 900, gain: 0.06, drone: 0, droneGain: 0.0001, lfo: 0.05, swell: 0.025 },
+  cafe: { lp: 520, gain: 0.05, drone: 92, droneGain: 0.008, lfo: 0.13, swell: 0.016 },
+  mosque: { lp: 300, gain: 0.028, drone: 0, droneGain: 0.0001, lfo: 0.04, swell: 0.01 },
+  cinema: { lp: 220, gain: 0.03, drone: 48, droneGain: 0.012, lfo: 0.05, swell: 0.008 },
+  mall: { lp: 470, gain: 0.05, drone: 74, droneGain: 0.014, lfo: 0.09, swell: 0.014 },
+  airport: { lp: 500, gain: 0.055, drone: 60, droneGain: 0.016, lfo: 0.06, swell: 0.012 },
+  station: { lp: 560, gain: 0.05, drone: 58, droneGain: 0.012, lfo: 0.08, swell: 0.012 },
+  train: { lp: 600, gain: 0.055, drone: 54, droneGain: 0.014, lfo: 0.1, swell: 0.014 },
+  party: { lp: 640, gain: 0.06, drone: 55, droneGain: 0.03, lfo: 0.35, swell: 0.03 },
+  park: { lp: 620, gain: 0.045, drone: 0, droneGain: 0.0001, lfo: 0.16, swell: 0.02 },
+  zoo: { lp: 700, gain: 0.045, drone: 0, droneGain: 0.0001, lfo: 0.11, swell: 0.018 },
+  villa: { lp: 340, gain: 0.03, drone: 0, droneGain: 0.0001, lfo: 0.05, swell: 0.01 },
+  flat: { lp: 330, gain: 0.028, drone: 0, droneGain: 0.0001, lfo: 0.05, swell: 0.01 },
+  dorm: { lp: 420, gain: 0.038, drone: 70, droneGain: 0.008, lfo: 0.09, swell: 0.012 },
+  uni: { lp: 420, gain: 0.04, drone: 0, droneGain: 0.0001, lfo: 0.07, swell: 0.012 },
+  gem: { lp: 300, gain: 0.026, drone: 52, droneGain: 0.01, lfo: 0.04, swell: 0.008 },
+  rest: { lp: 480, gain: 0.05, drone: 88, droneGain: 0.01, lfo: 0.14, swell: 0.014 },
+  ashrafco: { lp: 400, gain: 0.04, drone: 0, droneGain: 0.0001, lfo: 0.07, swell: 0.012 },
+  bday: { lp: 560, gain: 0.05, drone: 78, droneGain: 0.014, lfo: 0.2, swell: 0.018 },
+  tower: { lp: 820, gain: 0.06, drone: 0, droneGain: 0.0001, lfo: 0.05, swell: 0.022 },
+  wed: { lp: 480, gain: 0.042, drone: 0, droneGain: 0.0001, lfo: 0.1, swell: 0.014 },
+};
+
+function applyZone(zone, fade = 0.9) {
+  if (!ctx || !amb) return;
+  const z = ZONE[zone] || ZONE.street;
+  const t = ctx.currentTime;
+  amb.lp.frequency.setTargetAtTime(z.lp, t, fade);
+  amb.g.gain.setTargetAtTime(z.gain, t, fade);
+  amb.drone.frequency.setTargetAtTime(z.drone || 60, t, fade);
+  amb.droneGain.gain.setTargetAtTime(z.droneGain, t, fade);
+  amb.lfo.frequency.setTargetAtTime(z.lfo, t, fade);
+  amb.lfoGain.gain.setTargetAtTime(z.swell, t, fade);
+}
+
+// the room he is in decides the bed; null means the street
+export function setScene(placeId) {
+  const zone = placeId || 'street';
+  if (zone === ambZone) return;
+  ambZone = zone;
+  if (ctx && amb) applyZone(zone, 0.7);
+}
+
+export function current() {
+  return { unlocked: !!ctx, state: ctx ? ctx.state : 'none', zone: ambZone, steps, doors, rate: ctx ? ctx.sampleRate : 0 };
+}
+
+// peak level of what the master bus is actually putting out, measured off the live graph. This is
+// how a screenshot-free check can tell a silent build from a sounding one.
+export async function level(ms = 240) {
+  if (!ctx) return 0;
+  const an = ctx.createAnalyser();
+  an.fftSize = 1024;
+  master.connect(an);
+  const buf = new Uint8Array(an.fftSize);
+  let peak = 0;
+  const end = performance.now() + ms;
+  while (performance.now() < end) {
+    await new Promise((r) => setTimeout(r, 16));
+    an.getByteTimeDomainData(buf);
+    for (let i = 0; i < buf.length; i++) {
+      const v = Math.abs(buf[i] - 128) / 128;
+      if (v > peak) peak = v;
+    }
+  }
+  master.disconnect(an);
+  return peak;
+}

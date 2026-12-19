@@ -2292,6 +2292,33 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     kfArt.material = new THREE.MeshBasicMaterial({ map: picTex });
   }
   group.add(kfArt);
+  // the wall either side of the print was still bare: a clock on one side, a jar shelf on the other
+  {
+    const kfWall = KIT_Z1 - 1.065;
+    const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20), mat(0xf4ecdc, { roughness: 0.7 }));
+    clockFace.rotation.x = Math.PI / 2;
+    clockFace.position.set(3.45, 2.22, kfWall);
+    group.add(clockFace);
+    const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 6, 20), mat(0x6b4b32, { roughness: 0.6 }));
+    clockRim.position.set(3.45, 2.22, kfWall + 0.005);
+    group.add(clockRim);
+    [[0.075, 0], [0, 0.115]].forEach(([dx, dy], k) => {
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(k === 0 ? 0.014 : 0.011, k === 0 ? 0.15 : 0.22, 0.008), mat(0x3a2a1e));
+      hand.position.set(3.45 + dx, 2.22 + dy, kfWall + 0.02);
+      group.add(hand);
+    });
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.045, 0.17), mat(0x8a6544, { roughness: 0.8 }));
+    shelf.position.set(6.1, 1.62, kfWall + 0.085);
+    group.add(shelf);
+    [[6.1 - 0.32, 0.11, 0xd9c9a8], [6.1 - 0.04, 0.14, 0xc98f5a], [6.1 + 0.28, 0.09, 0xa85c46]].forEach(([jx, jh, jc]) => {
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, jh * 2, 12), mat(jc, { roughness: 0.5 }));
+      jar.position.set(jx, 1.64 + jh, kfWall + 0.085);
+      group.add(jar);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 12), mat(0x6b4b32, { roughness: 0.6 }));
+      lid.position.set(jx, 1.64 + jh * 2 + 0.015, kfWall + 0.085);
+      group.add(lid);
+    });
+  }
   const kfPot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 12), mat(0xb5875a, { roughness: 0.9 }));
   kfPot.position.set(2.5, 0.15, KIT_Z1 - 0.4);
   group.add(kfPot);

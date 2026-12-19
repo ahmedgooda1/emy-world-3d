@@ -45,7 +45,13 @@ export function buildCinema(place) {
     box((s * (W / 2 + doorW / 2)) / 2, H / 2, D / 2, W / 2 - doorW / 2, H, 0.4, wallMat);
   });
   box(0, H - 0.5, D / 2, doorW, 1.0, 0.4, wallMat);
-  box(0, H, 0, W, 0.3, D, m(0x24211f));
+  box(0, H, 0, W, 0.3, D, m(0x37312c));
+  // ceiling coffers: the flat black lid read as a void in the doorway frame
+  [-7, -1, 5].forEach((cz) => {
+    [-4.4, 4.4].forEach((cx) => {
+      box(cx, H - 0.12, cz, 6.6, 0.06, 5.4, m(0x453d35));
+    });
+  });
 
   // the entrance walkway read as a black void from the doorway: one warm downlight over it
   const walkLight = new THREE.PointLight(0xffe2b8, 1.15, 18, 1.5);
@@ -59,6 +65,10 @@ export function buildCinema(place) {
   const runner = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.03, 5.26), m(0x6b2730));
   runner.position.set(0, 0.025, 9.25);
   scene.add(runner);
+  // the near end of the walkway was still unlit floor: one more lamp over it
+  const walkLight2 = new THREE.PointLight(0xffe2b8, 0.95, 14, 1.4);
+  walkLight2.position.set(0, H - 2.6, 10.9);
+  scene.add(walkLight2);
 
   // the screen: the light in the auditorium comes off it
   const sc = document.createElement('canvas');
@@ -131,9 +141,14 @@ export function buildCinema(place) {
   const seatGeo = new THREE.BoxGeometry(0.58, 0.14, 0.5);
   const backGeo = new THREE.BoxGeometry(0.58, 0.62, 0.12);
   const headGeo = new THREE.BoxGeometry(0.5, 0.18, 0.1);
+  const headMat = m(0xa8414c, { roughness: 0.95 });
   const seats = new THREE.InstancedMesh(seatGeo, seatMat, rows * cols);
   const backs = new THREE.InstancedMesh(backGeo, seatMat, rows * cols);
-  const heads = new THREE.InstancedMesh(headGeo, seatMat, rows * cols);
+  const heads = new THREE.InstancedMesh(headGeo, headMat, rows * cols);
+  // armrests between the seats: without them a block of seats reads as one red mass
+  const armGeo = new THREE.BoxGeometry(0.11, 0.44, 0.52);
+  const armMat = m(0x2b1a1d, { roughness: 0.95 });
+  const arms = new THREE.InstancedMesh(armGeo, armMat, rows * 2 * (perBlock + 1));
   const mat4 = new THREE.Matrix4();
   let n = 0;
   for (let r = 0; r < rows; r++) {
@@ -141,6 +156,11 @@ export function buildCinema(place) {
     const z = z0 + r * rowDepth + 0.35;
     for (let b = 0; b < 2; b++) {
       const s = b === 0 ? -1 : 1;
+      for (let c = 0; c <= perBlock; c++) {
+        const ax = s * (aisle / 2 + c * 0.86);
+        mat4.makeTranslation(ax, y + 0.76, z + 0.05);
+        arms.setMatrixAt(r * 2 * (perBlock + 1) + b * (perBlock + 1) + c, mat4);
+      }
       for (let c = 0; c < perBlock; c++) {
         const x = s * (aisle / 2 + 0.29 + c * 0.86);
         mat4.makeTranslation(x, y + 0.55, z);
@@ -153,7 +173,7 @@ export function buildCinema(place) {
       }
     }
   }
-  [seats, backs, heads].forEach((mesh) => {
+  [seats, backs, heads, arms].forEach((mesh) => {
     mesh.instanceMatrix.needsUpdate = true;
     scene.add(mesh);
   });

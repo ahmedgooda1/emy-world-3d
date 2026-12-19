@@ -6,6 +6,7 @@ import { createCharacter } from './character.js';
 import { buildInterior } from './interiors.js';
 import { createCollectibles, TOTAL as FOUND_TOTAL } from './collectibles.js';
 import { createRide } from './ride.js';
+import * as sound from './sound.js';
 
 await document.fonts.load('700 64px Tajawal').catch(() => {});
 
@@ -400,6 +401,12 @@ function updateCamera(dt) {
 }
 
 // ---------------------------------------------------------------- input
+// audio has to be born from a gesture: this runs on the first tap, and again on any tap after the
+// phone suspends the context, so sound is there on the first press rather than the second
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach((ev) => {
+  window.addEventListener(ev, () => sound.unlock(), { passive: true, capture: true });
+});
+
 const input = { x: 0, y: 0, active: false };
 const keys = new Set();
 const joyBase = el('joyBase');
@@ -521,7 +528,10 @@ function setAction(label, onClick) {
   }
   btn.textContent = label;
   btn.classList.remove('hidden');
-  btn.onclick = onClick;
+  btn.onclick = (e) => {
+    sound.ui();
+    onClick(e);
+  };
 }
 
 // ---------------------------------------------------------------- save / load
@@ -738,6 +748,8 @@ function enterPlace(id, silent = false) {
   cam.pitch = 0.33;
   el('exitBtn').classList.remove('hidden');
   setAction(null);
+  sound.door();
+  sound.setScene(id);
   if (!silent) toast(p.blurb, 4200);
   saveGame();
 }
@@ -758,6 +770,8 @@ function exitInterior(silent = false) {
   cam.dist = 11;
   mode = 'street';
   state.inside = null;
+  sound.door();
+  sound.setScene(null);
   activeInterior = null;
   el('exitBtn').classList.add('hidden');
   setAction(null);
@@ -1038,6 +1052,7 @@ function updateInterior(dt) {
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
+const lastStepAt = new THREE.Vector3();
 let started = false;
 
 function tick() {
@@ -1054,6 +1069,13 @@ function tick() {
   } else if (mode === 'street') updateStreet(dt);
   else updateInterior(dt);
   if (forcePyaw !== null) player.root.rotation.y = forcePyaw;
+
+  {
+    const pp = player.root.position;
+    const d = Math.hypot(pp.x - lastStepAt.x, pp.z - lastStepAt.z);
+    lastStepAt.set(pp.x, 0, pp.z);
+    sound.moved(d, mode === 'interior' ? state.inside : null);
+  }
 
   updateCamera(dt);
   player.mixer.update(dt);
@@ -1132,7 +1154,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
+window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
