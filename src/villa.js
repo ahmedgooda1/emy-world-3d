@@ -264,14 +264,12 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const houseBack = houseFrontZ - HOUSE_D;
   const H = 9.5;
 
-  // the house mass, in the same plaster as the villa in the plate
+  // the house is its walls, not a solid box: the front has the door cut in it, so the room
+  // behind is a room you can see into and walk into from the courtyard
   const houseMat = mat(0xe0cba4);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_HALF * 2, H, HOUSE_D), houseMat);
-  body.position.set(0, H / 2, (houseFrontZ + houseBack) / 2);
-  body.castShadow = true;
-  body.receiveShadow = true;
-  group.add(body);
-  // cornice and parapet, so it reads as a villa rather than a box
+  const roof = box(HOUSE_HALF * 2 + 0.4, 0.35, HOUSE_D + 0.4, 0x9a7f5c);
+  roof.position.set(0, H + 0.15, (houseFrontZ + houseBack) / 2);
+  group.add(roof);
   const cornice = box(HOUSE_HALF * 2 + 0.5, 0.45, HOUSE_D + 0.5, 0xf0e2c0);
   cornice.position.set(0, H - 0.3, (houseFrontZ + houseBack) / 2);
   group.add(cornice);
@@ -290,9 +288,9 @@ export function buildVilla({ group, addCollider, toWorld }) {
   });
 
   // ---------------------------------------------------------------- the living room
-  const ROOM_HALF = 6.8;
-  const ROOM_BACK = -6.6;
-  const ROOM_FRONT = houseFrontZ - 0.35;
+  const ROOM_HALF = HOUSE_HALF; // the room is the house: its walls are the villa's walls
+  const ROOM_BACK = houseBack;
+  const ROOM_FRONT = houseFrontZ;
   const ROOM_H = 3.9;
   const DOOR_W = 1.9;
   const DOOR_H = 2.5;
@@ -314,17 +312,17 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const wallDepth = ROOM_FRONT - ROOM_BACK;
   const midZ = (ROOM_FRONT + ROOM_BACK) / 2;
 
-  // front wall with the door opening
+  // front wall with the door opening, carried up to the full villa height
   [-1, 1].forEach((sx) => {
     const w = ROOM_HALF - DOOR_W / 2;
-    const seg = box(w, ROOM_H, wallT, wallCol);
-    seg.position.set(sx * (DOOR_W / 2 + w / 2), ROOM_H / 2, ROOM_FRONT);
+    const seg = box(w, H, wallT, wallCol);
+    seg.position.set(sx * (DOOR_W / 2 + w / 2), H / 2, ROOM_FRONT);
     group.add(seg);
     const p = toWorld(sx * (DOOR_W / 2 + w / 2), ROOM_FRONT);
     addCollider(p.x, p.z, w, wallT + 0.1);
   });
-  const header = box(DOOR_W, ROOM_H - DOOR_H, wallT, wallCol);
-  header.position.set(0, DOOR_H + (ROOM_H - DOOR_H) / 2, ROOM_FRONT);
+  const header = box(DOOR_W, H - DOOR_H, wallT, wallCol);
+  header.position.set(0, DOOR_H + (H - DOOR_H) / 2, ROOM_FRONT);
   group.add(header);
   // door frame
   [-1, 1].forEach((sx) => {
@@ -343,14 +341,14 @@ export function buildVilla({ group, addCollider, toWorld }) {
 
   // side and back walls
   [-1, 1].forEach((sx) => {
-    const wall = box(wallT, ROOM_H, wallDepth, wallCol);
-    wall.position.set(sx * ROOM_HALF, ROOM_H / 2, midZ);
+    const wall = box(wallT, H, wallDepth, wallCol);
+    wall.position.set(sx * ROOM_HALF, H / 2, midZ);
     group.add(wall);
     const p = toWorld(sx * ROOM_HALF, midZ);
     addCollider(p.x, p.z, wallT + 0.1, wallDepth);
   });
-  const backWall = box(ROOM_HALF * 2, ROOM_H, wallT, wallCol);
-  backWall.position.set(0, ROOM_H / 2, ROOM_BACK);
+  const backWall = box(ROOM_HALF * 2, H, wallT, wallCol);
+  backWall.position.set(0, H / 2, ROOM_BACK);
   group.add(backWall);
   const pb = toWorld(0, ROOM_BACK);
   addCollider(pb.x, pb.z, ROOM_HALF * 2, wallT + 0.1);
