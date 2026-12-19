@@ -130,10 +130,9 @@ export function buildNile(place) {
   mast.position.set(0, 3.1, 0.5);
   boat.add(mast);
   // the lateen yard, slung steeply from the masthead
-  const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 6.4, 6), wood);
-  yard.position.set(0.15, 3.6, -0.4);
-  yard.rotation.x = 1.18;
-  yard.rotation.z = 0.12;
+  const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 5.3, 6), wood);
+  yard.position.set(1.3, 3.4, 0.08);
+  yard.rotation.z = 0.515;
   boat.add(yard);
   // the sail: a triangle hanging off the yard, billowing a little
   const sailShape = new THREE.Shape();
