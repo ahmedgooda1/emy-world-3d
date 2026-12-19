@@ -186,6 +186,9 @@ export function buildTower(place) {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   hotspot.add(ring);
+  // the ring read as a pale stain on the floor, not as light: keep the hotspot for gameplay,
+  // never draw it
+  hotspot.visible = false;
   scene.add(hotspot);
 
   const bounds = { minX: -R + 0.9, maxX: R - 0.9, minZ: -R + 0.9, maxZ: R - 0.9 };

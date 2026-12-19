@@ -104,9 +104,20 @@ export function buildPyramids(place) {
   scene.add(roofLight);
 
   // a shaft of daylight through a gap high in the ceiling, the light you notice first
+  const poolC = document.createElement('canvas');
+  poolC.width = poolC.height = 128;
+  const poolG = poolC.getContext('2d');
+  const rg = poolG.createRadialGradient(64, 64, 6, 64, 64, 62);
+  rg.addColorStop(0, 'rgba(255,233,192,0.5)');
+  rg.addColorStop(0.55, 'rgba(255,233,192,0.2)');
+  rg.addColorStop(1, 'rgba(255,233,192,0)');
+  poolG.fillStyle = rg;
+  poolG.fillRect(0, 0, 128, 128);
+  const poolTex = new THREE.CanvasTexture(poolC);
+  poolTex.colorSpace = THREE.SRGBColorSpace;
   const pool = new THREE.Mesh(
-    new THREE.CircleGeometry(2.0, 26),
-    new THREE.MeshBasicMaterial({ color: 0xffe9c0, transparent: true, opacity: 0.22, depthWrite: false })
+    new THREE.CircleGeometry(2.4, 26),
+    new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false })
   );
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(0, 0.02, -2.5);
@@ -312,6 +323,9 @@ export function buildPyramids(place) {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   hotspot.add(ring);
+  // the ring read as a pale stain on the floor, not as light: keep the hotspot for gameplay,
+  // never draw it
+  hotspot.visible = false;
   scene.add(hotspot);
 
   const bounds = { minX: -W / 2 + 0.9, maxX: W / 2 - 0.9, minZ: -D / 2 + 0.9, maxZ: D / 2 - 0.9 };

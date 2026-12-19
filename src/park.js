@@ -372,6 +372,9 @@ export function buildPark(place) {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.05;
   hotspot.add(ring);
+  // the ring read as a pale stain on the floor, not as light: keep the hotspot for gameplay,
+  // never draw it
+  hotspot.visible = false;
   scene.add(hotspot);
 
   let t = 0;

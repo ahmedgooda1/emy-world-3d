@@ -209,6 +209,9 @@ export function buildMosque(place) {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   hotspot.add(ring);
+  // the ring read as a pale stain on the floor, not as light: keep the hotspot for gameplay,
+  // never draw it
+  hotspot.visible = false;
   scene.add(hotspot);
 
   const bounds = { minX: -W / 2 + 0.7, maxX: W / 2 - 0.7, minZ: -D / 2 + 0.7, maxZ: D / 2 - 0.7 };

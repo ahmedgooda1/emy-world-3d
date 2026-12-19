@@ -588,6 +588,9 @@ export function buildInterior(place) {
     lamp.position.y = H - 2.45;
     hotspot.add(lamp);
   }
+  // the ring read as a pale stain on the floor, not as light: keep the hotspot for gameplay,
+  // never draw it
+  hotspot.visible = false;
   scene.add(hotspot);
 
   // every room sits at the hall's light level. a dim room has to earn it; before this the
