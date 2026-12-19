@@ -846,7 +846,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   })();
   const ceil = new THREE.Mesh(
     new THREE.BoxGeometry(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9),
-    new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.95, emissive: 0x2e2418, emissiveIntensity: 1 })
+    new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.95, emissive: 0xd9c6a4, emissiveIntensity: 0.34 })
   );
   ceil.position.set(0, ROOM_H, (ROOM_FRONT + ROOM_BACK) / 2 - 0.45);
   group.add(ceil);
