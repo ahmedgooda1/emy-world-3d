@@ -1381,12 +1381,15 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   coffee.add(bowl);
   group.add(coffee);
 
-  // a potted palm in the far corner, reusing the courtyard frond
-  const roomPalm = palmAt(-ROOM_HALF + 0.9, -ROOM_BACK - 0.9 + 0, 2.1);
-  roomPalm.position.set(-ROOM_HALF + 0.95, 0.2, -ROOM_BACK - 0.9);
+  // a potted palm in the far (back) corner, reusing the courtyard frond.
+  // It used to sit at -ROOM_BACK - 0.9, which is in FRONT of the house, so its crown
+  // hung across the top of every hall frame. The far corner is ROOM_BACK + 0.9.
+  const palmZ = ROOM_BACK + 0.9;
+  const roomPalm = palmAt(-ROOM_HALF + 0.9, palmZ, 2.1);
+  roomPalm.position.set(-ROOM_HALF + 0.95, 0.2, palmZ);
   group.add(roomPalm);
   const roomPot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.32, 0.62, 12), mat(0xa8674a));
-  roomPot.position.set(-ROOM_HALF + 0.95, 0.51, -ROOM_BACK - 0.9);
+  roomPot.position.set(-ROOM_HALF + 0.95, 0.51, palmZ);
   group.add(roomPot);
 
 
