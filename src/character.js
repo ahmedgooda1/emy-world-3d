@@ -376,17 +376,36 @@ export function createCharacter(opts = {}) {
   leg('L');
   leg('R');
 
-  // satchel on the right hip
+  // satchel on the right hip: one strap that runs over the left shoulder, down the chest
+  // and the back, and ends at the bag. A single short box on the chest stopped at the waist
+  // and read as a broken strap with a separate wedge below it.
   if (bag) {
     const bagMat = std(bag, { roughness: 0.7 });
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.03), bagMat);
-    strap.position.set(0.02, 0.16, 0.06);
-    strap.rotation.z = -0.55;
-    torso.add(strap);
+    const strapGeo = new THREE.BoxGeometry(0.036, 0.36, 0.018);
+    const front = new THREE.Mesh(strapGeo, bagMat);
+    front.position.set(0.046, 0.148, 0.061);
+    front.rotation.z = -0.60;
+    front.rotation.x = 0.04;
+    torso.add(front);
+    const back = new THREE.Mesh(strapGeo, bagMat);
+    back.position.set(0.046, 0.148, -0.061);
+    back.rotation.z = 0.60;
+    back.rotation.x = -0.04;
+    torso.add(back);
+    // over the shoulder, joining the two runs so there is no break at the top
+    const over = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.022, 0.15), bagMat);
+    over.position.set(-0.057, 0.297, 0);
+    over.rotation.z = 0.06;
+    torso.add(over);
     const sack = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.13, 0.07), bagMat);
-    sack.position.set(0.16, -0.06, 0.02);
+    sack.position.set(0.155, -0.055, -0.015);
     sack.rotation.z = -0.08;
     hips.add(sack);
+    // the bag's top edge, so the strap meets a lip instead of vanishing into the box
+    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.045, 0.075), bagMat);
+    flap.position.set(0.155, 0.008, -0.015);
+    flap.rotation.z = -0.08;
+    hips.add(flap);
   }
 
   // soft contact shadow

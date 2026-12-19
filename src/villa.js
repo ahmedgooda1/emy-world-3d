@@ -882,12 +882,51 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     const p = toWorld(sx * ROOM_HALF, midZ);
     addCollider(p.x, p.z, wallT + 0.1, wallDepth);
   });
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, H, wallT), roomWallMat);
-  backWall.position.set(0, H / 2, ROOM_BACK);
-  backWall.receiveShadow = true;
-  group.add(backWall);
-  const pb = toWorld(0, ROOM_BACK);
-  addCollider(pb.x, pb.z, ROOM_HALF * 2, wallT + 0.1);
+  // the back wall, with the opening through to the bedroom cut out of it: two piers and a
+  // lintel, so the doorway is a hole in the wall with depth rather than a panel laid on it
+  const BED_DOOR_X = 5.7;
+  const BED_DOOR_W = 1.4;
+  const BED_DOOR_H = 2.3;
+  const bdL = BED_DOOR_X - BED_DOOR_W / 2;
+  const bdR = BED_DOOR_X + BED_DOOR_W / 2;
+  for (const [x0, x1] of [[-ROOM_HALF, bdL], [bdR, ROOM_HALF]]) {
+    const w = x1 - x0;
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(w, H, wallT), roomWallMat);
+    seg.position.set((x0 + x1) / 2, H / 2, ROOM_BACK);
+    seg.receiveShadow = true;
+    group.add(seg);
+    const p = toWorld((x0 + x1) / 2, ROOM_BACK);
+    addCollider(p.x, p.z, w, wallT + 0.1);
+  }
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(BED_DOOR_W, H - BED_DOOR_H, wallT), roomWallMat);
+  lintel.position.set(BED_DOOR_X, (H + BED_DOOR_H) / 2, ROOM_BACK);
+  lintel.receiveShadow = true;
+  group.add(lintel);
+
+  // the reveal through the wall thickness: two jambs, a head and a threshold, so walking
+  // through shows plaster depth and a lit edge instead of a paper-thin cut
+  const revealMat = mat(0xcbb18d, { roughness: 0.95 });
+  [-1, 1].forEach((sx) => {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.05, BED_DOOR_H, wallT + 0.04), revealMat);
+    jamb.position.set(BED_DOOR_X + sx * (BED_DOOR_W / 2 - 0.025), BED_DOOR_H / 2, ROOM_BACK);
+    group.add(jamb);
+  });
+  const head = new THREE.Mesh(new THREE.BoxGeometry(BED_DOOR_W, 0.05, wallT + 0.04), revealMat);
+  head.position.set(BED_DOOR_X, BED_DOOR_H - 0.025, ROOM_BACK);
+  group.add(head);
+  // a wooden architrave round the opening on the living-room side, and a threshold strip
+  const archMat = mat(0x6b4a2e, { roughness: 0.7 });
+  [-1, 1].forEach((sx) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, BED_DOOR_H + 0.09, 0.06), archMat);
+    leg.position.set(BED_DOOR_X + sx * (BED_DOOR_W / 2 + 0.045), (BED_DOOR_H + 0.09) / 2, ROOM_BACK + wallT / 2 + 0.03);
+    group.add(leg);
+  });
+  const archHead = new THREE.Mesh(new THREE.BoxGeometry(BED_DOOR_W + 0.18, 0.09, 0.06), archMat);
+  archHead.position.set(BED_DOOR_X, BED_DOOR_H + 0.045, ROOM_BACK + wallT / 2 + 0.03);
+  group.add(archHead);
+  const doorSill = new THREE.Mesh(new THREE.BoxGeometry(BED_DOOR_W + 0.1, 0.03, wallT + 0.16), mat(0x8a6238, { roughness: 0.6 }));
+  doorSill.position.set(BED_DOOR_X, 0.215, ROOM_BACK);
+  group.add(doorSill);
 
   // the window on the courtyard side, looking out at the pool
   const winW = 2.6;
@@ -1702,8 +1741,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   });
 
   // ---------------------------------------------------------------- the bedroom
-  // A rear wing behind the living room's back wall. The wall stays sealed until the room is
-  // finished; the doorway through it is cut in the next pass.
+  // A rear wing behind the living room's back wall, reached through the opening cut above.
   const BED_D = 7;
   const BED_BACK = ROOM_BACK - BED_D; // -14
   const BED_MID = (ROOM_BACK + BED_BACK) / 2; // -10.5
