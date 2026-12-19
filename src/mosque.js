@@ -19,7 +19,7 @@ function prayerCarpet() {
   c.width = 256;
   c.height = 384;
   const g = c.getContext('2d');
-  g.fillStyle = '#6d1f2a';
+  g.fillStyle = '#5e1b24';
   g.fillRect(0, 0, 256, 384);
   g.strokeStyle = '#c9a45c';
   g.lineWidth = 4;
@@ -44,7 +44,7 @@ function prayerCarpet() {
   carpetTex = new THREE.CanvasTexture(c);
   carpetTex.colorSpace = THREE.SRGBColorSpace;
   carpetTex.wrapS = carpetTex.wrapT = THREE.RepeatWrapping;
-  carpetTex.repeat.set(1, 1);
+  carpetTex.repeat.set(2, 3);
   return carpetTex;
 }
 
@@ -145,11 +145,14 @@ export function buildMosque(place) {
   const niche = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.4, 0.5), m(0x3b2a20));
   niche.position.set(0, 2.2, -D / 2 + 0.3);
   scene.add(niche);
-  const archTop = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.5, 18, 1, false, 0, Math.PI), m(0x3b2a20));
-  archTop.rotation.x = Math.PI / 2;
-  archTop.rotation.z = Math.PI / 2;
-  archTop.position.set(0, 4.4, -D / 2 + 0.3);
+  // a flat semicircle above the niche, facing into the hall: the cylinder version stuck out
+  // of the wall as a brown slab
+  const archTop = new THREE.Mesh(new THREE.CircleGeometry(1.3, 22, 0, Math.PI), m(0x3b2a20));
+  archTop.position.set(0, 4.4, -D / 2 + 0.52);
   scene.add(archTop);
+  const nicheFloor = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 0.7), stoneDark);
+  nicheFloor.position.set(0, 0.09, -D / 2 + 0.85);
+  scene.add(nicheFloor);
   const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.4, 0.3), gold);
   frameL.position.set(-1.4, 2.2, -D / 2 + 0.5);
   scene.add(frameL);
