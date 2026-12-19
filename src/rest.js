@@ -45,8 +45,8 @@ export function buildRest(place) {
   for (let i = 0; i <= 8; i++) box(-W / 2 + i * 3.0, 0.006, 0, 0.06, 0.012, D, grout);
   for (let j = 0; j <= 7; j++) box(0, 0.006, -D / 2 + j * 3.0, W, 0.012, 0.06, grout);
   // a red rug down the middle, from the door to the counter
-  box(0, 0.012, 3.0, 3.4, 0.02, 10.0, m(0x8a4038));
-  box(0, 0.014, 3.0, 2.9, 0.02, 9.5, m(0x9a5040));
+  box(0, 0.012, 2.6, 2.6, 0.02, 8.4, m(0x8a4038));
+  box(0, 0.014, 2.6, 2.2, 0.02, 8.0, m(0x9a5040));
 
   // ---- walls
   box(0, H / 2, -D / 2, W, H, 0.4, m(0xa87a5a));
@@ -186,6 +186,8 @@ export function buildRest(place) {
   table(-4.4, 3.6, 2);
   table(-1.6, -6.2, 2);
   table(-1.6, -1.4, 4);
+  table(-4.4, 7.2, 2);
+  table(4.0, 7.4, 2);
   table(4.4, -5.0, 2);
   table(4.4, 1.0, 4);
   table(4.4, 6.0, 2);
@@ -208,13 +210,25 @@ export function buildRest(place) {
       scene.add(l);
     }
   };
-  [[-7.6, -4.2], [-7.6, 0.4], [-7.6, 5.4], [-4.4, -6.4], [-4.4, -1.2], [-4.4, 3.6], [-1.6, -6.2], [-1.6, -1.4], [4.4, -5.0], [4.4, 1.0], [4.4, 6.0]].forEach(([x, z], i) => pend(x, z, H - 1.5, i % 2 === 0));
+  [[-7.6, -4.2], [-7.6, 0.4], [-7.6, 5.4], [-4.4, -6.4], [-4.4, -1.2], [-4.4, 3.6], [-1.6, -6.2], [-1.6, -1.4], [-4.4, 7.2], [4.0, 7.4], [4.4, -5.0], [4.4, 1.0], [4.4, 6.0]].forEach(([x, z], i) => pend(x, z, H - 1.5, i % 2 === 0));
   const fill = new THREE.PointLight(0xffe8c4, 0.55, 24, 1.4);
   fill.position.set(0, 3.6, 3.0);
   scene.add(fill);
   const fill2 = new THREE.PointLight(0xffe8c4, 0.5, 22, 1.4);
   fill2.position.set(0, 3.6, -6.0);
   scene.add(fill2);
+
+  // ---- pictures on the side walls so the long walls are not bare
+  const frame = (x, z, rot, w, h) => {
+    box(x, 2.9, z, w + 0.16, h + 0.16, 0.08, brass).rotation.y = rot;
+    const canvas = box(x + Math.sin(rot) * 0.06, 2.9, z + Math.cos(rot) * 0.06, w, h, 0.04, m(0x6a4a3a));
+    canvas.rotation.y = rot;
+    const inner = box(x + Math.sin(rot) * 0.09, 2.9, z + Math.cos(rot) * 0.09, w * 0.8, h * 0.8, 0.02, m(0x2e3a34));
+    inner.rotation.y = rot;
+  };
+  frame(-W / 2 + 0.3, -5.0, Math.PI / 2, 2.2, 1.5);
+  frame(-W / 2 + 0.3, 4.6, Math.PI / 2, 2.2, 1.5);
+  frame(W / 2 - 0.3, 5.6, -Math.PI / 2, 2.0, 1.4);
 
   // ---- plants by the door, and a host stand
   const plant = (x, z, s = 1) => {

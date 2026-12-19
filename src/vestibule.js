@@ -63,7 +63,7 @@ export function addVestibule(scene, { D, doorW, H, floorColor = 0x9c8a70 }) {
   const winW = Math.min(wide - 1.2, 3.0);
   const sky = new THREE.Mesh(
     new THREE.PlaneGeometry(winW, 2.4),
-    new THREE.MeshBasicMaterial({ color: 0xfff0cf, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0xc9b48c, side: THREE.DoubleSide })
   );
   sky.position.set(0, h * 0.5, z0 + depth - 0.22);
   scene.add(sky);
