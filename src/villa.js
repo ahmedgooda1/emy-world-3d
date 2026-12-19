@@ -631,6 +631,21 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   });
   group.add(doorLeaf);
 
+  // Light through the door. The room is a closed box, so the sun never reaches inside and the
+  // hemisphere light left it flat: the doorway read as a wall of shadow. A warm key in the
+  // courtyard makes the opening a bright rectangle, and a soft spill at the threshold lays that
+  // light across the floor and the wall around the door instead of stopping at the jamb.
+  const doorCx = (DOOR.x0 + DOOR.x1) / 2;
+  const courtKey = new THREE.PointLight(0xffe4bc, 70, 26, 2);
+  courtKey.position.set(doorCx, 4.2, houseFrontZ + 6.0);
+  group.add(courtKey);
+  const courtLow = new THREE.PointLight(0xffd9a6, 40, 20, 2);
+  courtLow.position.set(doorCx, 1.9, houseFrontZ + 3.2);
+  group.add(courtLow);
+  const doorSpill = new THREE.PointLight(0xffd2a2, 24, 9, 2);
+  doorSpill.position.set(doorCx, 2.45, houseFrontZ - 0.55);
+  group.add(doorSpill);
+
   // ---------------------------------------------------------------- the living room
   const ROOM_HALF = HOUSE_HALF; // the room is the house: its walls are the villa's walls
   const ROOM_BACK = houseBack;
