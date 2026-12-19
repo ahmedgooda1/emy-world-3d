@@ -176,46 +176,38 @@ export function createCharacter(opts = {}) {
   const skull = addMesh(head, new THREE.SphereGeometry(R, 22, 18), skinMat, CY);
   skull.scale.set(0.90, 1.06, 0.94);
 
-  // hair: a mass with a silhouette, front left open below the fringe
+  // hair: one continuous mass. The separate side blobs read as earmuffs hanging beside
+  // the head, so the cap wraps the sides and meets the back mass with no seam.
   const FRONT = Math.PI / 2;
   const gap = 1.5;
-  // the cap stops above the brow: a full half-sphere came down over the eyes and made
-  // the face a blank oval
   const crown = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.04, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.34),
+    new THREE.SphereGeometry(R * 1.045, 30, 20, FRONT + gap / 2, Math.PI * 2 - gap, 0, Math.PI * 0.46),
     hairMat,
   );
-  crown.position.y = CY + 0.002;
+  crown.position.y = CY + 0.001;
   crown.scale.set(0.94, 1.06, 0.97);
   head.add(crown);
-  // a fringe across the hairline, sitting on the skull rather than floating above it
-  const fringe = new THREE.Mesh(new THREE.SphereGeometry(R * 0.80, 24, 14), hairMat);
-  fringe.position.set(0, CY + 0.040, 0.014);
-  fringe.scale.set(1.10, 0.34, 1.02);
-  head.add(fringe);
   const backHair = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.05, 28, 20, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.24, Math.PI * 0.62),
+    new THREE.SphereGeometry(R * 1.045, 30, 20, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.40, Math.PI * 0.46),
     hairMat,
   );
   backHair.position.y = CY;
   backHair.scale.set(0.94, 1.06, 0.97);
   head.add(backHair);
-  // a clean hairline: the crown covers the brow, so no separate fringe pieces are needed
-  // volume at the sides so the head is not a ball
+  // the fringe overlaps the forehead instead of sitting on it like a cap
+  const fringe = new THREE.Mesh(new THREE.SphereGeometry(R * 0.86, 26, 16), hairMat);
+  fringe.position.set(0, CY + 0.029, 0.020);
+  fringe.scale.set(1.06, 0.40, 1.00);
+  fringe.rotation.x = -0.22;
+  head.add(fringe);
   for (const sgn of [1, -1]) {
-    const side = new THREE.Mesh(new THREE.SphereGeometry(0.030, 16, 12), hairMat);
-    side.position.set(0.055 * sgn, CY - 0.008, -0.010);
-    side.scale.set(0.70, 1.18, 0.95);
-    head.add(side);
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), skinMat);
     ear.position.set(0.070 * sgn, CY - 0.004, -0.004);
     ear.scale.set(0.5, 1, 0.8);
     head.add(ear);
   }
   if (girl) {
-    // hair falling past the jaw to the shoulders, back and sides only
-    // a bob: one egg-shaped mass from the crown to below the jaw, open at the face.
-    // A straight cylinder gave a hard box silhouette, which read as a helmet.
+    // a bob: one egg-shaped mass from the crown to below the jaw, open at the face
     const bobLen = Math.PI * (0.72 + hairLength * 2.2);
     const bob = new THREE.Mesh(
       new THREE.SphereGeometry(R * 0.99, 30, 24, FRONT + gap / 2, Math.PI * 2 - gap, 0, bobLen),
@@ -225,25 +217,76 @@ export function createCharacter(opts = {}) {
     bob.scale.set(1.0, 1.42, 1.03);
     bob.material.side = THREE.DoubleSide;
     head.add(bob);
-
   }
 
-  // face: eyes with brows, a small nose and a mouth. Kept shallow so it does not read as
-  // a mask from across the street, but present, because a close frame showed a blank oval.
-  const eyeMat = std(0x241a14, { roughness: 0.35 });
+  // the face, built in layers: a socket shadow, an eyeball with an iris and a highlight, an
+  // upper lid overhanging it, a brow with a shadow beneath, a nose with a bridge and a tip,
+  // and lips with a seam. Two dark dots on a flat oval read as a doll.
+  const faceZ = (x, y) => {
+    const nx = x / 0.0675;
+    const ny = (y - CY) / 0.0795;
+    return 0.0705 * Math.sqrt(Math.max(0.02, 1 - nx * nx - ny * ny));
+  };
+  const scleraMat = std(0xf6f1e7, { roughness: 0.26 });
+  const irisMat = std(0x4a2f1c, { roughness: 0.22 });
+  const pupilMat = std(0x1a0f08, { roughness: 0.18 });
+  const glintMat = std(0xfffdf8, { roughness: 0.08 });
   const browMat = std(0x3a2418, { roughness: 0.5 });
-  const lipMat = std(0x9c5348, { roughness: 0.6 });
+  const lipMat = std(0x9c5348, { roughness: 0.55 });
+  const lipDark = std(0x6d322c, { roughness: 0.6 });
+  const skinShadow = std(new THREE.Color(skin).multiplyScalar(0.84).getHex(), { roughness: 0.8 });
+
+  const EYE_Y = CY + 0.009;
+  const EYE_X = 0.027;
   for (const sgn of [1, -1]) {
-    const eye = addMesh(head, new THREE.SphereGeometry(0.0105, 12, 10), eyeMat, CY + 0.008, 0.026 * sgn, R * 0.925);
-    eye.scale.set(1, 1.06, 0.55);
-    const brow = addMesh(head, new THREE.SphereGeometry(0.0115, 10, 8), browMat, CY + 0.028, 0.027 * sgn, R * 0.915);
-    brow.scale.set(1.05, 0.20, 0.32);
-    brow.rotation.z = -0.12 * sgn;
+    const ex = EYE_X * sgn;
+    const ez = faceZ(EYE_X, EYE_Y) - 0.004;
+    const socket = addMesh(head, new THREE.SphereGeometry(0.0165, 14, 10), skinShadow, EYE_Y + 0.001, ex, ez - 0.006);
+    socket.scale.set(1.05, 0.86, 0.50);
+    const ball = addMesh(head, new THREE.SphereGeometry(0.0145, 16, 12), scleraMat, EYE_Y, ex, ez);
+    ball.scale.set(1.0, 0.88, 0.62);
+    const iris = addMesh(head, new THREE.SphereGeometry(0.0084, 14, 12), irisMat, EYE_Y - 0.0004, ex, ez + 0.0072);
+    iris.scale.set(1, 1, 0.42);
+    const pupil = addMesh(head, new THREE.SphereGeometry(0.0042, 12, 10), pupilMat, EYE_Y - 0.0004, ex, ez + 0.0092);
+    pupil.scale.set(1, 1, 0.40);
+    const glint = addMesh(head, new THREE.SphereGeometry(0.0023, 8, 8), glintMat, EYE_Y + 0.0042, ex - 0.0032, ez + 0.0104);
+    glint.scale.set(1, 1, 0.6);
+    const lid = addMesh(
+      head,
+      new THREE.SphereGeometry(0.0152, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.44),
+      skinMat,
+      EYE_Y + 0.0012,
+      ex,
+      ez - 0.001,
+    );
+    lid.scale.set(1.06, 0.92, 0.72);
+    lid.rotation.x = -0.34;
+    const shade = addMesh(head, new THREE.SphereGeometry(0.0135, 12, 10), skinShadow, EYE_Y + 0.0135, ex, ez + 0.002);
+    shade.scale.set(1.15, 0.34, 0.42);
+    const brow = addMesh(head, new THREE.SphereGeometry(0.0122, 12, 10), browMat, EYE_Y + 0.0205, ex, ez + 0.001);
+    brow.scale.set(1.06, 0.24, 0.34);
+    brow.rotation.z = -0.10 * sgn;
   }
-  const nose = addMesh(head, new THREE.SphereGeometry(0.0085, 10, 8), skinMat, CY - 0.008, 0, R * 0.945);
-  nose.scale.set(0.75, 0.95, 0.75);
-  const mouth = addMesh(head, new THREE.SphereGeometry(0.011, 12, 8), lipMat, CY - 0.030, 0, R * 0.905);
-  mouth.scale.set(1.25, 0.26, 0.35);
+  // nose: a bridge down from the brow line, a rounded tip, and a shadow under it
+  const noseZ = faceZ(0, CY + 0.002);
+  const bridge = addMesh(head, new THREE.CapsuleGeometry(0.0055, 0.020, 3, 8), skinMat, CY - 0.004, 0, noseZ - 0.001);
+  bridge.scale.set(0.9, 1, 0.8);
+  const tip = addMesh(head, new THREE.SphereGeometry(0.0090, 14, 12), skinMat, CY - 0.017, 0, noseZ + 0.004);
+  tip.scale.set(1.0, 0.86, 0.95);
+  const nostril = addMesh(head, new THREE.SphereGeometry(0.0072, 10, 8), skinShadow, CY - 0.0225, 0, noseZ + 0.001);
+  nostril.scale.set(1.15, 0.40, 0.60);
+  // mouth: two lips with a darker seam between them, corners lifted a touch
+  const mouthY = CY - 0.036;
+  const mouthZ = faceZ(0, mouthY) - 0.001;
+  const upLip = addMesh(head, new THREE.SphereGeometry(0.0125, 14, 12), lipMat, mouthY + 0.0035, 0, mouthZ + 0.001);
+  upLip.scale.set(1.20, 0.30, 0.40);
+  const loLip = addMesh(head, new THREE.SphereGeometry(0.0125, 14, 12), lipMat, mouthY - 0.0035, 0, mouthZ + 0.0015);
+  loLip.scale.set(1.05, 0.34, 0.42);
+  const seam = addMesh(head, new THREE.BoxGeometry(0.0225, 0.0022, 0.004), lipDark, mouthY, 0, mouthZ + 0.003);
+  for (const sgn of [1, -1]) {
+    const corner = addMesh(head, new THREE.SphereGeometry(0.0032, 8, 8), lipDark, mouthY + 0.0016, 0.0118 * sgn, mouthZ + 0.0015);
+    corner.scale.set(1, 0.7, 0.6);
+  }
 
   // arms, hanging with a slight bend at the elbow
   function arm(side) {
