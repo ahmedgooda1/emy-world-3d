@@ -1851,7 +1851,8 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
 
   // wardrobe on the right wall, doors and handles
   const ward = new THREE.Group();
-  ward.position.set(ROOM_HALF - 0.42, 0, BED_MID + 0.4);
+  // pushed back along the wall: standing in the doorway, the wardrobe's side filled the opening
+  ward.position.set(ROOM_HALF - 0.42, 0, BED_MID - 1.6);
   const wardBody = box(0.72, 2.3, 2.2, 0x8a6238);
   wardBody.position.y = 1.15;
   ward.add(wardBody);
@@ -1893,6 +1894,32 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   group.add(bedShade);
 
   return { fan, roomLight };
+  // cornice round the bedroom ceiling, matching the living room
+  [-1, 1].forEach((sx) => {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, BED_D - 0.1), corniceMat);
+    c.position.set(sx * (ROOM_HALF - 0.07), ROOM_H - 0.22, BED_MID);
+    group.add(c);
+  });
+  [BED_BACK + 0.07, ROOM_BACK - 0.07].forEach((cz) => {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2 - 0.1, 0.16, 0.14), corniceMat);
+    c.position.set(0, ROOM_H - 0.22, cz);
+    group.add(c);
+  });
+  // two framed scenes on the rear wall over the headboard
+  [[-6.3, 0.95, '#e6cfa4', '#f2dcb6', '#b98d5c'], [-2.5, 0.8, '#dfc39a', '#efd9b0', '#a97f52']].forEach(([px, sc, a, b, gr]) => {
+    const fw = 0.9 * sc;
+    const fh = 1.18 * sc;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.06), mat(0xb08b3e, { metalness: 0.45, roughness: 0.45 }));
+    frame.position.set(px, 2.05, BED_BACK + 0.21);
+    group.add(frame);
+    const canvas = new THREE.Mesh(
+      new THREE.PlaneGeometry(fw - 0.14, fh - 0.14),
+      new THREE.MeshStandardMaterial({ map: pictureTex(a, b, gr), roughness: 0.9 })
+    );
+    canvas.position.set(px, 2.05, BED_BACK + 0.245);
+    group.add(canvas);
+  });
+
   // ---- static geometry merge -------------------------------------------------------
   // The villa is built from many small boxes; every one of them is a draw call. Anything that
   // is painted (its own texture), transparent, or animated keeps its own mesh; everything else
