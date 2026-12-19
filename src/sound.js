@@ -24,10 +24,10 @@ export function unlock() {
       if (!AC) return;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.55;
+      master.gain.value = 0.8;
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.ratio.value = 6;
+      comp.threshold.value = -6;
+      comp.ratio.value = 4;
       master.connect(comp);
       comp.connect(ctx.destination);
       noiseBuf = makeNoise(ctx);
@@ -138,9 +138,9 @@ export function moved(dist, placeId) {
   const surf = placeId ? PLACE_SURFACE[placeId] || 'stone' : 'street';
   const spec = SURFACE[surf];
   const when = ctx.currentTime + 0.005;
-  noiseHit(spec, when, 0.85 + Math.random() * 0.3);
+  noiseHit(spec, when, 1.5 + Math.random() * 0.4);
   // a second, quieter scuff a hair later so a step is not a single click
-  noiseHit(spec, when + 0.045 + Math.random() * 0.02, 0.28);
+  noiseHit(spec, when + 0.045 + Math.random() * 0.02, 0.45);
 }
 
 export function door() {
@@ -270,16 +270,16 @@ export function current() {
 export async function level(ms = 240) {
   if (!ctx) return 0;
   const an = ctx.createAnalyser();
-  an.fftSize = 1024;
+  an.fftSize = 2048;
   master.connect(an);
-  const buf = new Uint8Array(an.fftSize);
+  const buf = new Float32Array(an.fftSize);
   let peak = 0;
   const end = performance.now() + ms;
   while (performance.now() < end) {
-    await new Promise((r) => setTimeout(r, 16));
-    an.getByteTimeDomainData(buf);
+    await new Promise((r) => setTimeout(r, 12));
+    an.getFloatTimeDomainData(buf);
     for (let i = 0; i < buf.length; i++) {
-      const v = Math.abs(buf[i] - 128) / 128;
+      const v = Math.abs(buf[i]);
       if (v > peak) peak = v;
     }
   }
