@@ -846,12 +846,21 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   })();
-  const ceil = new THREE.Mesh(
-    new THREE.BoxGeometry(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9),
-    new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.95, emissive: 0xd9c6a4, emissiveIntensity: 0.34 })
-  );
-  ceil.position.set(0, ROOM_H, (ROOM_FRONT + ROOM_BACK) / 2 - 0.45);
-  group.add(ceil);
+  const ceilMat = new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.95, emissive: 0xd9c6a4, emissiveIntensity: 0.34 });
+  // the ceiling has a stairwell cut out of its east end, where the flight to the upper floor
+  // arrives, so the slab is three pieces round that hole
+  const CEIL_Z0 = (ROOM_FRONT + ROOM_BACK) / 2 - 0.45 + (ROOM_FRONT - ROOM_BACK - 0.9) / 2;
+  const CEIL_Z1 = (ROOM_FRONT + ROOM_BACK) / 2 - 0.45 - (ROOM_FRONT - ROOM_BACK - 0.9) / 2;
+  const SW_X = 6.5; // stairwell edge
+  const SW_Z0 = -1.9, SW_Z1 = -6.6;
+  const ceilPiece = (x0, x1, z0, z1) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.24, z0 - z1), ceilMat);
+    m.position.set((x0 + x1) / 2, ROOM_H, (z0 + z1) / 2);
+    group.add(m);
+  };
+  ceilPiece(-ROOM_HALF - 0.2, SW_X, CEIL_Z0, CEIL_Z1);
+  ceilPiece(SW_X, ROOM_HALF + 0.2, CEIL_Z0, SW_Z0);
+  ceilPiece(SW_X, ROOM_HALF + 0.2, SW_Z1, CEIL_Z1);
 
   // the room's walls were near-white and read as a pale slab in the doorway; a warm sand
   // plaster sits behind the painted veranda instead of jumping out of it
@@ -2226,6 +2235,183 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // daylight: one window in the bedroom's west wall, one over the kitchen's worktop
   addSideWindow(1, BED_MID + 2.0, 2.2, 1.5, 1.95);
   addSideWindow(-1, KIT_CZ + 2.65, 1.4, 1.4, 1.95);
+
+  // ---------------------------------------------------------------- upstairs
+  // The shell is far taller than the rooms inside it, so the upper floor sits inside the
+  // house rather than on top of it: a flight up the east side of the living room, Emy's room
+  // over the kitchen, and the roof terrace over the bedroom.
+  const UP_Y = ROOM_H + 0.15; // the upper floor's top surface
+  const UP_TOP = 9.05;        // walls stop just under the outer roof
+  const stairMat = 0x6b4a2e;
+  const riserN = 14;
+  const rise = (UP_Y - 0.2) / riserN;
+  const going = (SW_Z0 - SW_Z1) / riserN;
+  for (let i = 0; i < riserN; i++) {
+    const tz = SW_Z0 - going * (i + 0.5);
+    const ty = 0.2 + rise * (i + 1);
+    const tread = box(1.5, 0.06, going + 0.04, stairMat);
+    tread.position.set(SW_X + 0.75, ty, tz);
+    group.add(tread);
+    const ris = box(1.5, rise, 0.04, 0x5a3d26);
+    ris.position.set(SW_X + 0.75, ty - rise / 2, tz + going / 2);
+    group.add(ris);
+  }
+  // stringer and handrail, so the flight reads as built and not as floating steps
+  const stringer = box(0.08, 0.3, SW_Z0 - SW_Z1, 0x5a3d26);
+  stringer.position.set(SW_X + 0.04, UP_Y / 2 + 0.1, (SW_Z0 + SW_Z1) / 2);
+  stringer.rotation.x = 0;
+  group.add(stringer);
+  for (let i = 0; i <= 4; i++) {
+    const t = i / 4;
+    const bz = SW_Z0 - (SW_Z0 - SW_Z1) * t;
+    const by = 0.2 + (UP_Y - 0.2) * t;
+    const post = box(0.05, 0.95, 0.05, stairMat);
+    post.position.set(SW_X + 1.46, by + 0.5, bz);
+    group.add(post);
+  }
+  const hand = box(0.06, 0.08, Math.hypot(SW_Z0 - SW_Z1, UP_Y - 0.2), 0x8a6238);
+  hand.position.set(SW_X + 1.46, UP_Y / 2 + 0.95, (SW_Z0 + SW_Z1) / 2);
+  hand.rotation.x = Math.atan2(UP_Y - 0.2, SW_Z0 - SW_Z1);
+  group.add(hand);
+
+  // the upper floor slab over the whole rear wing, plus the landing at the head of the stair
+  const upSlab = box(ROOM_HALF * 2, 0.3, 7.0, 0xc9a97c);
+  upSlab.position.set(0, UP_Y - 0.15, -10.5);
+  upSlab.receiveShadow = true;
+  group.add(upSlab);
+  const landing = box(2.0, 0.3, 0.9, 0xc9a97c);
+  landing.position.set(SW_X + 0.75, UP_Y - 0.15, -6.75);
+  group.add(landing);
+  addInterior(-ROOM_HALF, ROOM_HALF, -14, -7, UP_TOP);
+
+  // Emy's room: over the kitchen, door at the head of the stairs, window in the rear wall
+  const ER_X0 = 0.6, ER_X1 = ROOM_HALF, ER_Z0 = -14, ER_Z1 = -7.0;
+  const erWall = 0xe8dcc4;
+  const erSouthA = box(ER_X1 - 7.5, UP_TOP - UP_Y, 0.12, erWall);
+  erSouthA.position.set((7.5 + ER_X1) / 2, (UP_Y + UP_TOP) / 2, ER_Z1);
+  group.add(erSouthA);
+  const erSouthB = box(6.5 - ER_X0, UP_TOP - UP_Y, 0.12, erWall);
+  erSouthB.position.set((ER_X0 + 6.5) / 2, (UP_Y + UP_TOP) / 2, ER_Z1);
+  group.add(erSouthB);
+  const erHead = box(1.0, UP_TOP - 7.0, 0.12, erWall);
+  erHead.position.set(7.0, 7.0 + (UP_TOP - 7.0) / 2, ER_Z1);
+  group.add(erHead);
+  const erWest = box(0.12, UP_TOP - UP_Y, 7.0, erWall);
+  erWest.position.set(ER_X0, (UP_Y + UP_TOP) / 2, -10.5);
+  group.add(erWest);
+  const erFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(ER_X1 - ER_X0, 0.06, 7.0),
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75 })
+  );
+  erFloor.position.set((ER_X0 + ER_X1) / 2, UP_Y + 0.03, -10.5);
+  group.add(erFloor);
+
+  // the window in the rear wall, over the kitchen's own window
+  const erWinW = 1.9, erWinH = 1.5, erWinY = 6.0;
+  const erPlate = new THREE.Mesh(new THREE.PlaneGeometry(erWinW, erWinH), new THREE.MeshBasicMaterial({ map: viewTex }));
+  erPlate.position.set((ER_X0 + ER_X1) / 2 + 0.6, erWinY, ER_Z0 + 0.22);
+  group.add(erPlate);
+  const erGlass = new THREE.Mesh(new THREE.BoxGeometry(erWinW, erWinH, 0.05), glassMat);
+  erGlass.position.set((ER_X0 + ER_X1) / 2 + 0.6, erWinY, ER_Z0 + 0.26);
+  group.add(erGlass);
+  [[-1, 0], [1, 0]].forEach(([sx]) => {
+    const jamb = box(0.1, erWinH + 0.2, 0.12, 0xbfa47c);
+    jamb.position.set((ER_X0 + ER_X1) / 2 + 0.6 + sx * (erWinW / 2 + 0.05), erWinY, ER_Z0 + 0.3);
+    group.add(jamb);
+  });
+  [[0, -1], [0, 1]].forEach(([, sy]) => {
+    const bar = box(erWinW + 0.3, 0.1, 0.12, 0xbfa47c);
+    bar.position.set((ER_X0 + ER_X1) / 2 + 0.6, erWinY + sy * (erWinH / 2 + 0.05), ER_Z0 + 0.3);
+    group.add(bar);
+  });
+  const erSill = box(erWinW + 0.3, 0.08, 0.26, 0xf2e8d2);
+  erSill.position.set((ER_X0 + ER_X1) / 2 + 0.6, erWinY - erWinH / 2 - 0.05, ER_Z0 + 0.32);
+  group.add(erSill);
+
+  // her bed, desk, wardrobe and rug
+  const erBed = new THREE.Group();
+  erBed.position.set(6.4, 0, -12.6);
+  const erFrame = box(1.25, 0.3, 2.1, 0x8a6238);
+  erFrame.position.y = 0.18;
+  erBed.add(erFrame);
+  const erMatt = box(1.15, 0.22, 1.98, 0xf7f1e4);
+  erMatt.position.y = 0.44;
+  erBed.add(erMatt);
+  const erDuvet = box(1.2, 0.14, 1.5, 0xd8a0a8);
+  erDuvet.position.set(0, 0.55, 0.2);
+  erBed.add(erDuvet);
+  const erPillow = box(0.7, 0.16, 0.36, 0xfdf8ee);
+  erPillow.position.set(0, 0.6, -0.78);
+  erPillow.rotation.x = -0.25;
+  erBed.add(erPillow);
+  const erHeadboard = box(1.35, 0.9, 0.1, 0x8a6238);
+  erHeadboard.position.set(0, 0.6, -1.05);
+  erBed.add(erHeadboard);
+  group.add(erBed);
+  const erDesk = box(1.5, 0.06, 0.6, 0x7a5533);
+  erDesk.position.set(2.0, 0.75, -13.55);
+  group.add(erDesk);
+  [[-0.65, -0.22], [0.65, -0.22], [-0.65, 0.22], [0.65, 0.22]].forEach(([dx, dz]) => {
+    const leg = box(0.07, 0.72, 0.07, 0x5a3d26);
+    leg.position.set(2.0 + dx, 0.38, -13.55 + dz);
+    group.add(leg);
+  });
+  const erChair = box(0.46, 0.06, 0.46, 0x9c7040);
+  erChair.position.set(2.0, 0.46, -12.9);
+  group.add(erChair);
+  const erChairBack = box(0.46, 0.5, 0.06, 0x9c7040);
+  erChairBack.position.set(2.0, 0.72, -12.68);
+  group.add(erChairBack);
+  const erWard = box(1.1, 2.0, 0.6, 0x9c7040);
+  erWard.position.set(1.3, 1.0, -7.6);
+  group.add(erWard);
+  const erRug = box(2.4, 0.03, 1.8, 0xb98d7a);
+  erRug.position.set(4.4, UP_Y + 0.06, -10.6);
+  group.add(erRug);
+  const erLight = new THREE.PointLight(0xffe6c0, 9, 8, 2);
+  erLight.position.set(4.4, 7.9, -10.5);
+  group.add(erLight);
+  const erShade = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.24, 16, 1, true), mat(0xf6e2bc, { side: THREE.DoubleSide, emissive: 0xffb347, emissiveIntensity: 0.3, roughness: 0.95 }));
+  erShade.position.set(4.4, 8.05, -10.5);
+  group.add(erShade);
+  const erCord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 6), mat(0x3a3028));
+  erCord.position.set(4.4, 8.6, -10.5);
+  group.add(erCord);
+
+  // the roof terrace over the bedroom: parapet round the open edges, two chairs and a plant
+  const parMat = 0xe8d8b4;
+  const parWest = box(0.16, 1.0, 7.0, parMat);
+  parWest.position.set(-ROOM_HALF + 0.08, UP_Y + 0.5, -10.5);
+  group.add(parWest);
+  const parBack = box(ROOM_HALF * 2, 1.0, 0.16, parMat);
+  parBack.position.set(0, UP_Y + 0.5, -14 + 0.08);
+  group.add(parBack);
+  const parFront = box(ROOM_HALF + ER_X0, 1.0, 0.16, parMat);
+  parFront.position.set((-ROOM_HALF + ER_X0) / 2, UP_Y + 0.5, -7 - 0.08);
+  group.add(parFront);
+  [[-5.6, -9.0], [-4.4, -9.0]].forEach(([cx, cz]) => {
+    const seat = box(0.6, 0.08, 0.6, 0x9c7040);
+    seat.position.set(cx, UP_Y + 0.42, cz);
+    group.add(seat);
+    const back = box(0.6, 0.5, 0.07, 0x9c7040);
+    back.position.set(cx, UP_Y + 0.68, cz - 0.3);
+    group.add(back);
+    [[-0.24, -0.24], [0.24, -0.24], [-0.24, 0.24], [0.24, 0.24]].forEach(([dx, dz]) => {
+      const leg = box(0.05, 0.42, 0.05, 0x5a3d26);
+      leg.position.set(cx + dx, UP_Y + 0.21, cz + dz);
+      group.add(leg);
+    });
+  });
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.4, 14), mat(0xb5724f));
+  pot.position.set(-7.0, UP_Y + 0.2, -13.2);
+  group.add(pot);
+  for (let i = 0; i < 5; i++) {
+    const leaf = box(0.5, 0.06, 0.14, 0x4f7a46);
+    leaf.position.set(-7.0 + Math.cos(i * 1.25) * 0.22, UP_Y + 0.5 + i * 0.1, -13.2 + Math.sin(i * 1.25) * 0.22);
+    leaf.rotation.y = i * 1.25;
+    leaf.rotation.z = 0.4;
+    group.add(leaf);
+  }
 
   // ---- static geometry merge -------------------------------------------------------
   // The villa is built from many small boxes; every one of them is a draw call. Anything that
