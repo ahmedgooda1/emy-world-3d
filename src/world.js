@@ -316,7 +316,9 @@ export function buildWorld(scene) {
       buildVilla({ group, addCollider, toWorld });
       // the gate and the water behind it are the whole front: keep the pavement props out of
       // the sight line, on both kerbs, not just the one the plot stands on
-      doors.push({ x: cx, side: Math.sign(cz) || 1, gap: 6.5 });
+      // the plot is 24 m wide: reserve the whole frontage, not just the gate, or a kerbside
+      // palm lands inside the courtyard's sight line and its flat fronds cut the frame corner
+      doors.push({ x: cx, side: Math.sign(cz) || 1, gap: 17.5 });
       doors.push({ x: cx, side: -(Math.sign(cz) || 1), gap: 6.5 });
       const gate = toWorld(0, 22.5);
       places.set(p.id, { place: p, center: { x: cx, z: cz }, entrance: { x: gate.x, z: gate.z }, group });
