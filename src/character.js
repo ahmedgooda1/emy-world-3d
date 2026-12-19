@@ -162,8 +162,10 @@ export function createCharacter(opts = {}) {
     hemRing.position.y = -0.252;
     hips.add(hemRing);
   } else {
-    const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.098, 0.17, 14), lowerMat);
-    shorts.position.y = -0.06;
+    // the shorts' top edge sat within a thousandth of the shirt hem and the two surfaces
+    // fought, which read as a speckled white band at the waist. Tucked inside instead.
+    const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.079, 0.098, 0.17, 14), lowerMat);
+    shorts.position.y = -0.072;
     hips.add(shorts);
   }
 
