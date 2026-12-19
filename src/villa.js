@@ -310,13 +310,15 @@ export function buildVilla({ group, addCollider, toWorld }) {
     m.receiveShadow = true;
     pool.add(m);
   });
-  // a dark shadow line under the lip, so the edge has depth instead of a hard cut
-  const lip = new THREE.Mesh(
-    new THREE.BoxGeometry(WATER_W + 0.06, 0.05, WATER_D + 0.06),
-    new THREE.MeshBasicMaterial({ color: 0x2f4a50 })
-  );
-  lip.position.y = rimTop - 0.02;
-  pool.add(lip);
+  // a dark shadow line under the lip: four thin strips round the edge, never a slab over the
+  // water, which is what a full-width box here becomes
+  const lipMat = new THREE.MeshBasicMaterial({ color: 0x2f4a50 });
+  [[WATER_W + 0.1, 0.06, 0, -(WATER_D / 2 + 0.03)], [WATER_W + 0.1, 0.06, 0, WATER_D / 2 + 0.03],
+   [0.06, WATER_D, -(WATER_W / 2 + 0.03), 0], [0.06, WATER_D, WATER_W / 2 + 0.03, 0]].forEach(([w, d, x, z]) => {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), lipMat);
+    strip.position.set(x, rimTop - 0.01, z);
+    pool.add(strip);
+  });
   group.add(pool);
   const pw = toWorld(0, 14.4);
   addCollider(pw.x, pw.z, WATER_W + RIM_T * 2, WATER_D + RIM_T * 2);
