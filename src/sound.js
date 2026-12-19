@@ -8,6 +8,9 @@ let master = null;
 let noiseBuf = null;
 let amb = null;
 let ambZone = null;
+let meter = null;
+let meterBuf = null;
+let peakHold = 0;
 
 function makeNoise(c) {
   const len = Math.floor(c.sampleRate * 2);
@@ -31,6 +34,12 @@ export function unlock() {
       master.connect(comp);
       comp.connect(ctx.destination);
       noiseBuf = makeNoise(ctx);
+      // a meter on the master bus, sampled every frame: one-shot sounds are too short to catch
+      // from a timer, but the game loop never misses one
+      meter = ctx.createAnalyser();
+      meter.fftSize = 1024;
+      master.connect(meter);
+      meterBuf = new Float32Array(meter.fftSize);
       buildAmbient();
       if (ambZone) applyZone(ambZone, 0.8);
     }
@@ -277,6 +286,23 @@ export function probe(amp = 0.3, freq = 660, ms = 200) {
     try { o.stop(); } catch (e) { /* already stopped */ }
     return p;
   });
+}
+
+// called from the game loop every frame
+export function tick() {
+  if (!meter) return;
+  meter.getFloatTimeDomainData(meterBuf);
+  for (let i = 0; i < meterBuf.length; i++) {
+    const v = Math.abs(meterBuf[i]);
+    if (v > peakHold) peakHold = v;
+  }
+}
+
+// the loudest thing the master bus has put out since the last call, then reset
+export function peakSince() {
+  const p = peakHold;
+  peakHold = 0;
+  return p;
 }
 
 export function current() {

@@ -1077,6 +1077,7 @@ function tick() {
     sound.moved(d, mode === 'interior' ? state.inside : null);
   }
 
+  sound.tick();
   updateCamera(dt);
   player.mixer.update(dt);
   emy.mixer.update(dt);
