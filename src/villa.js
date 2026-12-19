@@ -33,6 +33,36 @@ function box(w, h, d, color, extra) {
   return m;
 }
 
+let plasterTex = null;
+function plaster() {
+  if (plasterTex) return plasterTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#cbb08a';
+  g.fillRect(0, 0, 256, 256);
+  // uneven lime plaster: soft patches, a few darker blooms, a lighter wash at the top
+  for (let i = 0; i < 260; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const r = 6 + Math.random() * 26;
+    const a = 0.03 + Math.random() * 0.07;
+    const dark = Math.random() > 0.45;
+    g.fillStyle = dark ? `rgba(120,96,66,${a})` : `rgba(226,208,178,${a})`;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let i = 0; i < 700; i++) {
+    g.fillStyle = `rgba(96,78,56,${0.02 + Math.random() * 0.05})`;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
+  }
+  plasterTex = new THREE.CanvasTexture(c);
+  plasterTex.colorSpace = THREE.SRGBColorSpace;
+  plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping;
+  return plasterTex;
+}
+
 let pavingTex = null;
 function paving() {
   if (pavingTex) return pavingTex;
@@ -244,16 +274,26 @@ export function buildVilla({ group, addCollider, toWorld }) {
   court.receiveShadow = true;
   group.add(court);
 
-  // side walls of the plot
-  const sideMat = 0xd9c7a4;
+  // side walls of the plot. The west wall is a proper garden wall: beyond it sits a
+  // neighbouring block whose bare side was the blank cream plane filling the left of every
+  // courtyard frame. Plaster, a base course and a coping give it a surface of its own.
+  const wallTex = plaster();
+  wallTex.repeat.set(6, 1.6);
+  const sideMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 });
+  const WALL_H = { '-1': 2.95, '1': 1.45 };
   [-1, 1].forEach((sx) => {
-    // below eye height on purpose: a wall top at 2 m runs dead level with the camera and
-    // draws a bar straight across the painted house from the courtyard
-    const wall = box(0.5, 1.45, courtD, sideMat);
-    wall.position.set(sx * (halfW - 0.9), 0.72, (streetZ + houseFrontZ) / 2);
+    const h = WALL_H[String(sx)];
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, courtD), sideMat);
+    wall.position.set(sx * (halfW - 0.9), h / 2, (streetZ + houseFrontZ) / 2);
+    wall.castShadow = true;
+    wall.receiveShadow = true;
     group.add(wall);
-    const cop = box(0.66, 0.12, courtD, 0xcdbb98);
-    cop.position.set(sx * (halfW - 0.9), 1.5, (streetZ + houseFrontZ) / 2);
+    // shadow line: a darker plinth course at the base, so the wall sits on the ground
+    const plinth = box(0.6, 0.26, courtD, 0x9a8059);
+    plinth.position.set(sx * (halfW - 0.9), 0.13, (streetZ + houseFrontZ) / 2);
+    group.add(plinth);
+    const cop = box(0.66, 0.12, courtD, 0xc2ab84);
+    cop.position.set(sx * (halfW - 0.9), h + 0.06, (streetZ + houseFrontZ) / 2);
     group.add(cop);
     const p = toWorld(sx * (halfW - 0.9), (streetZ + houseFrontZ) / 2);
     addCollider(p.x, p.z, 0.6, courtD);
