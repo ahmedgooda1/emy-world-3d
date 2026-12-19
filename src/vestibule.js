@@ -6,7 +6,7 @@ import * as THREE from 'three';
 // threshold, and a dim far wall with a window and its own light. Plain geometry only - no
 // painted plate stands in a doorway.
 
-export function addVestibule(scene, { D, doorW, H, floorColor = 0x9c8a70 }) {
+export function addVestibule(scene, { D, doorW, H, floorColor = 0x9c8a70, cap = true }) {
   const z0 = D / 2;            // the face of the front wall
   const depth = 3.2;           // how far the vestibule runs out
   const wide = doorW + 2.2;    // the vestibule is wider than the opening
@@ -76,9 +76,11 @@ export function addVestibule(scene, { D, doorW, H, floorColor = 0x9c8a70 }) {
 
   // the wall above the vestibule roof: without this the room's sky shows over the top of the
   // doorway, which reads as a hole in the wall
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(doorW + 1.0, 4.2, 0.3), stone);
-  cap.position.set(0, h + 2.1, z0 + 0.06);
-  scene.add(cap);
+  if (cap) {
+    const capMesh = new THREE.Mesh(new THREE.BoxGeometry(doorW + 1.0, 4.2, 0.3), stone);
+    capMesh.position.set(0, h + 2.1, z0 + 0.06);
+    scene.add(capMesh);
+  }
 
   // the vestibule's own light, dimmer than the room, so the doorway reads as a way out
   const lamp = new THREE.PointLight(0xffdca8, 1.2, 11, 1.6);

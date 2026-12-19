@@ -220,19 +220,30 @@ export function buildWed(place) {
     }
   });
 
-  addVestibule(scene, { D, doorW, H: 3.0, floorColor: 0xc8bca0 });
-  // the vestibule caps the doorway with a plain wall; in a garden that reads as a slab in the
-  // sky, so the gate is dressed as hedge with a lantern either side
-  // it sits above the door head (3.0) so the gate keeps its full height, and runs high
-  // enough to hide the vestibule roof behind it
-  box(0, 4.9, D / 2 - 0.1, doorW + 3.6, 3.4, 0.9, hedge);
-  box(0, 6.62, D / 2 - 0.1, doorW + 3.8, 0.16, 1.0, m(0x4a7040));
-  [-1.9, 1.9].forEach((x) => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.4, 8), wood);
-    post.position.set(x, 1.2, D / 2 - 0.5);
+  // a garden is open to the sky, so the vestibule must not put a wall over the gate: the
+  // opening keeps its full height and the gate gets a flowered arch of its own
+  addVestibule(scene, { D, doorW, H: 3.0, floorColor: 0xc8bca0, cap: false });
+  const gz = D / 2 - 0.15;
+  const gateArc = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.1, 8, 24, Math.PI), wood);
+  gateArc.position.set(0, 3.0, gz);
+  scene.add(gateArc);
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * Math.PI;
+    const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), i % 3 === 0 ? m(0xf0d0d8) : rose);
+    bloom.position.set(Math.cos(a) * 1.65, 3.0 + Math.sin(a) * 1.65, gz + 0.06);
+    scene.add(bloom);
+    if (i % 2 === 0) {
+      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.2, 4), m(0x4a7a44));
+      leaf.position.set(Math.cos(a) * 1.65 + 0.1, 3.0 + Math.sin(a) * 1.65 - 0.14, gz + 0.08);
+      scene.add(leaf);
+    }
+  }
+  [-2.05, 2.05].forEach((x) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.0, 8), wood);
+    post.position.set(x, 1.5, gz);
     scene.add(post);
     const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.24), m(0xffe0a8, { emissive: 0xffd090, emissiveIntensity: 0.6 }));
-    lantern.position.set(x, 2.55, D / 2 - 0.5);
+    lantern.position.set(x, 2.5, gz + 0.18);
     scene.add(lantern);
   });
 
