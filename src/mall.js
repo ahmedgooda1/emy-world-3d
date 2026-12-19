@@ -288,12 +288,12 @@ export function buildMall(place) {
     scene.add(water);
   });
   // banners hung down the atrium, so the middle of the hall has depth overhead
-  [[2, 0x8a3b34], [-3, 0x2f5a6a], [-8, 0x6a5a2f]].forEach(([z, col]) => {
-    const ban = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.6, 0.07), m(col));
-    ban.position.set(0, 7.5, z);
+  [[-4.5, 0x8a3b34], [-9.5, 0x2f5a6a]].forEach(([z, col]) => {
+    const ban = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.5, 0.06), m(col));
+    ban.position.set(0, 7.9, z);
     scene.add(ban);
-    const rod = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.08), metal);
-    rod.position.set(0, 8.86, z);
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.07, 0.07), metal);
+    rod.position.set(0, 8.72, z);
     scene.add(rod);
   });
 

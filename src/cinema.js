@@ -18,8 +18,8 @@ export function buildCinema(place) {
   scene.background = new THREE.Color(0x1c1a19);
   scene.fog = new THREE.Fog(0x1c1a19, 30, 52);
 
-  scene.add(new THREE.AmbientLight(0xfff0dc, 1.05));
-  scene.add(new THREE.HemisphereLight(0xbccddc, 0x3a302a, 0.55));
+  scene.add(new THREE.AmbientLight(0xfff0dc, 1.45));
+  scene.add(new THREE.HemisphereLight(0xbccddc, 0x3a302a, 0.8));
 
   const floorMat = m(0x3a352f);
   const wallMat = m(0x4a443c);
@@ -97,7 +97,7 @@ export function buildCinema(place) {
   // the raked floor: nine tiers stepping up away from the screen
   const rows = 8;
   const rowDepth = 1.7;
-  const rise = 0.3;
+  const rise = 0.12;
   const z0 = -D / 2 + 6.2;
   for (let r = 0; r < rows; r++) {
     const y = r * rise;
@@ -147,6 +147,9 @@ export function buildCinema(place) {
 
   // side walls: acoustic panels between pilasters
   [-1, 1].forEach((s) => {
+    const wash = new THREE.PointLight(0xffe0b4, 0.55, 22, 1.5);
+    wash.position.set(s * (W / 2 - 1.2), 4.6, 0);
+    scene.add(wash);
     for (let i = 0; i < 7; i++) {
       const z = -D / 2 + 2.4 + i * 3.1;
       box(s * (W / 2 - 0.35), 3.4, z, 0.3, 4.4, 2.2, panelMat);

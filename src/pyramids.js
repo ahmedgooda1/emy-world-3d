@@ -193,7 +193,7 @@ export function buildPyramids(place) {
   const platformEdge = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.08, 7.2), m(0xc9a45c, { metalness: 0.4, roughness: 0.5 }));
   platformEdge.position.set(0, 0.36, -10.2);
   scene.add(platformEdge);
-  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.15, 3.3), m(0x7a6650, { roughness: 0.72 }));
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.15, 3.3), m(0xa89a80, { roughness: 0.8 }));
   chest.position.set(0, 0.9, -10.2);
   scene.add(chest);
   const gold = m(0xc9a45c, { metalness: 0.55, roughness: 0.35 });
@@ -202,15 +202,18 @@ export function buildPyramids(place) {
     bandM.position.set(0, 0.9, -10.2 + dz);
     scene.add(bandM);
   });
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.2, 3.44), m(0x8a7358));
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.2, 3.44), m(0xbcae94));
   lid.position.set(0, 1.57, -10.2);
   scene.add(lid);
   // the raised head end with a carved face: without it the coffin reads as a crate
-  const headEnd = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.36, 1.05), m(0x96805f));
-  headEnd.position.set(0, 1.83, -11.35);
+  const headEnd = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.52, 1.25), m(0xc4b69a));
+  headEnd.position.set(0, 1.9, -11.25);
   scene.add(headEnd);
+  const headCap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 1.1), m(0xd0c3a6));
+  headCap.position.set(0, 2.22, -11.25);
+  scene.add(headCap);
   const face = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.24, 0.1), gold);
-  face.position.set(0, 1.86, -11.9);
+  face.position.set(0, 1.94, -11.88);
   scene.add(face);
   [-0.24, 0.24].forEach((x) => {
     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.06), m(0x241c14));
@@ -301,6 +304,17 @@ export function buildPyramids(place) {
   );
   tombWall.position.set(0, 4.0, -D / 2 + 0.34);
   scene.add(tombWall);
+  // a stone frame round the painting, so it reads as a painted panel in the wall
+  [6.95, 1.05].forEach((y) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.34, 0.3), sandDark);
+    rail.position.set(0, y, -D / 2 + 0.42);
+    scene.add(rail);
+  });
+  [-4.9, 4.9].forEach((x) => {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.34, 6.2, 0.3), sandDark);
+    jamb.position.set(x, 4.0, -D / 2 + 0.42);
+    scene.add(jamb);
+  });
   const wallWash = new THREE.PointLight(0xffe0b0, 0.9, 16, 1.4);
   wallWash.position.set(0, 3.4, -D / 2 + 2.6);
   scene.add(wallWash);
