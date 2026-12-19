@@ -5,6 +5,7 @@ import { buildWorld } from './world.js';
 import { createCharacter } from './character.js';
 import { buildInterior } from './interiors.js';
 import { createCollectibles, TOTAL as FOUND_TOTAL } from './collectibles.js';
+import { createRide } from './ride.js';
 
 await document.fonts.load('700 64px Tajawal').catch(() => {});
 
@@ -164,6 +165,13 @@ function shadeAll(root, { cast = true } = {}) {
 shadeAll(scene);
 await Promise.race([world.ready, new Promise((res) => setTimeout(res, 5000))]);
 collectibles.addStreet(scene, world);
+
+// ---------------------------------------------------------------- the felucca
+let streetEndX = -Infinity;
+world.places.forEach((p) => {
+  streetEndX = Math.max(streetEndX, p.center.x);
+});
+const ride = createRide({ scene, dockX: streetEndX + 18 });
 
 // ---------------------------------------------------------------- characters
 const player = createCharacter({
@@ -688,6 +696,28 @@ function exitInterior(silent = false) {
 
 el('exitBtn').onclick = () => exitInterior(false);
 
+function startRide() {
+  if (ride.active) return;
+  if (mode === 'interior') exitInterior(true);
+  ride.start();
+  cam.yaw = -Math.PI / 2;
+  cam.pitch = 0.26;
+  cam.dist = 9.5;
+  toast('الفلوكة بقت ليك — اتفرج على البلد من المية', 4600);
+}
+
+function endRide() {
+  const spot = world.places.get('nile');
+  if (!spot) return;
+  player.root.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z), spot.entrance.z + 2.2);
+  emy.root.position.set(spot.entrance.x + 1.5, 0.12, spot.entrance.z + 2.4);
+  camTarget.set(spot.entrance.x, 1.2, spot.entrance.z);
+  facePlace(spot, spot.entrance.x, spot.entrance.z + 2.2);
+  cam.dist = 11;
+  toast('وصلنا المرسى تاني', 3600);
+  saveGame();
+}
+
 function setCamMode(next, silent) {
   camMode = next === 'first' ? 'first' : 'third';
   player.root.visible = camMode === 'third';
@@ -883,13 +913,18 @@ function updateInterior(dt) {
   const dHot = Math.hypot(player.root.position.x - hs.x, player.root.position.z - hs.z);
   const place = byId(state.inside);
   if (dHot < hs.r + 0.8) {
-    setAction(place.hotspotLabel, () => {
-      state.coins += 2;
-      state.love += 1;
-      refreshHud();
-      toast(`${place.hotspotLabel} — +٢ عملة`, 3200);
-      saveGame();
-    });
+    if (state.inside === 'nile' && state.found.length >= FOUND_TOTAL) {
+      // all twelve found: the marina's action is the reward, not another coin tap
+      setAction('اركب الفلوكة', () => startRide());
+    } else {
+      setAction(place.hotspotLabel, () => {
+        state.coins += 2;
+        state.love += 1;
+        refreshHud();
+        toast(`${place.hotspotLabel} — +٢ عملة`, 3200);
+        saveGame();
+      });
+    }
   } else {
     setAction(COPY.exit, () => exitInterior(false));
   }
@@ -904,7 +939,16 @@ let started = false;
 
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (mode === 'street') updateStreet(dt);
+  if (ride.active) {
+    const st = ride.update(dt, player.root, emy.root);
+    camTarget.lerp(
+      new THREE.Vector3(player.root.position.x, player.root.position.y + 1.15, player.root.position.z),
+      Math.min(1, dt * 8)
+    );
+    player.play('idle');
+    emy.play('idle');
+    if (st && st.done) endRide();
+  } else if (mode === 'street') updateStreet(dt);
   else updateInterior(dt);
   if (forcePyaw !== null) player.root.rotation.y = forcePyaw;
 
@@ -985,7 +1029,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene, input, enterPlace, collectibles, state, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
+window.__dbg = { player, emy, cam, camera, scene, input, enterPlace, collectibles, ride, startRide, state, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
