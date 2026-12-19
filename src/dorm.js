@@ -134,6 +134,23 @@ export function buildDorm(place) {
     box(dx - 0.7 + i * 0.12, 2.64, -D / 2 + 0.45, 0.07, 0.24 + (i % 3) * 0.03, 0.26, m([0x8a3a3a, 0x3a5a8a, 0xc0a050, 0x4a7a4a, 0x7a4a7a][i % 5]));
   }
 
+  // ---- a shelf over the bed with a clock, a plant and a photo
+  box(bx, 1.75, -D / 2 + 0.35, 1.3, 0.06, 0.3, wood);
+  const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 14), m(0xf0ece0));
+  clock.rotation.x = Math.PI / 2;
+  clock.position.set(bx - 0.4, 1.92, -D / 2 + 0.35);
+  scene.add(clock);
+  const cpot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.14, 10), m(0xb06a4a));
+  cpot.position.set(bx + 0.45, 1.86, -D / 2 + 0.35);
+  scene.add(cpot);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.26, 5), m(0x3a7a3a));
+    leaf.position.set(bx + 0.45 + Math.sin(a) * 0.06, 2.0, -D / 2 + 0.35 + Math.cos(a) * 0.06);
+    leaf.rotation.z = Math.sin(a) * 0.5;
+    scene.add(leaf);
+  }
+
   // ---- posters on the walls
   const poster = (x, z, rot, w, h, color) => {
     const p = box(x, 2.0, z, w, h, 0.03, m(color));
@@ -142,8 +159,10 @@ export function buildDorm(place) {
     p2.rotation.y = rot;
   };
   poster(W / 2 - 0.18, 1.6, -Math.PI / 2, 0.9, 1.3, 0xd8c070);
-  poster(W / 2 - 0.18, 3.2, -Math.PI / 2, 0.8, 1.1, 0xc07070);
-  poster(-W / 2 + 0.18, 2.6, Math.PI / 2, 0.9, 1.2, 0x80b0c0);
+  // two on the back wall, one over the bed and one beside the window
+  poster(2.6, -D / 2 + 0.18, 0, 0.9, 1.2, 0xc07070);
+  poster(-4.4, -D / 2 + 0.18, 0, 0.8, 1.1, 0x80b0c0);
+  poster(0.2, -D / 2 + 0.18, 0, 0.7, 0.9, 0xd8c070);
 
   // ---- a ceiling dome so the ceiling reads as a lit surface, not a grey slab
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m(0xf4ead2, { emissive: 0xffe6c0, emissiveIntensity: 0.55 }));
@@ -155,8 +174,8 @@ export function buildDorm(place) {
   scene.add(collar);
 
   // ---- rug in the middle of the floor
-  box(0.6, 0.012, 1.6, 3.0, 0.02, 4.2, m(0x7a4a5a));
-  box(0.6, 0.014, 1.6, 2.6, 0.02, 3.8, m(0x8a5a6a));
+  box(0.6, 0.012, 1.8, 2.6, 0.02, 3.4, m(0x8a5a4a));
+  box(0.6, 0.014, 1.8, 2.2, 0.02, 3.0, m(0x9a6a56));
 
   // ---- a small table with a kettle and a cup by the door
   box(-W / 2 + 1.2, 0.55, 3.4, 0.9, 0.07, 0.6, wood);
