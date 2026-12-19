@@ -315,6 +315,10 @@ export function buildMuseum(place) {
   const gold = m(0xd9a53a, { metalness: 0.75, roughness: 0.3, emissive: 0x4a3208, emissiveIntensity: 0.4 });
   const goldDark = m(0xa87c22, { metalness: 0.7, roughness: 0.4 });
   const blue = m(0x24406e, { metalness: 0.25, roughness: 0.65 });
+  // a short stand from the plinth top to the mask, so the mask is mounted, not floating
+  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.34, 8), goldDark);
+  stand.position.set(0, 1.24, 0);
+  maskGroup.add(stand);
   const face = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.54, 0.1), gold);
   face.position.set(0, 1.62, 0);
   maskGroup.add(face);
