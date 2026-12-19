@@ -2606,6 +2606,125 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     }
   });
 
+  // ---------------------------------------------------------------- the entry hall
+  // The door opens straight into the living room, which left the first three metres of the
+  // house as bare boards. This is the hall: a runner from the threshold, a console and mirror
+  // on the west wall, a bench and a coat stand by the door, and its own warm light.
+  const HALL_CX = (DOOR.x0 + DOOR.x1) / 2;
+  const HALL_Z = ROOM_FRONT - 0.1;
+  const runnerTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8d4a3c';
+    g.fillRect(0, 0, 128, 256);
+    for (let y = 0; y < 256; y += 32) {
+      g.fillStyle = 'rgba(232,214,180,0.85)';
+      g.fillRect(10, y + 6, 108, 5);
+      g.fillStyle = 'rgba(46,74,72,0.8)';
+      g.fillRect(10, y + 17, 108, 4);
+    }
+    g.strokeStyle = 'rgba(240,226,196,0.9)';
+    g.lineWidth = 5;
+    g.strokeRect(6, 6, 116, 244);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const hallRunner = new THREE.Mesh(
+    new THREE.BoxGeometry(1.6, 0.05, 3.4),
+    new THREE.MeshStandardMaterial({ map: runnerTex, roughness: 0.96 })
+  );
+  hallRunner.position.set(HALL_CX, 0.245, HALL_Z - 1.9);
+  group.add(hallRunner);
+
+  const conX = -ROOM_HALF + 0.42;
+  const conZ = HALL_Z - 3.3;
+  const conTop = box(0.4, 0.07, 1.7, 0x7d5a38);
+  conTop.position.set(conX, 0.86, conZ);
+  group.add(conTop);
+  [[-1, -0.75], [-1, 0.75], [1, -0.75], [1, 0.75]].forEach(([sx, sz]) => {
+    const leg = box(0.07, 0.83, 0.07, 0x5a3d26);
+    leg.position.set(conX + sx * 0.14, 0.415, conZ + sz);
+    group.add(leg);
+  });
+  const conShelf = box(0.34, 0.05, 1.5, 0x7d5a38);
+  conShelf.position.set(conX, 0.3, conZ);
+  group.add(conShelf);
+  const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.24, 12), mat(0xb5875a, { roughness: 0.98 }));
+  basket.position.set(conX, 0.45, conZ - 0.45);
+  group.add(basket);
+  const hallBowl = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), mat(0x9fb0a8, { roughness: 0.4 }));
+  hallBowl.position.set(conX, 0.97, conZ + 0.5);
+  group.add(hallBowl);
+  const hallLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.3, 12), mat(0xbfa47c, { metalness: 0.3, roughness: 0.5 }));
+  hallLampBase.position.set(conX, 1.05, conZ - 0.3);
+  group.add(hallLampBase);
+  const hallShade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.24, 14, 1, true), mat(0xf2e4c6, { side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0.25 }));
+  hallShade.position.set(conX, 1.32, conZ - 0.3);
+  group.add(hallShade);
+  const pCon = toWorld(conX, conZ);
+  addCollider(pCon.x, pCon.z, 0.5, 1.8);
+
+  const hallMirror = box(0.04, 1.1, 0.72, 0xd7e6ea, { metalness: 0.88, roughness: 0.1 });
+  hallMirror.position.set(-ROOM_HALF + 0.2, 1.85, conZ);
+  group.add(hallMirror);
+  const hmFrame = box(0.05, 1.22, 0.84, 0xb08b3e, { metalness: 0.4, roughness: 0.5 });
+  hmFrame.position.set(-ROOM_HALF + 0.18, 1.85, conZ);
+  group.add(hmFrame);
+
+  const benchX = DOOR.x1 + 1.0;
+  const shoeBench = box(1.2, 0.09, 0.4, 0x9c7040);
+  shoeBench.position.set(benchX, 0.44, HALL_Z - 0.28);
+  group.add(shoeBench);
+  [[-0.5, -1], [0.5, -1], [-0.5, 1], [0.5, 1]].forEach(([sx, sz]) => {
+    const leg = box(0.07, 0.42, 0.07, 0x5a3d26);
+    leg.position.set(benchX + sx, 0.21, HALL_Z - 0.28 + sz * 0.13);
+    group.add(leg);
+  });
+  [[-0.22, 0x6b4a2e], [0.16, 0x6b4a2e]].forEach(([dx, c]) => {
+    const sole = box(0.12, 0.03, 0.3, c);
+    sole.position.set(benchX + dx, 0.24, HALL_Z - 0.3);
+    group.add(sole);
+  });
+  const pBench = toWorld(benchX, HALL_Z - 0.28);
+  addCollider(pBench.x, pBench.z, 1.3, 0.5);
+
+  const csX = -ROOM_HALF + 0.6;
+  const csZ = HALL_Z - 0.7;
+  const csPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 1.78, 10), mat(0x4a3120));
+  csPole.position.set(csX, 0.89, csZ);
+  group.add(csPole);
+  const csBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.05, 14), mat(0x4a3120));
+  csBase.position.set(csX, 0.03, csZ);
+  group.add(csBase);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const peg = box(0.07, 0.07, 0.3, 0x4a3120);
+    peg.position.set(csX + Math.cos(a) * 0.13, 1.62, csZ + Math.sin(a) * 0.13);
+    peg.rotation.y = -a;
+    group.add(peg);
+  }
+  const scarf = box(0.16, 0.72, 0.05, 0x8d4a3c);
+  scarf.position.set(csX + 0.24, 1.28, csZ + 0.04);
+  group.add(scarf);
+  const pCs = toWorld(csX, csZ);
+  addCollider(pCs.x, pCs.z, 0.5, 0.5);
+
+  const hallLight = new THREE.PointLight(0xffd7a2, 16, 9, 2);
+  hallLight.position.set(HALL_CX, ROOM_H - 0.7, HALL_Z - 1.7);
+  group.add(hallLight);
+  const hallCord = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.55, 6), mat(0x3a3028));
+  hallCord.position.set(HALL_CX, ROOM_H - 0.28, HALL_Z - 1.7);
+  group.add(hallCord);
+  const hallPendant = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.2, 0.2, 14, 1, true),
+    mat(0xf2e4c6, { side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0.5 })
+  );
+  hallPendant.position.set(HALL_CX, ROOM_H - 0.62, HALL_Z - 1.7);
+  group.add(hallPendant);
+
   // ---- static geometry merge -------------------------------------------------------
   // The villa is built from many small boxes; every one of them is a draw call. Anything that
   // is painted (its own texture), transparent, or animated keeps its own mesh; everything else
