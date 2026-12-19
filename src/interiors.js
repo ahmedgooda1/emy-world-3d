@@ -4,6 +4,7 @@ import { buildMuseum } from './museum.js';
 import { addVestibule } from './vestibule.js';
 import { buildMosque } from './mosque.js';
 import { buildPyramids } from './pyramids.js';
+import { buildUni } from './uni.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -142,6 +143,8 @@ export function buildInterior(place) {
   if (place.id === 'mosque') return buildMosque(place);
   // the pyramid is a real burial gallery: corbelled ceiling, reliefs, braziers, sarcophagus
   if (place.id === 'pyramids') return buildPyramids(place);
+  // the university is a lecture hall: dais, board, lectern, tiered rows of desks
+  if (place.id === 'uni') return buildUni(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);

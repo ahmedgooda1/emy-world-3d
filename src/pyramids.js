@@ -50,7 +50,7 @@ export function buildPyramids(place) {
   scene.background = new THREE.Color(0x1d150e);
   scene.fog = new THREE.Fog(0x1d150e, 34, 62);
 
-  scene.add(new THREE.AmbientLight(0xffe3b8, 0.5));
+  scene.add(new THREE.AmbientLight(0xffe3b8, 0.8));
   const hemi = new THREE.HemisphereLight(0xffe0b0, 0x4a3620, 0.45);
   scene.add(hemi);
 
@@ -96,11 +96,11 @@ export function buildPyramids(place) {
       scene.add(lip);
     });
   }
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(W - 4.4, 0.4, D - 0.6), sand);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(W - 4.4, 0.4, D - 0.6), m(0xd9c49a, { emissive: 0x4a3a24, emissiveIntensity: 0.35 }));
   cap.position.set(0, H - 2.2, 0);
   scene.add(cap);
   const roofLight = new THREE.PointLight(0xffd9a8, 1.1, 28, 1.4);
-  roofLight.position.set(0, H - 3.2, 2);
+  roofLight.position.set(0, H - 4.6, 2);
   scene.add(roofLight);
 
   // a shaft of daylight through a gap high in the ceiling, the light you notice first
