@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
 // ---------------------------------------------------------------- فيلا إيمان
 // The villa is the first place in this world that is one continuous space: you walk off the
@@ -67,10 +68,16 @@ function mosaic() {
   const g = c.getContext('2d');
   g.fillStyle = '#d8c7a4';
   g.fillRect(0, 0, 128, 128);
-  const cols = ['#4a6f7a', '#7d5560', '#cdbb98', '#41665c'];
+  const cols = ['#4a6f7a', '#7d5560', '#cdbb98', '#41665c', '#6f8f96', '#a8825f'];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 128; i += 8) {
     for (let j = 0; j < 128; j += 8) {
-      g.fillStyle = cols[(i / 8 + j / 8) % cols.length];
+      // varied tone and a few missing tiles, so the band stops reading as printed wallpaper
+      const base = cols[Math.floor(rnd() * cols.length)];
+      g.fillStyle = rnd() < 0.08 ? '#b9a684' : base;
+      g.fillRect(i + 1, j + 1, 6, 6);
+      g.fillStyle = `rgba(20,16,12,${0.05 + rnd() * 0.16})`;
       g.fillRect(i + 1, j + 1, 6, 6);
     }
   }
@@ -254,20 +261,65 @@ export function buildVilla({ group, addCollider, toWorld }) {
   // pavement sees it through the opening the painting draws
   const pool = new THREE.Group();
   pool.position.set(0, 0, 14.4);
-  const water = new THREE.Mesh(
-    new THREE.BoxGeometry(3.6, 0.12, 5.0),
-    new THREE.MeshStandardMaterial({ map: waterRipples(), roughness: 0.14, metalness: 0.35 })
-  );
-  water.position.y = 0.06;
+  // the water is a real reflective surface, not a teal colour: it mirrors the arches, the
+  // lantern and the sky, and a slow ripple layer over it keeps the reflection moving
+  const WATER_W = 3.6;
+  const WATER_D = 5.0;
+  const RIM_T = 0.45;
+  const water = new Reflector(new THREE.PlaneGeometry(WATER_W, WATER_D), {
+    clipBias: 0.004,
+    textureWidth: 384,
+    textureHeight: 384,
+    color: 0x5d8f9c,
+  });
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = 0.26;
   pool.add(water);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.24, 5.9), new THREE.MeshStandardMaterial({ map: mosaic(), roughness: 0.8 }));
-  rim.position.y = 0.1;
-  pool.add(rim);
-  // cut the water surface back in over the rim
-  water.position.y = 0.24;
+
+  const rippleLayer = new THREE.Mesh(
+    new THREE.PlaneGeometry(WATER_W, WATER_D),
+    new THREE.MeshBasicMaterial({ map: waterRipples(), transparent: true, opacity: 0.26, depthWrite: false })
+  );
+  rippleLayer.rotation.x = -Math.PI / 2;
+  rippleLayer.position.y = 0.272;
+  pool.add(rippleLayer);
+  const rippleMap = rippleLayer.material.map;
+  const drift = () => {
+    const t = performance.now();
+    rippleMap.offset.x = (t * 0.000045) % 1;
+    rippleMap.offset.y = (t * 0.000028) % 1;
+    rippleLayer.material.opacity = 0.2 + Math.sin(t * 0.0007) * 0.07;
+    requestAnimationFrame(drift);
+  };
+  requestAnimationFrame(drift);
+
+  // the coping is a real rim with thickness, and the tile band sits below the waterline so the
+  // water breaks it up instead of a sticker floating on top
+  const mosaicMat = new THREE.MeshStandardMaterial({ map: mosaic(), roughness: 0.85 });
+  const rimTop = 0.34;
+  const rims = [
+    [RIM_T, rimTop, WATER_D + RIM_T * 2, -(WATER_W / 2 + RIM_T / 2), 0],
+    [RIM_T, rimTop, WATER_D + RIM_T * 2, WATER_W / 2 + RIM_T / 2, 0],
+    [WATER_W, rimTop, RIM_T, 0, WATER_D / 2 + RIM_T / 2],
+    [WATER_W, rimTop, RIM_T, 0, -(WATER_D / 2 + RIM_T / 2)],
+  ];
+  rims.forEach(([w, h, d, x, z]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mosaicMat);
+    m.position.set(x, h / 2, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    pool.add(m);
+  });
+  // a dark shadow line under the lip, so the edge has depth instead of a hard cut
+  const lip = new THREE.Mesh(
+    new THREE.BoxGeometry(WATER_W + 0.06, 0.05, WATER_D + 0.06),
+    new THREE.MeshBasicMaterial({ color: 0x2f4a50 })
+  );
+  lip.position.y = rimTop - 0.02;
+  pool.add(lip);
   group.add(pool);
   const pw = toWorld(0, 14.4);
-  addCollider(pw.x, pw.z, 4.5, 5.9);
+  addCollider(pw.x, pw.z, WATER_W + RIM_T * 2, WATER_D + RIM_T * 2);
 
   // paving either side of the pool, from the gate to the house door
   [-1, 1].forEach((sx) => {
