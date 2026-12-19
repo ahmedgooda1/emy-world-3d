@@ -140,3 +140,10 @@ cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
    airport density: done.
 3. Villa list, not started: the stairs, Emy's room dressing and its second view, the hood chimney,
    the bare wall above the kitchen counters, the bathroom wc and basin.
+
+### Debug-view capture after visiting a place
+Calling `window.__dbg.exitPlace()` and then `window.__setView('kitchen')` returns flat grey frames:
+after exit, `window.__dbg.camera` is undefined, so `__setView` sets nothing. The villa views have
+to be captured in a fresh page load with no `enterPlace` before them. Next run: reload, click
+through, then `__setView` straight away and read `window.__dbg.camera.position` back to confirm
+before trusting a frame.
