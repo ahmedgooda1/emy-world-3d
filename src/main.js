@@ -340,11 +340,42 @@ const markerRing = new THREE.Mesh(
 );
 markerRing.rotation.x = -Math.PI / 2;
 markerRing.position.y = 0.03;
+function beamTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const img = g.createImageData(64, 256);
+  for (let y = 0; y < 256; y++) {
+    const vert = Math.pow(y / 255, 1.8); // nothing at the top, brightest at the foot
+    for (let x = 0; x < 64; x++) {
+      const tx = (x - 31.5) / 31.5;
+      const horiz = Math.max(0, 1 - tx * tx);
+      const a = vert * Math.pow(horiz, 1.7);
+      const i = (y * 64 + x) * 4;
+      img.data[i] = 255;
+      img.data[i + 1] = 206;
+      img.data[i + 2] = 132;
+      img.data[i + 3] = Math.round(a * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+// a soft shaft of light, not a glass box: a camera-facing plane whose texture fades to nothing at the
+// top and to nothing at both sides, added over the street so it reads as glow with no edge to trace
 const markerBeam = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.8, 0.8, 8, 14, 1, true),
-  new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+  new THREE.PlaneGeometry(1.9, 6.4),
+  new THREE.MeshBasicMaterial({
+    map: beamTexture(),
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  })
 );
-markerBeam.position.y = 4;
+markerBeam.position.y = 3.2;
 // the pale ring on the ground was flagged as a stray shape in a proof frame, so only the soft
 // column of light is left to guide the player to the next stop
 nextMarker.add(markerRing, markerBeam);
@@ -1374,7 +1405,9 @@ function updateStreet(dt) {
     const spot = world.places.get(next.id);
     // lift the ring clear of the 18 cm kerb lip, or the kerb slices the arc in half
     nextMarker.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z) + 0.20, spot.entrance.z);
-    markerBeam.material.opacity = 0.1 + Math.sin(walked * 1.6) * 0.03;
+    // the shaft turns to face the player, so it never shows a side edge
+    markerBeam.rotation.y = Math.atan2(camera.position.x - nextMarker.position.x, camera.position.z - nextMarker.position.z);
+    markerBeam.material.opacity = 0.42 + Math.sin(walked * 1.6) * 0.07;
     markerRing.material.opacity = 0.5 + Math.sin(walked * 1.6) * 0.1;
     nextMarker.visible = true;
   } else {
