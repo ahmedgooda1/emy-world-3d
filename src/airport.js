@@ -96,14 +96,24 @@ export function buildAirport(place) {
   const cheat = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 13.4), m(0xb03a34));
   cheat.position.set(AX + 1.96, 2.9, 1.0);
   scene.add(cheat);
-  // tail: a swept fin in red with a white band, and the stabiliser
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.34, 4.6, 3.0), m(0xb03a34));
-  fin.position.set(AX, 6.4, -7.6);
-  fin.rotation.x = -0.22;
+  // tail: a swept fin, a proper triangle, seated on a tail cone
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(2.0, 3.2, 18), m(0xf2f2f2));
+  cone.rotation.x = Math.PI / 2;
+  cone.position.set(AX, 3.4, -8.6);
+  scene.add(cone);
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, 0); finShape.lineTo(0, 4.6); finShape.lineTo(3.0, 0); finShape.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.3, bevelEnabled: false });
+  const fin = new THREE.Mesh(finGeo, m(0xb03a34));
+  fin.rotation.y = Math.PI / 2;
+  fin.position.set(AX + 0.15, 4.6, -6.9);
   scene.add(fin);
-  const finBand = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 2.9), m(0xf2f2f2));
-  finBand.position.set(AX, 5.2, -7.6);
-  finBand.rotation.x = -0.22;
+  const bandShape = new THREE.Shape();
+  bandShape.moveTo(0.1, 1.9); bandShape.lineTo(0.1, 2.7); bandShape.lineTo(1.35, 1.9); bandShape.closePath();
+  const bandGeo = new THREE.ExtrudeGeometry(bandShape, { depth: 0.34, bevelEnabled: false });
+  const finBand = new THREE.Mesh(bandGeo, m(0xf2f2f2));
+  finBand.rotation.y = Math.PI / 2;
+  finBand.position.set(AX + 0.13, 4.6, -6.9);
   scene.add(finBand);
   const stab = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 5.4), m(0xe8e8ea));
   stab.position.set(AX, 3.6, -8.4);
