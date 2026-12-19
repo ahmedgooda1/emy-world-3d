@@ -169,6 +169,25 @@ export function buildCafe(place) {
   chair(-6.2, 6.9, Math.PI);
   chair(-5.2, 5.0, 0.9);
 
+  // the front half near the door: two more tables, a rug and a floor lamp
+  box(1.6, 0.01, 6.2, 7.4, 0.02, 4.4, m(0x7a3a3a));
+  table(3.4, 5.6);
+  chair(2.4, 5.0, 0.5);
+  chair(4.3, 6.4, Math.PI - 0.3);
+  table(-1.4, 6.6);
+  chair(-1.0, 7.6, Math.PI);
+  chair(-2.4, 6.2, 0.8);
+  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.7, 8), brass);
+  stand.position.set(5.8, 0.85, 7.6);
+  scene.add(stand);
+  const lshade = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.3, 12, 1, true), brass);
+  lshade.position.set(5.8, 1.85, 7.6);
+  lshade.material.side = THREE.DoubleSide;
+  scene.add(lshade);
+  const llamp = new THREE.PointLight(0xffdca8, 0.5, 9, 1.6);
+  llamp.position.set(5.8, 1.8, 7.6);
+  scene.add(llamp);
+
   // ---- pendant lamps over the tables
   [-5.6, -2.2, 1.6, 5.0].forEach((x, i) => {
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.6, 4), dark);
