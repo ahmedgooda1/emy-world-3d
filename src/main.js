@@ -848,16 +848,28 @@ function updateStreet(dt) {
     }
   } else {
     player.play('idle');
-    emy.play('idle');
-    // standing still: if she was left on the other side of a wall, bring her in beside him
-    // rather than leave him alone in a room with her stuck outside
-    const gap = emy.root.position.distanceTo(player.root.position);
+    // standing still, she closes up and stands at his shoulder. She used to stop dead where
+    // his walk ended and stay two or three metres off, which read as a stranger across the room.
+    const fdir = new THREE.Vector3(Math.sin(player.root.rotation.y), 0, Math.cos(player.root.rotation.y));
+    const goal = player.root.position
+      .clone()
+      .add(fdir.clone().multiplyScalar(-0.35))
+      .add(new THREE.Vector3(fdir.z, 0, -fdir.x).multiplyScalar(0.5));
+    const toGoal = goal.clone().sub(emy.root.position);
+    toGoal.y = 0;
+    const gap = toGoal.length();
     if (gap > 8) {
-      const bx = -Math.sin(player.root.rotation.y) * 1.6;
-      const bz = -Math.cos(player.root.rotation.y) * 1.6;
-      emy.root.position.set(player.root.position.x + bx, player.root.position.y, player.root.position.z + bz);
+      emy.root.position.set(goal.x, player.root.position.y, goal.z);
       emy.root.rotation.y = player.root.rotation.y;
       emy.play('idle');
+    } else if (gap > 0.26) {
+      const edir = toGoal.normalize();
+      moveCharacter(emy, edir, 1.9, dt, world.colliders, world.heightAt);
+      emy.play('walk');
+      emy.mixer.timeScale = 1.15;
+    } else {
+      emy.play('idle');
+      emy.root.rotation.y = lerpAngle(emy.root.rotation.y, player.root.rotation.y, Math.min(1, dt * 4));
     }
     emyLineTimer = 0;
   }
