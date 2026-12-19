@@ -1058,6 +1058,31 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   latch.position.set(-ROOM_HALF + 0.25, winY - 0.1, 1.2);
   group.add(latch);
 
+  // A side window, reusing the same courtyard view. The bedroom and the kitchen were both lit
+  // by a bulb in a room with no daylight, which read as a basement.
+  const addSideWindow = (sgn, along, w, h, y) => {
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: viewTex }));
+    plate.rotation.y = sgn > 0 ? Math.PI / 2 : -Math.PI / 2;
+    plate.position.set(sgn * (-ROOM_HALF + 0.215), y, along);
+    group.add(plate);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.05, h, w), glassMat);
+    gl.position.set(sgn * (-ROOM_HALF + 0.235), y, along);
+    group.add(gl);
+    [-1, 1].forEach((sz) => {
+      const jamb = box(0.12, h + 0.2, 0.1, 0xbfa47c);
+      jamb.position.set(sgn * (-ROOM_HALF + 0.25), y, along + sz * (w / 2 + 0.05));
+      group.add(jamb);
+    });
+    [-1, 1].forEach((sy) => {
+      const bar = box(0.12, 0.1, w + 0.3, 0xbfa47c);
+      bar.position.set(sgn * (-ROOM_HALF + 0.25), y + sy * (h / 2 + 0.05), along);
+      group.add(bar);
+    });
+    const sill = box(0.3, 0.09, w + 0.3, 0xf2e8d2);
+    sill.position.set(sgn * (-ROOM_HALF + 0.16), y - h / 2 - 0.05, along);
+    group.add(sill);
+  };
+
   // art on the back wall: a golden-hour landscape, painted clean at its display size. The
   // villa's own living-room plate hung here read as a doorway into a duplicate room.
   const artTex = (() => {
@@ -2083,6 +2108,10 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const kitLight = new THREE.PointLight(0xffdcb0, 10, 8, 2);
   kitLight.position.set(KIT_CX - 0.3, ROOM_H - 0.75, KIT_CZ - 0.2);
   group.add(kitLight);
+
+  // daylight: one window in the bedroom's west wall, one over the kitchen's worktop
+  addSideWindow(1, BED_MID + 2.0, 2.2, 1.5, 1.95);
+  addSideWindow(-1, KIT_CZ + 2.4, 1.8, 1.45, 1.95);
 
   // ---- static geometry merge -------------------------------------------------------
   // The villa is built from many small boxes; every one of them is a draw call. Anything that
