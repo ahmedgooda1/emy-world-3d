@@ -94,7 +94,7 @@ function noiseHit(spec, when, level) {
   f.Q.value = spec.q;
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, when);
-  g.gain.linearRampToValueAtTime(Math.min(1, spec.gain * level * 4), when + 0.006);
+  g.gain.linearRampToValueAtTime(Math.min(0.85, spec.gain * level * 2.6), when + 0.006);
   g.gain.exponentialRampToValueAtTime(0.0001, when + spec.decay);
   src.connect(f);
   f.connect(g);

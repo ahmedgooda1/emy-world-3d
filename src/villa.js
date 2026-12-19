@@ -2295,18 +2295,33 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // the wall either side of the print was still bare: a clock on one side, a jar shelf on the other
   {
     const kfWall = KIT_Z1 - 1.065;
-    const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20), mat(0xf4ecdc, { roughness: 0.7 }));
+    const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 24), mat(0xfbf3e2, { roughness: 0.7 }));
     clockFace.rotation.x = Math.PI / 2;
     clockFace.position.set(3.45, 2.22, kfWall);
     group.add(clockFace);
-    const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 6, 20), mat(0x6b4b32, { roughness: 0.6 }));
-    clockRim.position.set(3.45, 2.22, kfWall + 0.005);
+    const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 24), mat(0x4a3524, { roughness: 0.6 }));
+    clockRim.position.set(3.45, 2.22, kfWall + 0.006);
     group.add(clockRim);
-    [[0.075, 0], [0, 0.115]].forEach(([dx, dy], k) => {
-      const hand = new THREE.Mesh(new THREE.BoxGeometry(k === 0 ? 0.014 : 0.011, k === 0 ? 0.15 : 0.22, 0.008), mat(0x3a2a1e));
-      hand.position.set(3.45 + dx, 2.22 + dy, kfWall + 0.02);
-      group.add(hand);
-    });
+    // a white disc on a kitchen wall reads as a second mirror: give it ticks and hands
+    for (let i = 0; i < 12; i++) {
+      const a2 = (i / 12) * Math.PI * 2;
+      const tick = new THREE.Mesh(new THREE.BoxGeometry(i % 3 === 0 ? 0.016 : 0.009, i % 3 === 0 ? 0.038 : 0.024, 0.006), mat(0x3a2a1e));
+      tick.position.set(3.45 + Math.sin(a2) * 0.158, 2.22 + Math.cos(a2) * 0.158, kfWall + 0.02);
+      tick.rotation.z = -a2;
+      group.add(tick);
+    }
+    const handHour = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.1, 0.008), mat(0x2a1c12));
+    handHour.position.set(3.45 + 0.026, 2.22 + 0.045, kfWall + 0.028);
+    handHour.rotation.z = -0.52;
+    group.add(handHour);
+    const handMin = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.155, 0.008), mat(0x2a1c12));
+    handMin.position.set(3.45 - 0.018, 2.22 + 0.072, kfWall + 0.03);
+    handMin.rotation.z = 0.24;
+    group.add(handMin);
+    const clockPin = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 8), mat(0x2a1c12));
+    clockPin.rotation.x = Math.PI / 2;
+    clockPin.position.set(3.45, 2.22, kfWall + 0.032);
+    group.add(clockPin);
     const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.045, 0.17), mat(0x8a6544, { roughness: 0.8 }));
     shelf.position.set(6.1, 1.62, kfWall + 0.085);
     group.add(shelf);
