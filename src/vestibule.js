@@ -60,22 +60,22 @@ export function addVestibule(scene, { D, doorW, H, floorColor = 0x9c8a70 }) {
   scene.add(ceil);
 
   // a window in the far wall, lit from behind: the thing that gives the opening depth
-  const winW = Math.min(wide - 1.6, 2.4);
+  const winW = Math.min(wide - 1.2, 3.0);
   const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(winW, 1.9),
-    new THREE.MeshBasicMaterial({ color: 0xf2d9a8 })
+    new THREE.PlaneGeometry(winW, 2.4),
+    new THREE.MeshBasicMaterial({ color: 0xfff0cf })
   );
-  sky.position.set(0, h * 0.55, z0 + depth - 0.13);
+  sky.position.set(0, h * 0.5, z0 + depth - 0.13);
   scene.add(sky);
-  const winBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.9, 0.06), stoneDark);
-  winBar.position.set(0, h * 0.55, z0 + depth - 0.12);
+  const winBar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.4, 0.05), stoneDark);
+  winBar.position.set(0, h * 0.5, z0 + depth - 0.12);
   scene.add(winBar);
   const winSill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.3, 0.12, 0.24), stoneDark);
-  winSill.position.set(0, h * 0.55 - 1.0, z0 + depth - 0.2);
+  winSill.position.set(0, h * 0.5 - 1.26, z0 + depth - 0.2);
   scene.add(winSill);
 
   // the vestibule's own light, dimmer than the room, so the doorway reads as a way out
-  const lamp = new THREE.PointLight(0xffdca8, 0.7, 9, 1.8);
+  const lamp = new THREE.PointLight(0xffdca8, 1.2, 11, 1.6);
   lamp.position.set(0, h * 0.7, z0 + depth * 0.55);
   scene.add(lamp);
 }

@@ -99,8 +99,8 @@ export function buildPyramids(place) {
   const cap = new THREE.Mesh(new THREE.BoxGeometry(W - 4.4, 0.4, D - 0.6), sand);
   cap.position.set(0, H - 2.2, 0);
   scene.add(cap);
-  const roofLight = new THREE.PointLight(0xffd9a8, 0.55, 22, 1.6);
-  roofLight.position.set(0, H - 1.4, 2);
+  const roofLight = new THREE.PointLight(0xffd9a8, 1.1, 28, 1.4);
+  roofLight.position.set(0, H - 3.2, 2);
   scene.add(roofLight);
 
   // a shaft of daylight through a gap high in the ceiling, the light you notice first
@@ -137,6 +137,23 @@ export function buildPyramids(place) {
       scene.add(flame);
       flames.push(flame);
     });
+  });
+
+  // columns down the gallery, and light with them: an empty hall of this size goes flat
+  [-6.5, 0, 6.5].forEach((z) => {
+    [-1, 1].forEach((s) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 5.4, 10), sand);
+      col.position.set(s * 4.4, 2.7, z);
+      scene.add(col);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 1.1), sandDark);
+      base.position.set(s * 4.4, 0.15, z);
+      scene.add(base);
+    });
+  });
+  [-5, 5].forEach((z) => {
+    const lamp = new THREE.PointLight(0xffcf94, 0.9, 20, 1.5);
+    lamp.position.set(0, 3.2, z);
+    scene.add(lamp);
   });
 
   // wall reliefs: raised panels with rows of carved marks
