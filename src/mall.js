@@ -67,8 +67,6 @@ export function buildMall(place) {
     scene.add(mesh);
   };
   wall(0, H / 2, -D / 2, W, H, 0.4);
-  wall(-W / 2, H / 2, 0, 0.4, H, D);
-  wall(W / 2, H / 2, 0, 0.4, H, D);
   const doorW = 3.4;
   [-1, 1].forEach((s) => {
     wall((s * (W / 2 + doorW / 2)) / 2, H / 2, D / 2, W / 2 - doorW / 2, H, 0.4);
@@ -108,57 +106,88 @@ export function buildMall(place) {
     scene.add(rail2);
   });
 
-  // shopfronts: a sign band, a glazed front and a door gap, repeated down both floors
+  // shop bays: the side walls are pillars and lintels, and each gap is a recessed shop with a
+  // glass front, a sign band, a lit ceiling strip, shelving and goods inside.
   const signColors = [0x8a3b34, 0x2f5a6a, 0x6a5a2f, 0x3f6a4a, 0x5a3f6a];
-  const shopfront = (side, level, z) => {
-    const x = side * (W / 2 - 0.2);
-    const y0 = level === 0 ? 0 : UPPER + 0.15;
-    const h = level === 0 ? UPPER - 0.4 : H - UPPER - 1.6;
-    const front = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 4.0), glass);
-    front.position.set(x - side * 0.1, y0 + h / 2, z);
-    scene.add(front);
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.7, 4.0), m(signColors[Math.abs(Math.round(z)) % signColors.length]));
-    sign.position.set(x - side * 0.14, y0 + h - 0.35, z);
-    scene.add(sign);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.2, 1.0), m(0x3a3a3a));
-    door.position.set(x - side * 0.12, y0 + 1.1, z + 1.1);
-    scene.add(door);
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 4.0), metal);
-    sill.position.set(x - side * 0.15, y0 + 0.06, z);
-    scene.add(sill);
-    // the shop behind the glass: a dim back wall, a lit strip and a shelf
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.1, h, 4.0), new THREE.MeshBasicMaterial({ color: 0x9a8f7a }));
-    back.position.set(x - side * 2.3, y0 + h / 2, z);
-    scene.add(back);
-    const shopFloor = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 4.0), new THREE.MeshBasicMaterial({ color: 0xb4a992 }));
-    shopFloor.position.set(x - side * 1.15, y0 + 0.04, z);
-    scene.add(shopFloor);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 3.6), new THREE.MeshBasicMaterial({ color: 0xffe6b4 }));
-    strip.position.set(x - side * 2.2, y0 + h - 0.5, z);
-    scene.add(strip);
-    // shelving and a counter, so the shop behind the glass has goods in it
-    [1.0, 1.9].forEach((sy) => {
-      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 3.6), new THREE.MeshBasicMaterial({ color: 0x8f8471 }));
-      shelf.position.set(x - side * 1.9, y0 + sy, z);
-      scene.add(shelf);
-    });
-    for (let k = -1; k <= 1; k++) {
-      const goods = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.5), new THREE.MeshBasicMaterial({ color: [0xc46a5a, 0x5a7a9a, 0xc4ac6a][k + 1] }));
-      goods.position.set(x - side * 1.9, y0 + 1.27, z + k * 1.2);
-      scene.add(goods);
-      const goods2 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.45), new THREE.MeshBasicMaterial({ color: [0x7a9a6a, 0x9a6a8a, 0xb08a5a][k + 1] }));
-      goods2.position.set(x - side * 1.9, y0 + 0.62, z + k * 1.2);
-      scene.add(goods2);
-    }
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 1.6), new THREE.MeshBasicMaterial({ color: 0x8a7a63 }));
-    counter.position.set(x - side * 1.0, y0 + 0.5, z + 1.4);
-    scene.add(counter);
+  const slotZ = [];
+  for (let z = -D / 2 + 3.6; z <= D / 2 - 3.6; z += 4.4) slotZ.push(z);
+  const openW = 3.6;
+  const depth = 2.2;
+  const levels = [
+    { y0: 0.15, y1: 3.35, top: UPPER },
+    { y0: UPPER + 0.15, y1: UPPER + 2.95, top: H },
+  ];
+  const band = (x, y, z, w, h, d, mat = wallMat) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
   };
   [-1, 1].forEach((side) => {
-    for (let z = -D / 2 + 3.6; z <= D / 2 - 3.6; z += 4.4) {
-      shopfront(side, 0, z);
-      shopfront(side, 1, z);
-    }
+    const xw = side * (W / 2 + 0.2);
+    levels.forEach((lv, li) => {
+      // the wall pieces between and around the openings, at this level
+      let prev = -D / 2;
+      slotZ.forEach((zc) => {
+        const zStart = zc - openW / 2;
+        if (zStart > prev) {
+          band(xw, (lv.y0 + lv.top) / 2, (prev + zStart) / 2, 0.4, lv.top - lv.y0, zStart - prev);
+        }
+        // lintel over the opening
+        band(xw, (lv.y1 + lv.top) / 2, zc, 0.4, lv.top - lv.y1, openW);
+        prev = zc + openW / 2;
+      });
+      if (prev < D / 2) band(xw, (lv.y0 + lv.top) / 2, (prev + D / 2) / 2, 0.4, lv.top - lv.y0, D / 2 - prev);
+      if (li === 0) band(xw, 0.075, 0, 0.4, 0.15, D);
+    });
+    // the shop behind each opening
+    slotZ.forEach((zc, i) => {
+      levels.forEach((lv) => {
+        const xin = side * (W / 2 - 0.2);
+        const xback = side * (W / 2 - depth);
+        // back wall, side walls, floor, ceiling of the alcove
+        band(xback, lv.y0 + 1.6, zc, 0.12, 3.2, openW, m(0xd8cfbc));
+        [-1, 1].forEach((s) => {
+          band(side * (W / 2 - depth / 2), lv.y0 + 1.6, zc + s * (openW / 2), depth, 3.2, 0.12, m(0xcfc5b2));
+        });
+        band(side * (W / 2 - depth / 2), lv.y0 - 0.06, zc, depth, 0.12, openW, m(0xb9ae99));
+        band(side * (W / 2 - depth / 2), lv.y0 + 3.2, zc, depth, 0.1, openW, m(0xd8cfbc));
+        // a lit ceiling strip inside, so the shop glows instead of reading as a void
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(depth - 0.3, 0.08, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0cc }));
+        strip.position.set(side * (W / 2 - depth / 2), lv.y0 + 3.1, zc);
+        scene.add(strip);
+        // shelving with goods on it
+        [1.0, 1.9].forEach((sy) => {
+          band(xback - side * 0.35, lv.y0 + sy, zc, 0.6, 0.07, openW - 0.6, m(0x8a7f6d));
+        });
+        for (let k = -1; k <= 1; k++) {
+          const g1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.38, 0.45), m([0xb2564a, 0x4a6a8a, 0xb09a5a][k + 1]));
+          g1.position.set(xback - side * 0.35, lv.y0 + 1.26, zc + k * 1.1);
+          scene.add(g1);
+          const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.3, 0.4), m([0x6a8a5a, 0x8a5a7a, 0xa07a4a][k + 1]));
+          g2.position.set(xback - side * 0.35, lv.y0 + 0.62, zc + k * 1.1);
+          scene.add(g2);
+        }
+        // the glass front across the opening, with mullions
+        const glassPane = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.0, openW - 0.2), glass);
+        glassPane.position.set(xin - side * 0.04, lv.y0 + 1.55, zc);
+        scene.add(glassPane);
+        [-0.9, 0.9].forEach((o) => {
+          const mull = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.0, 0.09), metal);
+          mull.position.set(xin - side * 0.05, lv.y0 + 1.55, zc + o);
+          scene.add(mull);
+        });
+        const door = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.3, 0.9), m(0x2f3438));
+        door.position.set(xin - side * 0.05, lv.y0 + 1.15, zc + 1.0);
+        scene.add(door);
+        // the sign band above the opening, facing the concourse
+        const sign = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, openW - 0.4), m(signColors[(i + (lv.y0 > 1 ? 2 : 0)) % signColors.length]));
+        sign.position.set(xin - side * 0.08, lv.y1 + 0.42, zc);
+        scene.add(sign);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, openW), metal);
+        trim.position.set(xin - side * 0.06, lv.y1 + 0.06, zc);
+        scene.add(trim);
+      });
+    });
   });
 
   // the escalator: a sloped run of steps from the ground floor up to the left gallery
