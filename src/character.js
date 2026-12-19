@@ -198,21 +198,18 @@ export function createCharacter(opts = {}) {
   }
   if (girl) {
     // hair falling past the jaw to the shoulders, back and sides only
-    const fallLen = hairLength + 0.05;
-    const fall = new THREE.Mesh(
-      new THREE.CylinderGeometry(R * 1.02, R * 1.07, fallLen, 24, 1, true, FRONT + gap / 2, Math.PI * 2 - gap),
+    // a bob: one egg-shaped mass from the crown to below the jaw, open at the face.
+    // A straight cylinder gave a hard box silhouette, which read as a helmet.
+    const bobLen = Math.PI * (0.72 + hairLength * 2.2);
+    const bob = new THREE.Mesh(
+      new THREE.SphereGeometry(R * 1.05, 30, 24, FRONT + gap / 2, Math.PI * 2 - gap, 0, bobLen),
       hairMat,
     );
-    // its top tucks up under the crown, so no rim of scalp shows between the two
-    fall.position.set(0, CY - fallLen / 2 + 0.055, -0.004);
-    fall.material.side = THREE.DoubleSide;
-    head.add(fall);
-    for (const sgn of [1, -1]) {
-      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, hairLength * 0.9, 4, 9), hairMat);
-      lock.position.set(0.066 * sgn, CY - hairLength * 0.55, 0.020);
-      lock.rotation.z = 0.05 * sgn;
-      head.add(lock);
-    }
+    bob.position.set(0, CY - 0.008, -0.004);
+    bob.scale.set(1.02, 1.5, 1.06);
+    bob.material.side = THREE.DoubleSide;
+    head.add(bob);
+
   }
 
   // face: two dark eyes and nothing else. At street distance anything more reads as
