@@ -189,6 +189,8 @@ function lampPost() {
   );
   pool.rotation.x = -Math.PI / 2;
   pool.position.y = 0.02;
+  pool.name = 'lamppool';
+  glass.name = 'lampglass';
   glass.position.y = 2.86;
   g.add(glass);
   const cap = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.12, 6), dark);
@@ -1257,6 +1259,8 @@ export function buildWorld(scene) {
   // set just inside the kerb, and a few palms in the gaps between facades
   const lampStep = 14;
   const lampFrom = Math.ceil((roadCx - roadLen / 2 + 6) / lampStep) * lampStep;
+  const lampPools = [];
+  const lampGlasses = [];
   for (let lx = lampFrom; lx < roadCx + roadLen / 2 - 6; lx += lampStep) {
     [-1, 1].forEach((side) => {
       const lp = lampPost();
@@ -1264,6 +1268,10 @@ export function buildWorld(scene) {
       lp.position.set(clearOfDoors(lx + (side > 0 ? 0 : lampStep / 2), side), 0.12, lz);
       scene.add(lp);
       addCollider(lp.position.x, lz, 0.5, 0.5);
+      lp.traverse((o) => {
+        if (o.name === 'lamppool') lampPools.push(o);
+        if (o.name === 'lampglass') lampGlasses.push(o);
+      });
     });
   }
   for (let px = lampFrom - 5; px < roadCx + roadLen / 2 - 8; px += 27) {
@@ -1342,5 +1350,16 @@ export function buildWorld(scene) {
   const update = (dt) => animated.forEach((fn) => fn(dt));
   if (pendingTex === 0) readyResolve();
 
-  return { colliders, walkables, places, interiors, heightAt, update, ready };
+  // the street after dark: the lamps actually light their own patch of pavement, and their
+  // glass burns brighter. Driven by the hour, so it costs nothing during the day.
+  let nightAmt = 0;
+  function setNight(f) {
+    const n = Math.max(0, Math.min(1, f));
+    if (Math.abs(n - nightAmt) < 0.01) return;
+    nightAmt = n;
+    for (const pool of lampPools) pool.material.opacity = 0.10 + n * 0.5;
+    for (const gl of lampGlasses) gl.material.emissiveIntensity = 1.15 + n * 1.6;
+  }
+
+  return { colliders, walkables, places, interiors, heightAt, update, ready, setNight };
 }

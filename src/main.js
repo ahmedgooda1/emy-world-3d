@@ -817,7 +817,15 @@ function enterPlace(id, silent = false) {
     person.root.rotation.y = Math.atan2(-px, -pz);
     room.scene.add(person.root);
     person.play('idle');
-    room.person = { def, char: person, place: id };
+    // a marker over the head: in a big room the person is small, and a kid will not hunt for them
+    const marker = new THREE.Mesh(
+      new THREE.ConeGeometry(0.13, 0.2, 4),
+      new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.95, depthWrite: false })
+    );
+    marker.rotation.x = Math.PI;
+    marker.position.y = 1.95;
+    person.root.add(marker);
+    room.person = { def, char: person, place: id, marker };
     room.hotspot = room.hotspot || { x: 0, z: 0, r: 2 };
   }
   activeInterior = room;
@@ -845,6 +853,7 @@ function enterPlace(id, silent = false) {
     saveGame();
   }
   sound.setScene(id);
+  setRoomHour(room);
   if (!silent) toast(p.blurb, 4200);
   saveGame();
 }
@@ -920,6 +929,21 @@ function visitStop(p) {
   toast(`محطة ${AR_NUM(p.tour)}: ${p.name} — ٥ عملات${left > 0 ? ` · فاضل ${AR_NUM(left)}` : ' · خلصت الجولة!'}`, 4200);
   checkChapters();
   saveGame();
+}
+
+// a room answers the hour: the villa's kitchen at three in the morning should not be lit
+// exactly like the same kitchen at noon
+function setRoomHour(room) {
+  if (!room.lights) {
+    room.lights = [];
+    room.scene.traverse((o) => {
+      if (o.isAmbientLight || o.isHemisphereLight) room.lights.push({ light: o, base: o.intensity });
+    });
+  }
+  const n = dayNight.night;
+  room.lights.forEach(({ light, base }) => {
+    light.intensity = base * (1 - n * 0.34);
+  });
 }
 
 // ---------------------------------------------------------------- talking and jobs
@@ -1236,6 +1260,16 @@ function updateInterior(dt) {
   if (per) {
     per.char.mixer.update(dt);
     const dPer = Math.hypot(player.root.position.x - per.char.root.position.x, player.root.position.z - per.char.root.position.z);
+    // the marker breathes so it reads as a marker and not as a hat
+    if (per.marker) {
+      per.marker.position.y = 1.95 + Math.sin(walked * 2.4) * 0.05;
+      per.marker.rotation.y += dt * 1.6;
+    }
+    // someone you are talking to looks at you; standing with your back turned reads as scenery
+    if (dPer < 3.4) {
+      const want = Math.atan2(player.root.position.x - per.char.root.position.x, player.root.position.z - per.char.root.position.z);
+      per.char.root.rotation.y = lerpAngle(per.char.root.rotation.y, want, Math.min(1, dt * 6));
+    }
     if (dPer < 2.4 && !talk.isOpen()) {
       setAction(`كلّم ${per.def.name}`, () => openTalk(per));
       collectibles.update(dt, player.root.position, activeInterior.scene);
@@ -1294,6 +1328,7 @@ function tick() {
 
   sound.tick();
   dayNight.update(dt);
+  world.setNight(dayNight.night);
   updateCamera(dt);
   player.mixer.update(dt);
   emy.mixer.update(dt);
