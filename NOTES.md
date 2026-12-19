@@ -26,3 +26,9 @@ cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
 - Faults found and fixed in the frames: a column stood in the door axis (removed); the ribs of the roof were rotated edge-on and read as a dark bar hanging in the doorway (now they arch across the shed); the vestibule window plane faced away and was buried in the far wall, so it showed as a sliver (now double-sided and in front of the wall).
 - Vestibule standard now also closes the wall above its roof: before, the room's sky showed over the top of the doorway.
 - One-pass item: the two tiny dark specks on the wall above the vestibule window (rib ends at x=0) - harmless but worth tidying.
+
+## برج القاهرة (tower)
+- Round observation deck at the top: ring of glass panes between mullions, a parapet with a brass handrail, a central core with two lift doors and a lit band, benches round the core, a coin telescope, a postcard kiosk, downlights in the ceiling, and the door in the glass with the vestibule outside.
+- Outside: city blocks on a ground plane far below (raised once so they show over the parapet), lit window bands on the near blocks, the Nile as a ribbon, a horizon band.
+- Verified in two frames at phone size: the deck reads, the city shows over the rail.
+- One-pass items: (1) the view out is still pale and milky - the glass tint plus a pale sky washes the city; strengthen with closer/taller blocks and a warmer horizon band. (2) A hard bright line where the ceiling cylinder meets the glass ring.
