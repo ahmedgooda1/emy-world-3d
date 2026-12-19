@@ -2257,7 +2257,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     group.add(ris);
   }
   // stringer and handrail, so the flight reads as built and not as floating steps
-  const stringer = box(0.08, 0.3, SW_Z0 - SW_Z1, 0x5a3d26);
+  const stringer = box(0.08, 0.22, SW_Z0 - SW_Z1, 0x5a3d26);
   stringer.position.set(SW_X + 0.04, UP_Y / 2 + 0.1, (SW_Z0 + SW_Z1) / 2);
   stringer.rotation.x = 0;
   group.add(stringer);
@@ -2269,7 +2269,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     post.position.set(SW_X + 1.46, by + 0.5, bz);
     group.add(post);
   }
-  const hand = box(0.06, 0.08, Math.hypot(SW_Z0 - SW_Z1, UP_Y - 0.2), 0x8a6238);
+  const hand = box(0.05, 0.05, Math.hypot(SW_Z0 - SW_Z1, UP_Y - 0.2), 0x8a6238);
   hand.position.set(SW_X + 1.46, UP_Y / 2 + 0.95, (SW_Z0 + SW_Z1) / 2);
   hand.rotation.x = Math.atan2(UP_Y - 0.2, SW_Z0 - SW_Z1);
   group.add(hand);
@@ -2328,7 +2328,10 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   erSill.position.set((ER_X0 + ER_X1) / 2 + 0.6, erWinY - erWinH / 2 - 0.05, ER_Z0 + 0.32);
   group.add(erSill);
 
-  // her bed, desk, wardrobe and rug
+  // her bed, desk, wardrobe and rug, on a group lifted to the upper floor
+  const erG = new THREE.Group();
+  erG.position.y = UP_Y + 0.06;
+  group.add(erG);
   const erBed = new THREE.Group();
   erBed.position.set(6.4, 0, -12.6);
   const erFrame = box(1.25, 0.3, 2.1, 0x8a6238);
@@ -2347,27 +2350,27 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const erHeadboard = box(1.35, 0.9, 0.1, 0x8a6238);
   erHeadboard.position.set(0, 0.6, -1.05);
   erBed.add(erHeadboard);
-  group.add(erBed);
+  erG.add(erBed);
   const erDesk = box(1.5, 0.06, 0.6, 0x7a5533);
   erDesk.position.set(2.0, 0.75, -13.55);
-  group.add(erDesk);
+  erG.add(erDesk);
   [[-0.65, -0.22], [0.65, -0.22], [-0.65, 0.22], [0.65, 0.22]].forEach(([dx, dz]) => {
     const leg = box(0.07, 0.72, 0.07, 0x5a3d26);
     leg.position.set(2.0 + dx, 0.38, -13.55 + dz);
-    group.add(leg);
+    erG.add(leg);
   });
   const erChair = box(0.46, 0.06, 0.46, 0x9c7040);
   erChair.position.set(2.0, 0.46, -12.9);
-  group.add(erChair);
+  erG.add(erChair);
   const erChairBack = box(0.46, 0.5, 0.06, 0x9c7040);
   erChairBack.position.set(2.0, 0.72, -12.68);
-  group.add(erChairBack);
+  erG.add(erChairBack);
   const erWard = box(1.1, 2.0, 0.6, 0x9c7040);
   erWard.position.set(1.3, 1.0, -7.6);
-  group.add(erWard);
+  erG.add(erWard);
   const erRug = box(2.4, 0.03, 1.8, 0xb98d7a);
   erRug.position.set(4.4, UP_Y + 0.06, -10.6);
-  group.add(erRug);
+  erG.add(erRug);
   const erLight = new THREE.PointLight(0xffe6c0, 9, 8, 2);
   erLight.position.set(4.4, 7.9, -10.5);
   group.add(erLight);
