@@ -240,57 +240,57 @@ export function createCharacter(opts = {}) {
   const pupilMat = std(0x1a0f08, { roughness: 0.18 });
   const glintMat = std(0xfffdf8, { roughness: 0.08 });
   const browMat = std(0x3a2418, { roughness: 0.5 });
-  const lipMat = std(0xb5736a, { roughness: 0.55 });
-  const lipDark = std(0x8a4a44, { roughness: 0.6 });
+  const lipMat = std(new THREE.Color(skin).multiplyScalar(0.90).getHex(), { roughness: 0.6 });
+  const lipDark = std(new THREE.Color(skin).multiplyScalar(0.62).getHex(), { roughness: 0.65 });
   const skinShadow = std(new THREE.Color(skin).multiplyScalar(0.84).getHex(), { roughness: 0.8 });
 
   const EYE_Y = CY + 0.009;
   const EYE_X = 0.027;
   for (const sgn of [1, -1]) {
     const ex = EYE_X * sgn;
-    const ez = faceZ(EYE_X, EYE_Y) - 0.004;
+    const ez = faceZ(EYE_X, EYE_Y) - 0.0075;
     const socket = addMesh(head, new THREE.SphereGeometry(0.0165, 14, 10), skinShadow, EYE_Y + 0.001, ex, ez - 0.006);
     socket.scale.set(1.05, 0.86, 0.50);
-    const ball = addMesh(head, new THREE.SphereGeometry(0.0145, 16, 12), scleraMat, EYE_Y, ex, ez);
-    ball.scale.set(1.0, 0.88, 0.62);
-    const iris = addMesh(head, new THREE.SphereGeometry(0.0084, 14, 12), irisMat, EYE_Y - 0.0004, ex, ez + 0.0072);
+    const ball = addMesh(head, new THREE.SphereGeometry(0.0124, 16, 12), scleraMat, EYE_Y, ex, ez);
+    ball.scale.set(1.0, 0.86, 0.56);
+    const iris = addMesh(head, new THREE.SphereGeometry(0.0071, 14, 12), irisMat, EYE_Y - 0.0004, ex, ez + 0.0060);
     iris.scale.set(1, 1, 0.42);
-    const pupil = addMesh(head, new THREE.SphereGeometry(0.0042, 12, 10), pupilMat, EYE_Y - 0.0004, ex, ez + 0.0092);
+    const pupil = addMesh(head, new THREE.SphereGeometry(0.0035, 12, 10), pupilMat, EYE_Y - 0.0004, ex, ez + 0.0076);
     pupil.scale.set(1, 1, 0.40);
-    const glint = addMesh(head, new THREE.SphereGeometry(0.0023, 8, 8), glintMat, EYE_Y + 0.0042, ex - 0.0032, ez + 0.0104);
+    const glint = addMesh(head, new THREE.SphereGeometry(0.0017, 8, 8), glintMat, EYE_Y + 0.0034, ex - 0.0026, ez + 0.0086);
     glint.scale.set(1, 1, 0.6);
     const lid = addMesh(
       head,
-      new THREE.SphereGeometry(0.0152, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.44),
+      new THREE.SphereGeometry(0.0136, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.46),
       skinMat,
-      EYE_Y + 0.0012,
+      EYE_Y + 0.0016,
       ex,
-      ez - 0.001,
+      ez + 0.0012,
     );
-    lid.scale.set(1.06, 0.92, 0.72);
-    lid.rotation.x = -0.34;
+    lid.scale.set(1.08, 0.92, 0.74);
+    lid.rotation.x = -0.44;
     const shade = addMesh(head, new THREE.SphereGeometry(0.0135, 12, 10), skinShadow, EYE_Y + 0.0135, ex, ez + 0.002);
     shade.scale.set(1.15, 0.34, 0.42);
-    const brow = addMesh(head, new THREE.SphereGeometry(0.0122, 12, 10), browMat, EYE_Y + 0.0205, ex, ez + 0.001);
-    brow.scale.set(1.06, 0.24, 0.34);
-    brow.rotation.z = -0.10 * sgn;
+    const brow = addMesh(head, new THREE.TorusGeometry(0.0104, 0.0015, 5, 12, Math.PI * 0.62), browMat, EYE_Y + 0.0158, ex, ez + 0.0015);
+    brow.scale.set(1.25, 1.0, 0.55);
+    brow.rotation.z = Math.PI * 0.19;
   }
   // nose: a bridge down from the brow line, a rounded tip, and a shadow under it
   const noseZ = faceZ(0, CY + 0.002);
   const bridge = addMesh(head, new THREE.CapsuleGeometry(0.0055, 0.020, 3, 8), skinMat, CY - 0.004, 0, noseZ - 0.001);
   bridge.scale.set(0.9, 1, 0.8);
-  const tip = addMesh(head, new THREE.SphereGeometry(0.0074, 14, 12), skinMat, CY - 0.016, 0, noseZ + 0.003);
-  tip.scale.set(1.15, 0.80, 0.90);
+  const tip = addMesh(head, new THREE.SphereGeometry(0.0066, 14, 12), skinMat, CY - 0.0155, 0, noseZ + 0.0025);
+  tip.scale.set(1.30, 0.52, 0.85);
   const nostril = addMesh(head, new THREE.SphereGeometry(0.0072, 10, 8), skinShadow, CY - 0.0225, 0, noseZ + 0.001);
   nostril.scale.set(1.15, 0.40, 0.60);
   // mouth: two lips with a darker seam between them, corners lifted a touch
   const mouthY = CY - 0.036;
   const mouthZ = faceZ(0, mouthY) - 0.001;
-  const upLip = addMesh(head, new THREE.SphereGeometry(0.0115, 14, 12), lipMat, mouthY + 0.0028, 0, mouthZ + 0.001);
-  upLip.scale.set(1.15, 0.22, 0.34);
-  const loLip = addMesh(head, new THREE.SphereGeometry(0.0115, 14, 12), lipMat, mouthY - 0.0028, 0, mouthZ + 0.0015);
-  loLip.scale.set(1.0, 0.26, 0.36);
-  const seam = addMesh(head, new THREE.BoxGeometry(0.0195, 0.0018, 0.004), lipDark, mouthY, 0, mouthZ + 0.003);
+  const upLip = addMesh(head, new THREE.SphereGeometry(0.0105, 14, 12), lipMat, mouthY + 0.0020, 0, mouthZ + 0.001);
+  upLip.scale.set(1.10, 0.15, 0.28);
+  const loLip = addMesh(head, new THREE.SphereGeometry(0.0105, 14, 12), lipMat, mouthY - 0.0022, 0, mouthZ + 0.0015);
+  loLip.scale.set(0.95, 0.18, 0.30);
+  const seam = addMesh(head, new THREE.BoxGeometry(0.0180, 0.0014, 0.004), lipDark, mouthY, 0, mouthZ + 0.0026);
   for (const sgn of [1, -1]) {
     const corner = addMesh(head, new THREE.SphereGeometry(0.0032, 8, 8), lipDark, mouthY + 0.0016, 0.0118 * sgn, mouthZ + 0.0015);
     corner.scale.set(1, 0.7, 0.6);
