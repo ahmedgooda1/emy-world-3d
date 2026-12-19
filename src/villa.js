@@ -498,9 +498,39 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const dlintel = box(DOOR.x1 - DOOR.x0, 0.16, 0.56, 0xbfa47c);
   dlintel.position.set((DOOR.x0 + DOOR.x1) / 2, DOOR.top - 0.08, houseFrontZ - 0.2);
   group.add(dlintel);
-  const doorLeaf = box(DOOR.x1 - DOOR.x0 - 0.16, DOOR.top - 0.24, 0.09, 0x6b4a2e);
-  doorLeaf.position.set(DOOR.x1 + 0.6, (DOOR.top - 0.24) / 2, houseFrontZ - 0.8);
-  doorLeaf.rotation.y = 1.25;
+  // the leaf standing open into the room. A single thin box in the sun reads as a cream poster
+  // stuck to the wall, so the leaf is built like a door: stiles and rails, two recessed panels on
+  // each face, a brass plate and lever, and a wood a shade darker than the frame it hangs on.
+  const dlW = DOOR.x1 - DOOR.x0 - 0.14;
+  const dlH = DOOR.top - 0.26;
+  const dlT = 0.07;
+  const dlWood = 0x53381f;
+  const panelWood = 0x6b4a2e;
+  const brass = { roughness: 0.32, metalness: 0.72 };
+  const doorLeaf = new THREE.Group();
+  doorLeaf.position.set(DOOR.x1 - 0.07, 0.02, houseFrontZ - 0.12);
+  doorLeaf.rotation.y = 1.30; // open about 75 degrees, so the courtyard sees its face, not its edge
+  const slab = box(dlW, dlH, dlT, dlWood, { roughness: 0.74 });
+  slab.position.set(dlW / 2, dlH / 2, 0);
+  doorLeaf.add(slab);
+  [
+    [dlW * 0.6, dlH * 0.3, dlW / 2, dlH * 0.3],
+    [dlW * 0.6, dlH * 0.4, dlW / 2, dlH * 0.72],
+  ].forEach(([pw, ph, px, py]) => {
+    [-1, 1].forEach((sz) => {
+      const panel = box(pw, ph, 0.022, panelWood, { roughness: 0.8 });
+      panel.position.set(px, py, sz * (dlT / 2 + 0.004));
+      doorLeaf.add(panel);
+    });
+  });
+  [-1, 1].forEach((sz) => {
+    const plate = box(0.1, 0.24, 0.014, 0xb08b3e, brass);
+    plate.position.set(dlW - 0.15, 1.04, sz * (dlT / 2 + 0.012));
+    doorLeaf.add(plate);
+    const lever = box(0.13, 0.032, 0.032, 0xb08b3e, brass);
+    lever.position.set(dlW - 0.21, 1.04, sz * (dlT / 2 + 0.042));
+    doorLeaf.add(lever);
+  });
   group.add(doorLeaf);
 
   // ---------------------------------------------------------------- the living room

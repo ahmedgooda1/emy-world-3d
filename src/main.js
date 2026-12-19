@@ -1031,7 +1031,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene, input, enterPlace, collectibles, ride, startRide, state, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
+window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
