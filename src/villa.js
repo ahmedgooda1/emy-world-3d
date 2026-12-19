@@ -337,36 +337,28 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   archInner.rotation.x = Math.PI / 2;
   archInner.position.set(ARCH_X, 2.15, archFaceZ + 0.02);
   group.add(archInner);
-  // a bougainvillea climbing the gate wall either side of the arch. At twelve metres the
-  // carved detail barely reads, but a planted wall reads at any distance, and it gives the
-  // doorway a silhouette instead of a lit plane.
+  // a bougainvillea mass on the gate wall, on one side of the arch only. Two symmetric columns
+  // mirrored the door opening and read as a garland hung across it; one irregular bank of
+  // planting reads as a distant wall instead.
   const vineLeafA = mat(0x3f6b38, { roughness: 0.9 });
   const vineLeafB = mat(0x4f7a44, { roughness: 0.9 });
   const vineBloom = mat(0xb03a6a, { roughness: 0.85 });
-  [-6.15, -2.62].forEach((vx, vi) => {
-    for (let i = 0; i < 26; i++) {
-      const t = i / 25;
-      const y = 0.7 + t * 3.9;
-      const wob = Math.sin(i * 1.7 + vi) * 0.34;
-      const r = 0.26 + ((i * 7) % 5) * 0.035;
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 7, 5), i % 2 ? vineLeafA : vineLeafB);
-      leaf.position.set(vx + wob, y, archFaceZ - 0.18 - ((i * 3) % 4) * 0.05);
-      leaf.scale.set(1, 0.78, 0.6);
-      group.add(leaf);
-      if (i % 3 === 0) {
-        const bloom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.55, 6, 4), vineBloom);
-        bloom.position.set(vx + wob + 0.16, y + 0.14, archFaceZ - 0.26);
-        group.add(bloom);
-      }
-    }
-  });
-  // a strand across the top of the arch, so the two columns are one plant
-  for (let i = 0; i < 9; i++) {
-    const t = i / 8;
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.24, 7, 5), i % 2 ? vineLeafB : vineLeafA);
-    leaf.position.set(-6.15 + t * 3.53, 4.55 + Math.sin(t * Math.PI) * 0.28, archFaceZ - 0.2);
-    leaf.scale.set(1, 0.8, 0.6);
+  for (let i = 0; i < 54; i++) {
+    const t = i / 53;
+    // a wedge that is wide at the ground and thins as it climbs
+    const y = 0.45 + t * 3.6;
+    const spread = 1.25 * (1 - t * 0.72);
+    const off = Math.sin(i * 2.3) * spread + Math.sin(i * 0.7) * 0.25;
+    const r = 0.11 + ((i * 7) % 6) * 0.026;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 6, 4), i % 2 ? vineLeafA : vineLeafB);
+    leaf.position.set(-5.9 + off, y, archFaceZ - 0.14 - ((i * 3) % 5) * 0.055);
+    leaf.scale.set(1, 0.8, 0.62);
     group.add(leaf);
+    if (i % 4 === 1) {
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.6, 5, 4), vineBloom);
+      bloom.position.set(-5.9 + off + 0.1, y + 0.1, archFaceZ - 0.24);
+      group.add(bloom);
+    }
   }
 
   // a stone bench under it
