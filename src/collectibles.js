@@ -44,6 +44,7 @@ function body(color, extra = {}) {
     emissiveIntensity: 0.42,
     roughness: 0.42,
     metalness: 0.08,
+    flatShading: true,
     ...extra,
   });
 }
@@ -56,17 +57,33 @@ function buildModel(kind, color) {
   const M2 = body(new THREE.Color(color).multiplyScalar(0.62).getHex());
 
   if (kind === 'lantern') {
-    const bodyM = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.28, 8), M);
-    bodyM.position.y = 0.16;
-    g.add(bodyM);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), M);
-    dome.position.y = 0.3;
-    g.add(dome);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 8), M2);
-    base.position.y = 0.015;
+    const dark = body(0x1b2f6b);
+    // glass body: an eight-sided drum, so the facets catch the light
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.3, 8), M);
+    drum.position.y = 0.2;
+    g.add(drum);
+    // the flame inside, seen through the glass
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), body(0xffe9a8));
+    flame.position.y = 0.2;
+    flame.material.emissiveIntensity = 1.6;
+    g.add(flame);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.3, 0.014), dark);
+      rib.position.set(Math.sin(a) * 0.128, 0.2, Math.cos(a) * 0.128);
+      g.add(rib);
+    }
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.1, 8), dark);
+    cap.position.y = 0.4;
+    g.add(cap);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), dark);
+    finial.position.y = 0.47;
+    g.add(finial);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.04, 8), dark);
+    base.position.y = 0.03;
     g.add(base);
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 6, 12), M2);
-    handle.position.y = 0.42;
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12), dark);
+    handle.position.y = 0.53;
     g.add(handle);
   } else if (kind === 'tea') {
     const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.058, 0.16, 14), M);
