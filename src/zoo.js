@@ -102,20 +102,32 @@ export function buildZoo(place) {
   const lionMat = m(0xd2a860);
   const maneMat = m(0x8a5a2a);
   const lion = new THREE.Group();
+  // a longer body and longer legs, and the head carried clear of the mane, so it reads as a
+  // lion rather than a toy: still a stylised one, not a real animal
   const lbody = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 10), lionMat);
-  lbody.scale.set(1.35, 0.95, 0.85);
-  lbody.position.set(0, 0.78, 0);
+  lbody.scale.set(1.5, 0.88, 0.8);
+  lbody.position.set(-0.1, 0.95, 0);
   lion.add(lbody);
-  const lmane = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 10), maneMat);
-  lmane.position.set(0.72, 0.98, 0);
-  lmane.scale.set(0.9, 1.05, 1.0);
+  const lchest = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), lionMat);
+  lchest.position.set(0.52, 0.98, 0);
+  lion.add(lchest);
+  const lmane = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 12), maneMat);
+  lmane.position.set(0.66, 1.08, 0);
+  lmane.scale.set(0.95, 1.1, 1.05);
   lion.add(lmane);
-  const lhead = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), lionMat);
-  lhead.position.set(0.95, 0.98, 0);
+  const lhead = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 10), lionMat);
+  lhead.position.set(0.95, 1.1, 0);
   lion.add(lhead);
-  const lmuzzle = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), m(0xf0dcb0));
-  lmuzzle.position.set(1.18, 0.9, 0);
+  const lmuzzle = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), m(0xf0dcb0));
+  lmuzzle.scale.set(1.2, 0.85, 0.9);
+  lmuzzle.position.set(1.2, 1.02, 0);
   lion.add(lmuzzle);
+  const lnose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), m(0x4a3020));
+  lnose.position.set(1.34, 1.08, 0);
+  lion.add(lnose);
+  const lmouth = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.03, 0.16), m(0x6a4a30));
+  lmouth.position.set(1.3, 0.94, 0);
+  lion.add(lmouth);
   [-1, 1].forEach((s) => {
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), maneMat);
     ear.position.set(0.85, 1.22, s * 0.22);
@@ -124,16 +136,17 @@ export function buildZoo(place) {
     eye.position.set(1.1, 1.06, s * 0.13);
     lion.add(eye);
   });
-  [[-0.55, -0.3], [-0.55, 0.3], [0.5, -0.3], [0.5, 0.3]].forEach(([x, z]) => {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.62, 8), lionMat);
-    leg.position.set(x, 0.31, z);
+  [[-0.62, -0.3], [-0.62, 0.3], [0.55, -0.3], [0.55, 0.3]].forEach(([x, z]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.78, 8), lionMat);
+    leg.position.set(x, 0.39, z);
     lion.add(leg);
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), m(0xe0c078));
-    paw.position.set(x + 0.02, 0.06, z);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), m(0xe0c078));
+    paw.scale.set(1.15, 0.7, 1);
+    paw.position.set(x + 0.03, 0.05, z);
     lion.add(paw);
   });
   const ltail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 0.9, 6), lionMat);
-  ltail.position.set(-0.85, 0.95, 0.1);
+  ltail.position.set(-0.95, 1.12, 0.1);
   ltail.rotation.z = 0.9;
   lion.add(ltail);
   lion.position.set(-2.2, 0.0, -1.5);
