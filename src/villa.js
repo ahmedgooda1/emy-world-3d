@@ -67,7 +67,7 @@ function mosaic() {
   const g = c.getContext('2d');
   g.fillStyle = '#d8c7a4';
   g.fillRect(0, 0, 128, 128);
-  const cols = ['#3a6f8a', '#8a3a4a', '#d8c7a4', '#2f5a48'];
+  const cols = ['#4a6f7a', '#7d5560', '#cdbb98', '#41665c'];
   for (let i = 0; i < 128; i += 8) {
     for (let j = 0; j < 128; j += 8) {
       g.fillStyle = cols[(i / 8 + j / 8) % cols.length];
@@ -77,7 +77,7 @@ function mosaic() {
   mosaicTex = new THREE.CanvasTexture(c);
   mosaicTex.colorSpace = THREE.SRGBColorSpace;
   mosaicTex.wrapS = mosaicTex.wrapT = THREE.RepeatWrapping;
-  mosaicTex.repeat.set(8, 2);
+  mosaicTex.repeat.set(16, 3);
   return mosaicTex;
 }
 
@@ -231,11 +231,11 @@ export function buildVilla({ group, addCollider, toWorld }) {
   );
   water.position.y = 0.06;
   pool.add(water);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.4, 5.9), new THREE.MeshStandardMaterial({ map: mosaic(), roughness: 0.8 }));
-  rim.position.y = 0.18;
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.24, 5.9), new THREE.MeshStandardMaterial({ map: mosaic(), roughness: 0.8 }));
+  rim.position.y = 0.1;
   pool.add(rim);
   // cut the water surface back in over the rim
-  water.position.y = 0.4;
+  water.position.y = 0.24;
   group.add(pool);
   const pw = toWorld(0, 14.4);
   addCollider(pw.x, pw.z, 4.5, 5.9);
@@ -347,11 +347,13 @@ export function buildVilla({ group, addCollider, toWorld }) {
 
   faceWall(courtTex, -HOUSE_HALF, HOUSE_HALF, H, houseFrontZ, 0.4, CP.uA, CP.uB, CP.vA, CP.vB, DOOR.x0, DOOR.x1, DOOR.top);
 
-  const roof = box(HOUSE_HALF * 2 + 0.4, 0.35, HOUSE_D + 0.4, 0x9a7f5c);
-  roof.position.set(0, H + 0.15, (houseFrontZ + houseBack) / 2);
+  // the roof and cornice sit behind the painted wall, never in front of it: a slab that
+  // pokes out past the plate reads as a white bar across the painting from the courtyard
+  const roof = box(HOUSE_HALF * 2, 0.35, HOUSE_D, 0x9a7f5c);
+  roof.position.set(0, H + 0.15, (houseFrontZ + houseBack) / 2 - 0.35);
   group.add(roof);
-  const cornice = box(HOUSE_HALF * 2 + 0.5, 0.4, HOUSE_D + 0.5, 0xf0e2c0);
-  cornice.position.set(0, H - 0.2, (houseFrontZ + houseBack) / 2);
+  const cornice = box(HOUSE_HALF * 2 + 0.1, 0.4, HOUSE_D + 0.1, 0xe8d8b4);
+  cornice.position.set(0, H - 0.25, (houseFrontZ + houseBack) / 2 - 0.4);
   group.add(cornice);
   // the veranda floor the painting shows under the colonnade: a step, not a slab on the wall
   const verFloor = box(HOUSE_HALF * 2 - 0.4, 0.2, 1.8, 0xd8c3a0);
