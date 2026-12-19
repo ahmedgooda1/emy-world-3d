@@ -127,10 +127,10 @@ export function buildMall(place) {
     sill.position.set(x - side * 0.15, y0 + 0.06, z);
     scene.add(sill);
     // the shop behind the glass: a dim back wall, a lit strip and a shelf
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.1, h, 4.0), m(0x6a6152));
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.1, h, 4.0), new THREE.MeshBasicMaterial({ color: 0x9a8f7a }));
     back.position.set(x - side * 2.3, y0 + h / 2, z);
     scene.add(back);
-    const shopFloor = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 4.0), m(0xa89e8c));
+    const shopFloor = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 4.0), new THREE.MeshBasicMaterial({ color: 0xb4a992 }));
     shopFloor.position.set(x - side * 1.15, y0 + 0.04, z);
     scene.add(shopFloor);
     const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 3.6), new THREE.MeshBasicMaterial({ color: 0xffe6b4 }));
@@ -138,19 +138,19 @@ export function buildMall(place) {
     scene.add(strip);
     // shelving and a counter, so the shop behind the glass has goods in it
     [1.0, 1.9].forEach((sy) => {
-      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 3.6), m(0x8a7f6d));
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 3.6), new THREE.MeshBasicMaterial({ color: 0x8f8471 }));
       shelf.position.set(x - side * 1.9, y0 + sy, z);
       scene.add(shelf);
     });
     for (let k = -1; k <= 1; k++) {
-      const goods = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.5), m([0xb2564a, 0x4a6a8a, 0xb09a5a][k + 1]));
+      const goods = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.5), new THREE.MeshBasicMaterial({ color: [0xc46a5a, 0x5a7a9a, 0xc4ac6a][k + 1] }));
       goods.position.set(x - side * 1.9, y0 + 1.27, z + k * 1.2);
       scene.add(goods);
-      const goods2 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.45), m([0x6a8a5a, 0x8a5a7a, 0xa07a4a][k + 1]));
+      const goods2 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.45), new THREE.MeshBasicMaterial({ color: [0x7a9a6a, 0x9a6a8a, 0xb08a5a][k + 1] }));
       goods2.position.set(x - side * 1.9, y0 + 0.62, z + k * 1.2);
       scene.add(goods2);
     }
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 1.6), m(0x7a6a55));
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 1.6), new THREE.MeshBasicMaterial({ color: 0x8a7a63 }));
     counter.position.set(x - side * 1.0, y0 + 0.5, z + 1.4);
     scene.add(counter);
   };
@@ -165,7 +165,7 @@ export function buildMall(place) {
   const esc = new THREE.Group();
   esc.position.set(-W / 2 + 5.6, 0, -2.0);
   const run = 8.0;
-  const slope = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.3, run), m(0x9aa0a6, { metalness: 0.4 }));
+  const slope = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, run), m(0x9aa0a6, { metalness: 0.4 }));
   slope.position.set(0, UPPER / 2, run / 2);
   slope.rotation.x = -Math.atan2(UPPER, run);
   esc.add(slope);
