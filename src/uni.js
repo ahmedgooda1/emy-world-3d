@@ -97,10 +97,9 @@ export function buildUni(place) {
   for (let r = 0; r < rows; r++) {
     const z = -D / 2 + 6.6 + r * 1.85;
     const y = r * 0.36;
-    const step = new THREE.Mesh(new THREE.BoxGeometry(W - 2.4, 0.36, 1.85), m(0xb0a288));
-    step.position.set(0, y + 0.18 - 0.18, z);
-    step.position.y = y / 2;
-    step.scale.y = 1 + r * 0.5;
+    // a solid tier from the floor up to this row's height, so the rows read as steps
+    const step = new THREE.Mesh(new THREE.BoxGeometry(W - 2.4, y + 0.36, 1.85), m(0xb0a288));
+    step.position.set(0, (y + 0.36) / 2 - 0.18, z);
     scene.add(step);
     const desk = new THREE.Mesh(new THREE.BoxGeometry(W - 3.2, 0.1, 0.62), wood);
     desk.position.set(0, y + 0.72, z - 0.45);
