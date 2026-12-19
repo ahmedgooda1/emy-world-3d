@@ -31,6 +31,18 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 500);
 
+// A portrait phone was getting about a 29-degree horizontal field, which is why interiors read as
+// cliffs: hold the horizontal field steady and let the vertical fov grow as the frame narrows.
+const BASE_FOV = 58;
+function fitFov() {
+  const aspect = window.innerWidth / window.innerHeight;
+  const targetH = 50; // degrees of horizontal field we want at any aspect
+  const v = (2 * Math.atan(Math.tan((targetH * Math.PI) / 360) / aspect) * 180) / Math.PI;
+  camera.fov = Math.max(BASE_FOV, Math.min(v, 75));
+  camera.updateProjectionMatrix();
+}
+fitFov();
+
 // ---------------------------------------------------------------- street scene
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf7c690);
@@ -1124,6 +1136,7 @@ window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, c
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
+  fitFov();
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });

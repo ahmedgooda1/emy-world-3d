@@ -2256,6 +2256,41 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   group.add(kfPrint);
   const kfArt = box(0.74, 0.5, 0.02, 0x4f7a46);
   kfArt.position.set(4.9, 2.05, KIT_Z1 - 1.07);
+  {
+    // the print had a flat colour panel inside it; give it a picture so it earns the wall
+    const picC = document.createElement('canvas');
+    picC.width = 148;
+    picC.height = 100;
+    const picG = picC.getContext('2d');
+    const sky = picG.createLinearGradient(0, 0, 0, 66);
+    sky.addColorStop(0, '#e2bd7d');
+    sky.addColorStop(1, '#f7e8c4');
+    picG.fillStyle = sky;
+    picG.fillRect(0, 0, 148, 66);
+    picG.fillStyle = '#d9a95c';
+    picG.beginPath();
+    picG.arc(108, 30, 12, 0, Math.PI * 2);
+    picG.fill();
+    picG.fillStyle = '#b98a4e';
+    picG.beginPath();
+    picG.moveTo(0, 70);
+    picG.quadraticCurveTo(40, 52, 84, 68);
+    picG.quadraticCurveTo(120, 78, 148, 62);
+    picG.lineTo(148, 100);
+    picG.lineTo(0, 100);
+    picG.fill();
+    picG.fillStyle = '#8d6a3c';
+    picG.beginPath();
+    picG.moveTo(0, 84);
+    picG.quadraticCurveTo(52, 72, 100, 88);
+    picG.quadraticCurveTo(128, 96, 148, 84);
+    picG.lineTo(148, 100);
+    picG.lineTo(0, 100);
+    picG.fill();
+    const picTex = new THREE.CanvasTexture(picC);
+    picTex.colorSpace = THREE.SRGBColorSpace;
+    kfArt.material = new THREE.MeshBasicMaterial({ map: picTex });
+  }
   group.add(kfArt);
   const kfPot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 12), mat(0xb5875a, { roughness: 0.9 }));
   kfPot.position.set(2.5, 0.15, KIT_Z1 - 0.4);

@@ -18,8 +18,8 @@ export function buildCinema(place) {
   scene.background = new THREE.Color(0x1c1a19);
   scene.fog = new THREE.Fog(0x1c1a19, 30, 52);
 
-  scene.add(new THREE.AmbientLight(0xfff0dc, 1.45));
-  scene.add(new THREE.HemisphereLight(0xbccddc, 0x3a302a, 0.8));
+  scene.add(new THREE.AmbientLight(0xfff0dc, 2.1));
+  scene.add(new THREE.HemisphereLight(0xbccddc, 0x3a302a, 1.15));
 
   const floorMat = m(0x474138);
   const wallMat = m(0x4a443c);
@@ -110,7 +110,7 @@ export function buildCinema(place) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, y + 0.4, rowDepth), floorMat);
     step.position.set(0, (y + 0.4) / 2 - 0.2, z);
     scene.add(step);
-    const nosing = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.05, 0.1), new THREE.MeshBasicMaterial({ color: 0x6a5a44 }));
+    const nosing = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.05, 0.1), new THREE.MeshBasicMaterial({ color: 0x9a8a68 }));
     nosing.position.set(0, y + 0.2, z - rowDepth / 2 + 0.06);
     scene.add(nosing);
   }
