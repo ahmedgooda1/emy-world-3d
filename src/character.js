@@ -180,8 +180,16 @@ export function createCharacter(opts = {}) {
   // the head, so the cap wraps the sides and meets the back mass with no seam.
   const FRONT = Math.PI / 2;
   const gap = 1.5;
+  // the top of the head is covered all the way round; only the face below the hairline is open
+  const cap = new THREE.Mesh(
+    new THREE.SphereGeometry(R * 1.045, 30, 20, 0, Math.PI * 2, 0, Math.PI * 0.30),
+    hairMat,
+  );
+  cap.position.y = CY + 0.001;
+  cap.scale.set(0.94, 1.06, 0.97);
+  head.add(cap);
   const crown = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.045, 30, 20, FRONT + gap / 2, Math.PI * 2 - gap, 0, Math.PI * 0.46),
+    new THREE.SphereGeometry(R * 1.045, 30, 20, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.26, Math.PI * 0.20),
     hairMat,
   );
   crown.position.y = CY + 0.001;
@@ -232,8 +240,8 @@ export function createCharacter(opts = {}) {
   const pupilMat = std(0x1a0f08, { roughness: 0.18 });
   const glintMat = std(0xfffdf8, { roughness: 0.08 });
   const browMat = std(0x3a2418, { roughness: 0.5 });
-  const lipMat = std(0x9c5348, { roughness: 0.55 });
-  const lipDark = std(0x6d322c, { roughness: 0.6 });
+  const lipMat = std(0xb5736a, { roughness: 0.55 });
+  const lipDark = std(0x8a4a44, { roughness: 0.6 });
   const skinShadow = std(new THREE.Color(skin).multiplyScalar(0.84).getHex(), { roughness: 0.8 });
 
   const EYE_Y = CY + 0.009;
@@ -271,18 +279,18 @@ export function createCharacter(opts = {}) {
   const noseZ = faceZ(0, CY + 0.002);
   const bridge = addMesh(head, new THREE.CapsuleGeometry(0.0055, 0.020, 3, 8), skinMat, CY - 0.004, 0, noseZ - 0.001);
   bridge.scale.set(0.9, 1, 0.8);
-  const tip = addMesh(head, new THREE.SphereGeometry(0.0090, 14, 12), skinMat, CY - 0.017, 0, noseZ + 0.004);
-  tip.scale.set(1.0, 0.86, 0.95);
+  const tip = addMesh(head, new THREE.SphereGeometry(0.0074, 14, 12), skinMat, CY - 0.016, 0, noseZ + 0.003);
+  tip.scale.set(1.15, 0.80, 0.90);
   const nostril = addMesh(head, new THREE.SphereGeometry(0.0072, 10, 8), skinShadow, CY - 0.0225, 0, noseZ + 0.001);
   nostril.scale.set(1.15, 0.40, 0.60);
   // mouth: two lips with a darker seam between them, corners lifted a touch
   const mouthY = CY - 0.036;
   const mouthZ = faceZ(0, mouthY) - 0.001;
-  const upLip = addMesh(head, new THREE.SphereGeometry(0.0125, 14, 12), lipMat, mouthY + 0.0035, 0, mouthZ + 0.001);
-  upLip.scale.set(1.20, 0.30, 0.40);
-  const loLip = addMesh(head, new THREE.SphereGeometry(0.0125, 14, 12), lipMat, mouthY - 0.0035, 0, mouthZ + 0.0015);
-  loLip.scale.set(1.05, 0.34, 0.42);
-  const seam = addMesh(head, new THREE.BoxGeometry(0.0225, 0.0022, 0.004), lipDark, mouthY, 0, mouthZ + 0.003);
+  const upLip = addMesh(head, new THREE.SphereGeometry(0.0115, 14, 12), lipMat, mouthY + 0.0028, 0, mouthZ + 0.001);
+  upLip.scale.set(1.15, 0.22, 0.34);
+  const loLip = addMesh(head, new THREE.SphereGeometry(0.0115, 14, 12), lipMat, mouthY - 0.0028, 0, mouthZ + 0.0015);
+  loLip.scale.set(1.0, 0.26, 0.36);
+  const seam = addMesh(head, new THREE.BoxGeometry(0.0195, 0.0018, 0.004), lipDark, mouthY, 0, mouthZ + 0.003);
   for (const sgn of [1, -1]) {
     const corner = addMesh(head, new THREE.SphereGeometry(0.0032, 8, 8), lipDark, mouthY + 0.0016, 0.0118 * sgn, mouthZ + 0.0015);
     corner.scale.set(1, 0.7, 0.6);
