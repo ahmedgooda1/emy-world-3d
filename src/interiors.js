@@ -9,6 +9,7 @@ import { buildMall } from './mall.js';
 import { buildCinema } from './cinema.js';
 import { buildParty } from './party.js';
 import { buildStation } from './station.js';
+import { buildAirport } from './airport.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -157,6 +158,8 @@ export function buildInterior(place) {
   if (place.id === 'party') return buildParty(place);
   // the petrol station: canopy, pumps, kiosk, a car at the middle pump
   if (place.id === 'station') return buildStation(place);
+  // the airport: check-in desks, departure board, seating, window wall with a tail fin outside
+  if (place.id === 'airport') return buildAirport(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);

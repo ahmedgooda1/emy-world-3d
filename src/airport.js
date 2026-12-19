@@ -1,0 +1,164 @@
+import * as THREE from 'three';
+import { addVestibule } from './vestibule.js';
+
+// ---------------------------------------------------------------- the airport
+// A departures hall: a row of check-in desks with screens behind them, a departure board hanging
+// over the middle, blocks of seating, a tall window wall with the apron and a tail fin outside.
+
+const W = 26;
+const D = 22;
+const H = 9;
+
+function m(color, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.05, ...extra });
+}
+
+export function buildAirport(place) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xcfdde8);
+  scene.fog = new THREE.Fog(0xcfdde8, 44, 78);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+  scene.add(new THREE.HemisphereLight(0xe4f0ff, 0x9a9488, 0.8));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 0.6);
+  sun.position.set(-10, 12, 6);
+  scene.add(sun);
+
+  const floorMat = m(0xcfc9bd);
+  const wallMat = m(0xe4ded2);
+  const dark = m(0x3a3f46);
+  const metal = m(0x9aa0a6, { metalness: 0.6, roughness: 0.35 });
+
+  const box = (x, y, z, w, h, d, mat) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    return mesh;
+  };
+
+  box(0, -0.1, 0, W, 0.2, D, floorMat);
+  box(0, H / 2, -D / 2, W, H, 0.4, wallMat);
+  box(W / 2, H / 2, 0, 0.4, H, D, wallMat);
+  const doorW = 3.6;
+  [-1, 1].forEach((s) => {
+    box((s * (W / 2 + doorW / 2)) / 2, H / 2, D / 2, W / 2 - doorW / 2, H, 0.4, wallMat);
+  });
+  box(0, H - 0.6, D / 2, doorW, 1.2, 0.4, wallMat);
+  box(0, H, 0, W, 0.3, D, m(0xece7dc));
+
+  // the window wall down the left side: mullions, a bright sky beyond, apron and a tail fin
+  const skyMat = new THREE.MeshBasicMaterial({ color: 0xdceaf4 });
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(D - 2, H - 1.4), skyMat);
+  sky.rotation.y = Math.PI / 2;
+  sky.position.set(-W / 2 + 0.1, H / 2 + 0.2, 0);
+  scene.add(sky);
+  for (let i = 0; i < 8; i++) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.24, H - 1.4, 0.18), m(0xb8b2a6));
+    mull.position.set(-W / 2 + 0.3, H / 2 + 0.2, -D / 2 + 1.6 + i * 2.6);
+    scene.add(mull);
+  }
+  box(-W / 2 + 0.4, 0.7, 0, 0.5, 1.4, D - 1.6, m(0xc8c2b4));
+  box(-W / 2 + 0.4, H - 0.5, 0, 0.5, 0.6, D - 1.6, m(0xc8c2b4));
+  // outside: the apron, a tail fin and a fuselage end
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 18), m(0x9a9a94));
+  apron.position.set(-W / 2 - 4.6, 0.4, -2);
+  scene.add(apron);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 2.4), m(0xe8e8ea));
+  tail.position.set(-W / 2 - 6.4, 2.4, -4);
+  scene.add(tail);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.6, 1.4), m(0xb03a34));
+  fin.position.set(-W / 2 - 6.4, 3.2, -4);
+  scene.add(fin);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 7, 14), m(0xe8e8ea));
+  body.rotation.x = Math.PI / 2;
+  body.position.set(-W / 2 - 6.6, 1.6, 2.5);
+  scene.add(body);
+
+  // check-in desks along the back wall, with screens and a bag belt behind each
+  for (let i = 0; i < 6; i++) {
+    const x = -9.5 + i * 3.8;
+    box(x, 0.55, -D / 2 + 1.5, 3.0, 1.1, 0.9, m(0xb8b2a6));
+    box(x, 1.14, -D / 2 + 1.5, 3.2, 0.08, 1.1, m(0xd8d2c6));
+    box(x, 1.75, -D / 2 + 1.05, 0.5, 0.5, 0.1, new THREE.MeshBasicMaterial({ color: 0x2a3a48 }));
+    box(x, 2.35, -D / 2 + 0.7, 3.4, 0.5, 0.1, new THREE.MeshBasicMaterial({ color: 0x1f4a6a }));
+    box(x, 2.05, -D / 2 + 0.8, 0.12, 1.0, 0.12, metal);
+  }
+
+  // the departure board hanging over the middle of the hall
+  const boardY = 6.4;
+  box(0, boardY, -2.0, 8.0, 2.0, 0.25, m(0x1a2230));
+  [-0.6, -0.15, 0.3, 0.75].forEach((o) => {
+    box(0, boardY + o, -1.86, 7.4, 0.18, 0.04, new THREE.MeshBasicMaterial({ color: 0xd8e4a0 }));
+  });
+  box(-2.4, boardY + 1.15, -2.0, 0.06, 0.5, 0.06, metal);
+  box(2.4, boardY + 1.15, -2.0, 0.06, 0.5, 0.06, metal);
+
+  // seating: two blocks of benches, with a gap down the middle
+  [-1, 1].forEach((s) => {
+    for (let r = 0; r < 3; r++) {
+      const z = 2.0 + r * 2.2;
+      for (let c = 0; c < 4; c++) {
+        const x = s * (2.2 + c * 0.62);
+        box(x, 0.45, z, 0.56, 0.1, 1.7, m(0x3a4a5a));
+        box(x, 0.72, z - 0.75, 0.56, 0.5, 0.1, m(0x3a4a5a));
+      }
+    }
+  });
+
+  // stanchions and belts guiding the queue
+  for (let i = 0; i < 4; i++) {
+    const x = -8.0 + i * 1.8;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 8), metal);
+    post.position.set(x, 0.5, 4.4);
+    scene.add(post);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 10), metal);
+    base.position.set(x, 0.03, 4.4);
+    scene.add(base);
+    if (i < 3) {
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.07, 0.02), m(0x8a3a4a));
+      belt.position.set(x + 0.9, 0.9, 4.4);
+      scene.add(belt);
+    }
+  }
+
+  // ceiling lights and a few downlight pools
+  [[-6, 2], [0, 2], [6, 2], [-6, -6], [6, -6]].forEach(([x, z]) => {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.08, 1.0), new THREE.MeshBasicMaterial({ color: 0xfff8e8 }));
+    panel.position.set(x, H - 0.22, z);
+    scene.add(panel);
+  });
+  [[-6, 0], [6, 0]].forEach(([x, z]) => {
+    const lamp = new THREE.PointLight(0xfff2d8, 0.6, 24, 1.4);
+    lamp.position.set(x, H - 1.0, z);
+    scene.add(lamp);
+  });
+
+  addVestibule(scene, { D, doorW, H: 6.5 });
+
+  const hotspot = new THREE.Group();
+  hotspot.position.set(0, 0, -D / 2 + 5.0);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.5, 1.85, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  hotspot.add(ring);
+  scene.add(hotspot);
+
+  const bounds = { minX: -W / 2 + 0.9, maxX: W / 2 - 0.9, minZ: -D / 2 + 0.9, maxZ: D / 2 - 0.9 };
+  let t = 0;
+  const update = (dt) => {
+    t += dt;
+    ring.scale.setScalar(1 + Math.sin(t * 2.3) * 0.05);
+  };
+
+  return {
+    scene,
+    bounds,
+    camDist: 13,
+    hotspot: { x: 0, z: -D / 2 + 5.0, r: 2.4 },
+    door: { x: 0, z: D / 2 - 1.6, r: 1.8 },
+    update,
+  };
+}

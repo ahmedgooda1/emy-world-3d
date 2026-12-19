@@ -104,7 +104,9 @@ export function buildStation(place) {
       // a car at the middle pump
       box(x + 2.3, 0.75, -3.4, 1.9, 0.7, 4.4, m(0x8a2f34));
       box(x + 2.3, 1.35, -3.9, 1.75, 0.55, 2.2, m(0x6a2428));
-      box(x + 2.3, 1.42, -3.9, 1.6, 0.4, 2.0, new THREE.MeshBasicMaterial({ color: 0x9fc0cc }));
+      box(x + 2.3, 1.42, -3.9, 1.86, 0.42, 2.3, new THREE.MeshBasicMaterial({ color: 0x9fc0cc }));
+      box(x + 2.3, 1.4, -3.4 + 1.15, 1.5, 0.36, 0.1, new THREE.MeshBasicMaterial({ color: 0x8fb4c4 }));
+      box(x + 2.3, 1.4, -3.4 - 1.15, 1.5, 0.36, 0.1, new THREE.MeshBasicMaterial({ color: 0x8fb4c4 }));
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
         const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12), dark);
         wheel.rotation.z = Math.PI / 2;
