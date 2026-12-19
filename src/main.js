@@ -1372,8 +1372,8 @@ function updateStreet(dt) {
   const next = nextStop();
   if (next) {
     const spot = world.places.get(next.id);
-    // sit the ring on whatever surface the stop is on, so a kerb does not slice the arc in half
-    nextMarker.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z) + 0.02, spot.entrance.z);
+    // lift the ring clear of the 18 cm kerb lip, or the kerb slices the arc in half
+    nextMarker.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z) + 0.20, spot.entrance.z);
     markerBeam.material.opacity = 0.1 + Math.sin(walked * 1.6) * 0.03;
     markerRing.material.opacity = 0.5 + Math.sin(walked * 1.6) * 0.1;
     nextMarker.visible = true;
