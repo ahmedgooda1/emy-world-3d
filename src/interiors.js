@@ -21,6 +21,7 @@ import { buildBday } from './bday.js';
 import { buildWed } from './wed.js';
 import { buildZoo } from './zoo.js';
 import { buildPark } from './park.js';
+import { buildNile } from './nile.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -198,6 +199,8 @@ export function buildInterior(place) {
   if (place.id === 'zoo') return buildZoo(place);
   // مدينة الملاهي: the big wheel turning down the middle, the carousel and the little train
   if (place.id === 'park') return buildPark(place);
+  // مرسى النيل: the quay, the river running away, the felucca at its mooring
+  if (place.id === 'nile') return buildNile(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);
