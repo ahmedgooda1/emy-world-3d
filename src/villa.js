@@ -11,12 +11,13 @@ import * as THREE from 'three';
 //   house front  z = +8    the open door into the living room
 //   living room  z = -7 .. +7, x = -7 .. +7, 3.9 m ceiling
 export const VILLA = {
-  width: 24,
+  width: 18,
   streetZ: 20,
   houseFrontZ: 8,
-  gateHalf: 2.24,
-  gateTop: 5.03,
-  plateCropBottom: 0.166, // the painted pavement strip along the bottom of the plate
+  plateCropBottom: 0.2285, // the painted pavement along the bottom of the plate
+  // where the painting draws the gate, as plate UV. The hole is cut out of the plate itself,
+  // so the gate the player walks through is the gate in the painting.
+  gateHole: { u0: 0.4167, u1: 0.6185, vTop: 0.453 },
 };
 
 function mat(color, extra = {}) {
@@ -101,80 +102,96 @@ function palmAt(x, z, height = 6) {
 }
 
 export function buildVilla({ group, addCollider, toWorld }) {
-  const { width, streetZ, houseFrontZ, gateHalf, gateTop } = VILLA;
+  const { width, streetZ, houseFrontZ } = VILLA;
   const halfW = width / 2;
 
   // ---------------------------------------------------------------- the painted front
-  // The plate is the whole frontage: villa, courtyard wall and the open gate. The gate is cut
-  // out of it as three panels, so the hole in the wall is the hole in the painting.
+  // The plate IS the wall. The gate is cut out of the plate itself: the face is three quads
+  // around the opening (left, right, above), each cut from the same plate with its own UVs, so
+  // the player sees painting everywhere and a real hole where the gate is. Nothing is built in
+  // front of the painting; the depth of the wall is behind it.
   const plateH = width / 1.5; // the plate is 3:2
-  // the bottom of the plate is painted pavement; the wall starts where the pavement ends, so
-  // the gate hole can be cut where the painting actually puts the gate and nothing above it
-  // shows the courtyard the painting sees through that gate
-  const wallH = plateH * (1 - VILLA.plateCropBottom);
+  const cropV0 = VILLA.plateCropBottom;
+  const wallH = plateH * (1 - cropV0);
+  const hole = VILLA.gateHole;
+  const plateX = -((hole.u0 + hole.u1) / 2 - 0.5) * width; // the gate lands on the path
+  const gx0 = (hole.u0 - 0.5) * width + plateX;
+  const gx1 = (hole.u1 - 0.5) * width + plateX;
+  const gyTop = (hole.vTop - cropV0) * plateH;
+  const wx0 = -halfW + plateX;
+  const wx1 = halfW + plateX;
+  const WALL_T = 0.6;
+
   const tex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'art/villa_front_wide.webp');
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
 
-  const uGateL = (halfW - gateHalf) / width;
-  const uGateR = (halfW + gateHalf) / width;
-  const vGate = gateTop / plateH;
-
-  const panel = (x0, x1, y0, y1) => {
-    const w = x1 - x0;
-    const h = y1 - y0;
-    const t = tex.clone();
-    t.needsUpdate = true;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-    t.repeat.set((x1 - x0) / width, (y1 - y0) / plateH);
-    t.offset.set((x0 + halfW) / width, (y0 + VILLA.plateCropBottom * plateH) / plateH);
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({ map: t, toneMapped: false })
-    );
-    mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, streetZ);
-    group.add(mesh);
+  const stoneMat = mat(0xcdb794);
+  // one quad of the wall face, textured from the plate rect u0..u1 / v0..v1 (plate UV, v up)
+  const plateQuad = (x0, x1, y0, y1, u0, u1, v0, v1, z, plain) => {
+    const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
+    let m;
+    if (plain) {
+      m = new THREE.Mesh(g, stoneMat);
+      m.rotation.y = Math.PI; // the courtyard side of the same wall
+    } else {
+      const t = tex.clone();
+      t.needsUpdate = true;
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      t.repeat.set(u1 - u0, v1 - v0);
+      t.offset.set(u0, v0);
+      m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+    }
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
+    m.receiveShadow = !plain;
+    group.add(m);
   };
-  panel(-halfW, -gateHalf, 0, wallH); // left of the gate
-  panel(gateHalf, halfW, 0, wallH); // right of the gate
-  panel(-gateHalf, gateHalf, gateTop, wallH); // above the gate
 
-  // the wall the plate is painted on, so the opening has depth and a jamb to walk through
-  const WALL_T = 0.6;
-  const pierMat = 0xd8c6a2;
-  [-1, 1].forEach((sx) => {
-    const w = halfW - gateHalf;
-    const seg = box(w, wallH, WALL_T, pierMat);
-    seg.position.set(sx * (gateHalf + w / 2), wallH / 2, streetZ - WALL_T / 2 - 0.02);
-    group.add(seg);
-    const p = toWorld(sx * (gateHalf + w / 2), streetZ - WALL_T / 2);
-    addCollider(p.x, p.z, w, WALL_T + 0.2);
-    // jamb round the opening
-    const jamb = box(0.4, gateTop, WALL_T + 0.16, 0xe2d2ae);
-    jamb.position.set(sx * (gateHalf + 0.2), gateTop / 2, streetZ - WALL_T / 2 - 0.02);
-    group.add(jamb);
-    const pj = toWorld(sx * (gateHalf + 0.2), streetZ - WALL_T / 2);
-    addCollider(pj.x, pj.z, 0.5, WALL_T + 0.3);
+  // the street face: painting either side of the gate and over it
+  plateQuad(wx0, gx0, 0, wallH, 0, hole.u0, cropV0, 1, streetZ);
+  plateQuad(gx1, wx1, 0, wallH, hole.u1, 1, cropV0, 1, streetZ);
+  plateQuad(gx0, gx1, gyTop, wallH, hole.u0, hole.u1, hole.vTop, 1, streetZ);
+  // the same wall from the courtyard: plain stone, depth behind the painting
+  plateQuad(wx0, gx0, 0, wallH, 0, 1, 0, 1, streetZ - WALL_T, true);
+  plateQuad(gx1, wx1, 0, wallH, 0, 1, 0, 1, streetZ - WALL_T, true);
+  plateQuad(gx0, gx1, gyTop, wallH, 0, 1, 0, 1, streetZ - WALL_T, true);
+  // reveals inside the opening, so the hole has depth and a jamb to walk past
+  const reveal = (w, h, px, py, ry) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), stoneMat);
+    m.rotation.y = ry;
+    m.position.set(px, py, streetZ - WALL_T / 2);
+    group.add(m);
+  };
+  reveal(WALL_T, gyTop, gx0, gyTop / 2, Math.PI / 2);
+  reveal(WALL_T, gyTop, gx1, gyTop / 2, -Math.PI / 2);
+  const soffit = new THREE.Mesh(new THREE.PlaneGeometry(gx1 - gx0, WALL_T), stoneMat);
+  soffit.rotation.x = Math.PI / 2;
+  soffit.position.set((gx0 + gx1) / 2, gyTop, streetZ - WALL_T / 2);
+  group.add(soffit);
+
+  // solid either side of the opening
+  [[wx0, gx0], [gx1, wx1]].forEach(([a, b]) => {
+    const p = toWorld((a + b) / 2, streetZ - WALL_T / 2);
+    addCollider(p.x, p.z, b - a, WALL_T + 0.2);
   });
-  const lintel = box(gateHalf * 2, 0.5, WALL_T + 0.16, 0xe2d2ae);
-  lintel.position.set(0, gateTop + 0.25, streetZ - WALL_T / 2 - 0.02);
-  group.add(lintel);
 
-  // the iron gate, standing open against the jambs, so the way in is obvious from the street
+  // the iron gate, standing open into the courtyard, in the opening the painting draws
   const iron = mat(0x24262c, { metalness: 0.5, roughness: 0.5 });
+  const leafH = gyTop - 0.1;
+  const leafW = (gx1 - gx0) / 2;
   [-1, 1].forEach((sx) => {
     const leaf = new THREE.Group();
-    leaf.position.set(sx * (gateHalf - 0.08), 0, streetZ - 0.45);
-    leaf.rotation.y = sx * 1.25;
-    for (let b = 0; b < 6; b++) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, gateTop - 0.5, 0.05), iron);
-      bar.position.set(sx * (0.18 + b * 0.38), (gateTop - 0.5) / 2 + 0.1, 0);
+    leaf.position.set(sx < 0 ? gx0 + 0.05 : gx1 - 0.05, 0, streetZ - 0.16);
+    leaf.rotation.y = -sx * 1.18;
+    for (let b = 0; b < 7; b++) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, leafH, 0.05), iron);
+      bar.position.set(-sx * (0.14 + (b * (leafW - 0.28)) / 6), leafH / 2 + 0.04, 0);
       bar.castShadow = true;
       leaf.add(bar);
     }
-    [0.35, gateTop - 0.7].forEach((y) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(gateHalf - 0.2, 0.07, 0.05), iron);
-      rail.position.set(sx * (gateHalf / 2 - 0.05), y, 0);
+    [0.3, leafH * 0.55, leafH - 0.16].forEach((y) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.14, 0.06, 0.05), iron);
+      rail.position.set(-sx * leafW / 2, y, 0);
       leaf.add(rail);
     });
     group.add(leaf);
@@ -227,7 +244,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
   group.add(path);
 
   // palms and planters
-  [[-8.2, 11.5], [-8.6, 17.5], [8.6, 17.0]].forEach(([x, z]) => {
+  [[-7.4, 11.5], [-7.6, 17.4], [7.6, 17.0]].forEach(([x, z]) => {
     const p = palmAt(x, z, 6.5);
     group.add(p);
     const w = toWorld(x, z);
