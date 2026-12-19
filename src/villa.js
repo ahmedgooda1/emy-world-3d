@@ -14,8 +14,9 @@ export const VILLA = {
   width: 24,
   streetZ: 20,
   houseFrontZ: 8,
-  gateHalf: 2.6,
-  gateTop: 4.2,
+  gateHalf: 2.24,
+  gateTop: 5.03,
+  plateCropBottom: 0.166, // the painted pavement strip along the bottom of the plate
 };
 
 function mat(color, extra = {}) {
@@ -107,6 +108,10 @@ export function buildVilla({ group, addCollider, toWorld }) {
   // The plate is the whole frontage: villa, courtyard wall and the open gate. The gate is cut
   // out of it as three panels, so the hole in the wall is the hole in the painting.
   const plateH = width / 1.5; // the plate is 3:2
+  // the bottom of the plate is painted pavement; the wall starts where the pavement ends, so
+  // the gate hole can be cut where the painting actually puts the gate and nothing above it
+  // shows the courtyard the painting sees through that gate
+  const wallH = plateH * (1 - VILLA.plateCropBottom);
   const tex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'art/villa_front_wide.webp');
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -122,7 +127,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
     t.needsUpdate = true;
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     t.repeat.set((x1 - x0) / width, (y1 - y0) / plateH);
-    t.offset.set((x0 + halfW) / width, y0 / plateH);
+    t.offset.set((x0 + halfW) / width, (y0 + VILLA.plateCropBottom * plateH) / plateH);
     const mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({ map: t, toneMapped: false })
@@ -130,17 +135,17 @@ export function buildVilla({ group, addCollider, toWorld }) {
     mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, streetZ);
     group.add(mesh);
   };
-  panel(-halfW, -gateHalf, 0, plateH); // left of the gate
-  panel(gateHalf, halfW, 0, plateH); // right of the gate
-  panel(-gateHalf, gateHalf, gateTop, plateH); // above the gate
+  panel(-halfW, -gateHalf, 0, wallH); // left of the gate
+  panel(gateHalf, halfW, 0, wallH); // right of the gate
+  panel(-gateHalf, gateHalf, gateTop, wallH); // above the gate
 
   // the wall the plate is painted on, so the opening has depth and a jamb to walk through
   const WALL_T = 0.6;
   const pierMat = 0xd8c6a2;
   [-1, 1].forEach((sx) => {
     const w = halfW - gateHalf;
-    const seg = box(w, plateH, WALL_T, pierMat);
-    seg.position.set(sx * (gateHalf + w / 2), plateH / 2, streetZ - WALL_T / 2 - 0.02);
+    const seg = box(w, wallH, WALL_T, pierMat);
+    seg.position.set(sx * (gateHalf + w / 2), wallH / 2, streetZ - WALL_T / 2 - 0.02);
     group.add(seg);
     const p = toWorld(sx * (gateHalf + w / 2), streetZ - WALL_T / 2);
     addCollider(p.x, p.z, w, WALL_T + 0.2);
