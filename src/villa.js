@@ -1066,11 +1066,11 @@ export function buildVilla({ group, addCollider, toWorld }) {
   addCollider(pcase.x, pcase.z, 0.6, 1.8);
 
   // something beside the bookcase so it is not a lone box on a wall
-  const sidePlant = palmAt(ROOM_HALF - 0.7, 3.2, 1.5);
-  sidePlant.position.set(ROOM_HALF - 0.7, 0.2, 3.2);
+  const sidePlant = palmAt(ROOM_HALF - 0.9, 3.5, 0.75);
+  sidePlant.position.set(ROOM_HALF - 0.9, 0.2, 3.5);
   group.add(sidePlant);
-  const sidePot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 12), mat(0xa8674a));
-  sidePot.position.set(ROOM_HALF - 0.7, 0.45, 3.2);
+  const sidePot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.32, 12), mat(0xa8674a));
+  sidePot.position.set(ROOM_HALF - 0.9, 0.28, 3.5);
   group.add(sidePot);
 
   const chair = new THREE.Group();
