@@ -15,8 +15,8 @@ function m(color, extra = {}) {
 
 export function buildWed(place) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x3a2a3a);
-  scene.fog = new THREE.Fog(0x3a2a3a, 34, 62);
+  scene.background = new THREE.Color(0x5a3c4e);
+  scene.fog = new THREE.Fog(0x5a3c4e, 34, 62);
 
   scene.add(new THREE.AmbientLight(0xffe8d8, 1.05));
   scene.add(new THREE.HemisphereLight(0xffdcb8, 0x4a5a3a, 0.7));
@@ -157,13 +157,30 @@ export function buildWed(place) {
   });
   const stringLight = (x1, z1, x2, z2) => {
     const steps = 14;
-    for (let i = 0; i <= steps; i++) {
+    // the wire itself, as short segments following the sag
+    for (let i = 0; i < steps; i++) {
+      const t0 = i / steps;
+      const t1 = (i + 1) / steps;
+      const xa = x1 + (x2 - x1) * t0;
+      const za = z1 + (z2 - z1) * t0;
+      const ya = 3.3 - Math.sin(t0 * Math.PI) * 0.45;
+      const xb = x1 + (x2 - x1) * t1;
+      const zb = z1 + (z2 - z1) * t1;
+      const yb = 3.3 - Math.sin(t1 * Math.PI) * 0.45;
+      const len = Math.hypot(xb - xa, yb - ya, zb - za);
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len, 4), m(0x2a2a2a));
+      seg.position.set((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2);
+      seg.lookAt(xb, yb, zb);
+      seg.rotateX(Math.PI / 2);
+      scene.add(seg);
+    }
+    for (let i = 1; i < steps; i++) {
       const t = i / steps;
       const x = x1 + (x2 - x1) * t;
       const z = z1 + (z2 - z1) * t;
       const y = 3.3 - Math.sin(t * Math.PI) * 0.45;
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe0a8 }));
-      bulb.position.set(x, y, z);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe0a8 }));
+      bulb.position.set(x, y - 0.06, z);
       scene.add(bulb);
     }
   };
@@ -204,6 +221,18 @@ export function buildWed(place) {
   });
 
   addVestibule(scene, { D, doorW, H: 3.0, floorColor: 0xc8bca0 });
+  // the vestibule caps the doorway with a plain wall; in a garden that reads as a slab in the
+  // sky, so the gate is dressed as hedge with a lantern either side
+  box(0, 3.6, D / 2 - 0.1, doorW + 2.4, 2.6, 0.8, hedge);
+  box(0, 4.95, D / 2 - 0.1, doorW + 2.6, 0.16, 0.9, m(0x4a7040));
+  [-1.9, 1.9].forEach((x) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.4, 8), wood);
+    post.position.set(x, 1.2, D / 2 - 0.5);
+    scene.add(post);
+    const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.24), m(0xffe0a8, { emissive: 0xffd090, emissiveIntensity: 0.6 }));
+    lantern.position.set(x, 2.55, D / 2 - 0.5);
+    scene.add(lantern);
+  });
 
   const hotspot = new THREE.Group();
   hotspot.position.set(0, 0, az + 2.2);
