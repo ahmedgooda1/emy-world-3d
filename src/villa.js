@@ -432,11 +432,16 @@ export function buildVilla({ group, addCollider, toWorld }) {
 
   // The courtyard plate is the veranda wall. The painting is the wall: the colonnade, the
   // lantern, the shuttered windows all stay painted, and only the door is cut out of it.
-  const CP = { uA: 0.3646, uB: 1, vA: 0.5166, vB: 1 }; // the house band of the courtyard plate
+  // the house band of the courtyard plate, starting where the painted stucco wall starts. The
+  // plate's left edge is garden and sky, and mapping that onto the veranda wall paints a pale
+  // slab of sunset onto the house, so the band begins at the wall itself.
+  const CP = { uA: 0.4362, uB: 1, vA: 0.5166, vB: 1 };
   const frontW = HOUSE_HALF * 2;
   const frontH = (frontW * (CP.vB - CP.vA) * 1024) / ((CP.uB - CP.uA) * 1536);
   const H = frontH;
-  const DOOR = { x0: -5.7, x1: -4.07, top: 3.4 };
+  // the hole sits on the door the painting draws: the real opening replaces the painted one
+  // instead of standing next to it
+  const DOOR = { x0: -5.23, x1: -3.47, top: 2.9 };
   const courtTex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'art/villa_courtyard.webp');
   courtTex.colorSpace = THREE.SRGBColorSpace;
   courtTex.wrapS = courtTex.wrapT = THREE.ClampToEdgeWrapping;
