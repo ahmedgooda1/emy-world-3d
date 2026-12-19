@@ -95,9 +95,9 @@ export function buildZoo(place) {
     r.rotation.set(Math.random(), Math.random(), Math.random());
     scene.add(r);
   };
-  rockAt(-2.7, -2.0, 1.5);
+  rockAt(-3.4, -2.4, 1.5);
   rockAt(-4.6, -0.6, 1.1);
-  rockAt(-2.2, -3.8, 1.0);
+  rockAt(-2.4, -3.9, 1.0);
   rockAt(-6.2, -3.6, 1.3);
   const lionMat = m(0xd2a860);
   const maneMat = m(0x8a5a2a);
@@ -136,7 +136,7 @@ export function buildZoo(place) {
   ltail.position.set(-0.85, 0.95, 0.1);
   ltail.rotation.z = 0.9;
   lion.add(ltail);
-  lion.position.set(-2.6, 0.0, -2.4);
+  lion.position.set(-2.2, 0.0, -1.5);
   lion.rotation.y = 0.35;
   scene.add(lion);
 
@@ -224,19 +224,28 @@ export function buildZoo(place) {
     eye.position.set(s * 0.2, 5.24, 1.24);
     giraffe.add(eye);
   });
-  // the patches: small flat boxes stuck to the body, neck and legs
-  for (let i = 0; i < 26; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const y = 1.9 + Math.random() * 1.5;
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.04), spot);
-    p.position.set(Math.cos(a) * 0.66, y, Math.sin(a) * 1.05);
-    p.rotation.y = -a;
-    giraffe.add(p);
+  // the patches sit on the body's own ellipsoid and on the neck's axis, so none of them float
+  const patch = (x, y, z, r = 0.13) => {
+    const q = new THREE.Mesh(new THREE.SphereGeometry(r, 7, 6), spot);
+    q.position.set(x, y, z);
+    q.scale.set(1, 1, 0.55);
+    giraffe.add(q);
+  };
+  for (let i = 0; i < 20; i++) {
+    const th = Math.random() * Math.PI * 2;
+    const ph = 0.55 + Math.random() * 2.0;
+    const sx = 0.68 * Math.sin(ph) * Math.cos(th);
+    const sz = 1.1 * Math.sin(ph) * Math.sin(th);
+    const sy = 0.85 * Math.cos(ph);
+    patch(sx * 0.95, 2.6 + sy * 0.95, sz * 0.95, 0.12 + Math.random() * 0.05);
   }
-  for (let i = 0; i < 8; i++) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.04), spot);
-    p.position.set(Math.cos(i) * 0.26, 3.4 + i * 0.2, 0.7 - (3.4 + i * 0.2 - 4.1) * 0.22 + 0.3);
-    giraffe.add(p);
+  // the neck runs from (0,3.03,0.46) to (0,5.17,0.94); patches ride its surface
+  for (let i = 0; i < 7; i++) {
+    const t = 0.15 + (i / 6) * 0.7;
+    const y = 3.03 + (5.17 - 3.03) * t;
+    const z = 0.46 + (0.94 - 0.46) * t;
+    const a = i * 2.1;
+    patch(Math.cos(a) * 0.26, y, z + Math.sin(a) * 0.26, 0.1);
   }
   [[-0.38, -0.7], [-0.38, 0.7], [0.38, -0.7], [0.38, 0.7]].forEach(([x, z]) => {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 1.9, 8), coat);
@@ -265,9 +274,12 @@ export function buildZoo(place) {
     straw.rotation.x = (Math.random() - 0.5) * 0.9;
     scene.add(straw);
   }
-  cyl(2.0, 1.3, 0.1, 0.06, 0.06, 2.6, rail, 6);
-  box(2.0, 2.62, 0.1, 0.9, 0.5, 0.08, m(0xe8e0c8));
-  box(2.0, 2.55, 0.06, 0.7, 0.12, 0.02, m(0x6a8a44));
+  // the feeding board: a framed sign on two posts, so it does not read as a card in the air
+  [1.55, 2.45].forEach((x) => cyl(x, 1.25, -0.3, 0.06, 0.06, 2.5, rail, 6));
+  box(2.0, 2.15, -0.3, 1.15, 0.72, 0.1, rail);
+  box(2.0, 2.15, -0.24, 0.98, 0.55, 0.05, m(0xe8e0c8));
+  box(2.0, 2.2, -0.21, 0.72, 0.1, 0.02, m(0x6a8a44));
+  box(2.0, 2.02, -0.21, 0.5, 0.06, 0.02, m(0x6a8a44));
 
   // ---- trees: an acacia canopy over the elephant yard, a few palms along the path
   const acacia = (x, z, s) => {
@@ -375,7 +387,7 @@ export function buildZoo(place) {
   });
 
   const hotspot = new THREE.Group();
-  hotspot.position.set(3.0, 0, 0.9);
+  hotspot.position.set(3.0, 0, 0.6);
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(1.0, 1.25, 26),
     new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.4, side: THREE.DoubleSide })
