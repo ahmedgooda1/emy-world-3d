@@ -663,7 +663,7 @@ function enterPlace(id, silent = false) {
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.7, 0, 2.7);
   camTarget.set(0, 1.6, 1.6);
-  cam.dist = 11;
+  cam.dist = room.camDist || 11;
   cam.yaw = 0;
   cam.pitch = 0.33;
   el('exitBtn').classList.remove('hidden');

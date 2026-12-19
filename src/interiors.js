@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { signTexture } from './signs.js';
+import { buildMuseum } from './museum.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -131,6 +132,9 @@ function carpetRunner() {
 }
 
 export function buildInterior(place) {
+  // the museum is a proper hall now: floor, four walls, ceiling and exhibits to walk round,
+  // with the painting hung on the back wall instead of being the whole view
+  if (place.id === 'gem') return buildMuseum(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);

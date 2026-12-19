@@ -1,0 +1,373 @@
+import * as THREE from 'three';
+
+// ---------------------------------------------------------------- the museum
+// A real hall you walk into: floor, four walls, a ceiling, and exhibits standing in the
+// middle of the room that you walk around. The painted plate hangs on the back wall as a
+// framed picture, one wall of the room, instead of being the thing you stare at.
+
+const W = 18;
+const D = 17;
+const H = 6;
+
+function m(color, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.02, ...extra });
+}
+
+let floorTex = null;
+function stoneFloor() {
+  if (floorTex) return floorTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9c8a70';
+  g.fillRect(0, 0, 512, 512);
+  for (let r = 0; r < 4; r++) {
+    for (let q = 0; q < 4; q++) {
+      const off = (r % 2) * 64;
+      const x = q * 128 + off - 64;
+      const y = r * 128;
+      const shade = 168 + ((r * 5 + q * 11) % 4) * 10;
+      g.fillStyle = `rgb(${shade},${shade - 16},${shade - 46})`;
+      g.fillRect(x + 3, y + 3, 122, 122);
+      g.fillStyle = 'rgba(120,100,74,0.35)';
+      g.fillRect(x, y, 128, 3);
+      g.fillRect(x, y, 3, 128);
+    }
+  }
+  floorTex = new THREE.CanvasTexture(c);
+  floorTex.colorSpace = THREE.SRGBColorSpace;
+  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+  floorTex.repeat.set(3, 3);
+  return floorTex;
+}
+
+function displayCase(x, z, artifact) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 1.1), m(0xe4dbc8));
+  plinth.position.y = 0.5;
+  g.add(plinth);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 1.2), m(0xcbbfa6));
+  lip.position.y = 1.03;
+  g.add(lip);
+  // glass box: a faint tint, so you see the object inside and the case reads as glass
+  const glass = new THREE.Mesh(
+    new THREE.BoxGeometry(1.04, 1.0, 1.04),
+    new THREE.MeshStandardMaterial({
+      color: 0xdfeef2,
+      transparent: true,
+      opacity: 0.16,
+      roughness: 0.1,
+      metalness: 0.1,
+      depthWrite: false,
+    })
+  );
+  glass.position.y = 1.56;
+  g.add(glass);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.05, 1.08), m(0x8a7a62));
+  frame.position.y = 2.07;
+  g.add(frame);
+  if (artifact) {
+    artifact.position.y = 1.12;
+    g.add(artifact);
+  }
+  return g;
+}
+
+function artifactVase() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.34, 12), m(0xb4653a));
+  body.position.y = 0.17;
+  g.add(body);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.12, 12), m(0xa85a32));
+  neck.position.y = 0.38;
+  g.add(neck);
+  return g;
+}
+
+function artifactStatue() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.36, 8), m(0x2f3a44));
+  body.position.y = 0.18;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), m(0x3a4650));
+  head.position.y = 0.42;
+  g.add(head);
+  return g;
+}
+
+function artifactScarab() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), m(0x2f7d6a));
+  body.scale.set(1, 0.6, 1.3);
+  body.position.y = 0.12;
+  g.add(body);
+  return g;
+}
+
+function artifactBowl() {
+  const g = new THREE.Group();
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.12, 0.14, 14), m(0x8a6a3a));
+  bowl.position.y = 0.08;
+  g.add(bowl);
+  return g;
+}
+
+function plinthStatue(x, z, color, rot) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rot || 0;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.9), m(0xd8cdb6));
+  base.position.y = 0.55;
+  g.add(base);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.1, 10), m(color));
+  body.position.y = 1.65;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), m(color));
+  head.position.y = 2.32;
+  g.add(head);
+  return g;
+}
+
+export function buildMuseum(place) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x2a2118);
+  scene.fog = new THREE.Fog(0x2a2118, 34, 70);
+
+  const bounds = { minX: -W / 2 + 0.6, maxX: W / 2 - 0.6, minZ: -D / 2 + 0.6, maxZ: D / 2 - 0.6 };
+
+  // floor, ceiling
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(W, 0.2, D),
+    new THREE.MeshStandardMaterial({ map: stoneFloor(), roughness: 0.95 })
+  );
+  floor.position.y = -0.1;
+  scene.add(floor);
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(W, 0.24, D), m(0x6b5a48));
+  ceiling.position.y = H;
+  scene.add(ceiling);
+  // a coffered ceiling: beams both ways, so the ceiling reads as a ceiling from below
+  for (let i = -2; i <= 2; i++) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(W, 0.34, 0.4), m(0x5c4c3c));
+    beam.position.set(0, H - 0.2, i * 3.4);
+    scene.add(beam);
+  }
+  for (let i = -2; i <= 2; i++) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, D), m(0x5c4c3c));
+    beam.position.set(i * 3.6, H - 0.22, 0);
+    scene.add(beam);
+  }
+
+  // walls: light stone, so the room reads lit rather than as a black box
+  const wallMat = m(0xbcaa8c);
+  const dadoMat = m(0x8f7a5e);
+  const wall = (w, h, d, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    return mesh;
+  };
+  wall(W, H, 0.3, 0, H / 2, -D / 2); // back
+  wall(0.3, H, D, -W / 2, H / 2, 0); // left
+  wall(0.3, H, D, W / 2, H / 2, 0); // right
+  // front wall with the doorway
+  const doorW = 3;
+  [[-(W / 2 + doorW / 2) / 2, 0], [(W / 2 + doorW / 2) / 2, 0]].forEach(([x]) => {
+    wall(W / 2 - doorW / 2, H, 0.3, x, H / 2, D / 2);
+  });
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, H - 2.9, 0.3), wallMat);
+  lintel.position.set(0, H - (H - 2.9) / 2, D / 2);
+  scene.add(lintel);
+  // a skirting band round the room, so the wall meets the floor rather than floating
+  [[-W / 2 + 0.2, 0], [W / 2 - 0.2, 0]].forEach(([x]) => {
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, D), dadoMat);
+    skirt.position.set(x, 0.25, 0);
+    scene.add(skirt);
+  });
+  const skirtBack = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, 0.12), dadoMat);
+  skirtBack.position.set(0, 0.25, -D / 2 + 0.2);
+  scene.add(skirtBack);
+  const skirtFrontL = new THREE.Mesh(new THREE.BoxGeometry(W / 2 - doorW / 2, 0.5, 0.12), dadoMat);
+  skirtFrontL.position.set(-(W / 2 + doorW / 2) / 2, 0.25, D / 2 - 0.2);
+  scene.add(skirtFrontL);
+  const skirtFrontR = skirtFrontL.clone();
+  skirtFrontR.position.x = (W / 2 + doorW / 2) / 2;
+  scene.add(skirtFrontR);
+
+  // the street outside, seen through the doorway at street scale
+  if (place.facade) {
+    const street = new THREE.TextureLoader().load(import.meta.env.BASE_URL + place.facade);
+    street.colorSpace = THREE.SRGBColorSpace;
+    street.wrapS = street.wrapT = THREE.ClampToEdgeWrapping;
+    const streetW = 5.8;
+    const streetH = streetW / 0.8;
+    const sliver = new THREE.Mesh(
+      new THREE.PlaneGeometry(streetW, streetH),
+      new THREE.MeshBasicMaterial({ map: street, toneMapped: false })
+    );
+    sliver.position.set(0, streetH / 2 - 0.35, D / 2 + 0.2);
+    sliver.rotation.y = Math.PI;
+    scene.add(sliver);
+  }
+
+  // ---------------------------------------------------------------- the plate, as a picture
+  const plateW = 3.4;
+  const plateH = plateW * (1200 / 960); // the painting is 4:5
+  const plateY = 0.85 + plateH / 2;
+  if (place.interior) {
+    const tex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + place.interior);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const pic = new THREE.Mesh(
+      new THREE.PlaneGeometry(plateW, plateH),
+      new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })
+    );
+    pic.position.set(0, plateY, -D / 2 + 0.19);
+    scene.add(pic);
+    // a moulding round it, so it hangs on the wall instead of being a hole in it
+    const frameMat = m(0x3a2a1c, { roughness: 0.6 });
+    [[0, plateH / 2 + 0.09, plateW + 0.36, 0.18], [0, -plateH / 2 - 0.09, plateW + 0.36, 0.18]].forEach(([x, y, w, h]) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), frameMat);
+      bar.position.set(x, plateY + y, -D / 2 + 0.22);
+      scene.add(bar);
+    });
+    [[-plateW / 2 - 0.09, 0], [plateW / 2 + 0.09, 0]].forEach(([x]) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.18, plateH + 0.36, 0.14), frameMat);
+      bar.position.set(x, plateY, -D / 2 + 0.22);
+      scene.add(bar);
+    });
+    // a plaque beside it
+    const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.34, 0.05), m(0x2a2320));
+    plaque.position.set(plateW / 2 + 0.9, 1.9, -D / 2 + 0.18);
+    scene.add(plaque);
+  }
+
+  // ---------------------------------------------------------------- exhibits to walk around
+  scene.add(displayCase(-6.4, -4.6, artifactVase()));
+  scene.add(displayCase(-6.4, -1.2, artifactStatue()));
+  scene.add(displayCase(6.4, -4.6, artifactScarab()));
+  scene.add(displayCase(6.4, -1.2, artifactBowl()));
+  scene.add(plinthStatue(-5.2, 3.4, 0x4a5560, 0.5));
+  scene.add(plinthStatue(5.2, 3.4, 0x5a4a3c, -0.5));
+
+  // the sarcophagus: the thing you walk around in the middle of the hall
+  const sarc = new THREE.Group();
+  sarc.position.set(0, 0, 1.6);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 3.0), m(0x8a7350));
+  base.position.y = 0.18;
+  sarc.add(base);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 2.7), m(0xb99a63));
+  box.position.y = 0.78;
+  sarc.add(box);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.16, 2.78), m(0x9c7f4c));
+  lid.position.y = 1.28;
+  sarc.add(lid);
+  for (let i = 0; i < 3; i++) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.09, 0.14), m(0xd8b878));
+    band.position.set(0, 0.95, -0.9 + i * 0.9);
+    sarc.add(band);
+  }
+  scene.add(sarc);
+
+  // the mask on its plinth, lit: the room's focal exhibit
+  const maskGroup = new THREE.Group();
+  maskGroup.position.set(0, 0, -5.8);
+  const maskBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.1, 12), m(0xd8cdb6));
+  maskBase.position.y = 0.55;
+  maskGroup.add(maskBase);
+  const mask = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), m(0xd9a53a, { metalness: 0.7, roughness: 0.35, emissive: 0x4a3208, emissiveIntensity: 0.35 }));
+  mask.position.y = 1.55;
+  mask.rotation.x = Math.PI;
+  mask.scale.set(1, 1.15, 0.8);
+  maskGroup.add(mask);
+  scene.add(maskGroup);
+
+  // stanchions and a rope in front of the mask and the plate
+  const postMat = m(0x3a3028, { metalness: 0.5, roughness: 0.5 });
+  const ropeMat = m(0x7a1f28);
+  for (let i = 0; i < 5; i++) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.95, 8), postMat);
+    post.position.set(-3.2 + i * 1.6, 0.47, -4.3);
+    scene.add(post);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), m(0xc9a45c, { metalness: 0.6, roughness: 0.4 }));
+    knob.position.set(-3.2 + i * 1.6, 0.98, -4.3);
+    scene.add(knob);
+    if (i < 4) {
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), ropeMat);
+      rope.rotation.z = Math.PI / 2;
+      rope.position.set(-3.2 + i * 1.6 + 0.8, 0.86, -4.3);
+      scene.add(rope);
+    }
+  }
+
+  // benches along the side walls
+  [-1, 1].forEach((s) => {
+    const bench = new THREE.Group();
+    bench.position.set(s * 7.4, 0, 5.6);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.14, 2.4), m(0x6b4a30));
+    seat.position.y = 0.46;
+    bench.add(seat);
+    [-0.9, 0.9].forEach((z) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.44, 0.16), m(0x4a3320));
+      leg.position.set(0, 0.22, z);
+      bench.add(leg);
+    });
+    scene.add(bench);
+  });
+
+  // ---------------------------------------------------------------- light
+  const hemi = new THREE.HemisphereLight(0xffe9cc, 0x6a5a4a, 1.15);
+  scene.add(hemi);
+  [-5.2, 0, 5.2].forEach((z) => {
+    const lamp = new THREE.PointLight(0xffe2b8, 26, 20, 2);
+    lamp.position.set(0, H - 0.9, z);
+    scene.add(lamp);
+    const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.16, 12), m(0x3a3028));
+    fitting.position.set(0, H - 0.62, z);
+    scene.add(fitting);
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 10, 8),
+      m(0xfff0d0, { emissive: 0xffd9a0, emissiveIntensity: 1.8 })
+    );
+    bulb.position.set(0, H - 0.78, z);
+    scene.add(bulb);
+  });
+  // the picture gets its own light, so it reads as a hung painting
+  const plateSpot = new THREE.SpotLight(0xffe6c0, 40, 12, 0.62, 0.7, 1.6);
+  plateSpot.position.set(0, H - 0.7, -4.6);
+  plateSpot.target.position.set(0, plateY, -D / 2);
+  scene.add(plateSpot);
+  scene.add(plateSpot.target);
+  // and the mask
+  const maskSpot = new THREE.SpotLight(0xffdca0, 34, 10, 0.5, 0.75, 1.6);
+  maskSpot.position.set(0, H - 0.8, -3.6);
+  maskSpot.target.position.set(0, 1.5, -5.8);
+  scene.add(maskSpot);
+  scene.add(maskSpot.target);
+
+  const hotspot = new THREE.Group();
+  hotspot.position.set(0, 0, -4.0);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.0, 0.07, 8, 26),
+    m(0xffd98a, { emissive: 0xffd98a, emissiveIntensity: 0.5 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.05;
+  hotspot.add(ring);
+  scene.add(hotspot);
+
+  let t = 0;
+  const update = (dt) => {
+    t += dt;
+    ring.scale.setScalar(1 + Math.sin(t * 3) * 0.04);
+    mask.rotation.y = Math.sin(t * 0.6) * 0.15;
+  };
+
+  return {
+    scene,
+    bounds,
+    camDist: 8.5,
+    hotspot: { x: 0, z: -4.0, r: 2.4 },
+    door: { x: 0, z: D / 2 - 1.2, r: 1.6 },
+    update,
+  };
+}
