@@ -61,6 +61,10 @@ export function buildBday(place) {
     box(dx, 0.36, tz + dz, 0.09, 0.72, 0.09, darkWood);
   });
 
+  // a coloured runner down the table so the cloth is not one white slab
+  box(0, 0.765, tz, 6.8, 0.012, 0.62, m(0xc06a7a));
+  box(0, 0.766, tz, 6.6, 0.012, 0.5, m(0xd88a94));
+
   // ---- the cake in the middle: two tiers, frosting, candles with flames
   const ck = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.56, 0.3, 24), m(0xf0d8c8));
   ck.position.set(0, 0.92, tz);
