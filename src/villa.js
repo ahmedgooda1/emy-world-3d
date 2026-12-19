@@ -391,11 +391,13 @@ export function buildVilla({ group, addCollider, toWorld }) {
     new THREE.BoxGeometry(ROOM_HALF * 2, 0.2, ROOM_FRONT - ROOM_BACK),
     new THREE.MeshStandardMaterial({ color: 0x9a6a44, roughness: 0.85 })
   );
-  floor.position.set(0, 0.1, (ROOM_FRONT + ROOM_BACK) / 2);
+  floor.position.set(0, 0.1, (ROOM_FRONT + ROOM_BACK) / 2 - 0.3);
   floor.receiveShadow = true;
   group.add(floor);
-  const ceil = box(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK + 0.4, 0xf0e6d0);
-  ceil.position.set(0, ROOM_H, (ROOM_FRONT + ROOM_BACK) / 2);
+  // the ceiling stops behind the painted veranda wall: a slab that reaches the wall plane
+  // pokes through the painting and reads as a cream bar across the arches from the courtyard
+  const ceil = box(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9, 0xf0e6d0);
+  ceil.position.set(0, ROOM_H, (ROOM_FRONT + ROOM_BACK) / 2 - 0.45);
   group.add(ceil);
 
   const wallCol = 0xece0c6;
