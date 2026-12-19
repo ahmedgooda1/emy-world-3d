@@ -53,6 +53,14 @@ export function buildMosque(place) {
   scene.background = new THREE.Color(0x2a1d16);
   scene.fog = new THREE.Fog(0x2a1d16, 30, 60);
 
+  // the hall needs its own base light: two point lights alone left everything but the lamps black
+  scene.add(new THREE.AmbientLight(0xfff0d8, 0.85));
+  const hemi = new THREE.HemisphereLight(0xffe9c8, 0x6a4a34, 0.7);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffe2b0, 0.55);
+  sun.position.set(4, 9, 6);
+  scene.add(sun);
+
   const stone = m(0xcbb894);
   const stoneDark = m(0x9c8a6a);
   const wood = m(0x5a3a26);
@@ -174,15 +182,20 @@ export function buildMosque(place) {
     const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 6), m(0x2e2a24));
     chain.position.set(0, H - 1.1, z);
     scene.add(chain);
-    const lamp = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.7, 8, 1, true), lampMat);
-    lamp.position.set(0, H - 2.4, z);
+    // a glass bulb with a metal cap, not a cone: a cone seen from below is just a triangle
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), lampMat);
+    lamp.position.set(0, H - 2.5, z);
+    lamp.scale.set(1, 1.25, 1);
     scene.add(lamp);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.18, 8), m(0x8a6a3a, { metalness: 0.6, roughness: 0.4 }));
+    cap.position.set(0, H - 2.18, z);
+    scene.add(cap);
     lamps.push(lamp);
   });
-  const warm = new THREE.PointLight(0xffc27a, 1.1, 26, 1.6);
+  const warm = new THREE.PointLight(0xffc27a, 1.6, 30, 1.5);
   warm.position.set(0, H - 2.6, 0);
   scene.add(warm);
-  const qiblaLight = new THREE.PointLight(0xffd7a0, 0.8, 18, 1.8);
+  const qiblaLight = new THREE.PointLight(0xffd7a0, 1.1, 22, 1.6);
   qiblaLight.position.set(0, 3.2, -D / 2 + 2.2);
   scene.add(qiblaLight);
 
