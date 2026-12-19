@@ -158,6 +158,32 @@ export function buildAshrafco(place) {
   box(2.1, 0.45, -1.7, 0.8, 0.6, 0.8, m(0xa07a4a));
   box(1.2, 1.15, -2.3, 0.7, 0.5, 0.7, m(0xb89460));
 
+  // ---- the right wall by the door: a colour-chart board, a brush bin and a roller rack
+  box(W / 2 - 0.3, 2.6, 4.6, 0.12, 2.4, 3.4, m(0xf0ece0));
+  for (let c = 0; c < 4; c++) {
+    for (let r3 = 0; r3 < 5; r3++) {
+      box(W / 2 - 0.38, 1.8 + r3 * 0.42, 3.3 + c * 0.8, 0.05, 0.34, 0.66, m(PAINT[(c * 2 + r3) % PAINT.length]));
+    }
+  }
+  box(W / 2 - 1.1, 0.55, 3.2, 1.4, 0.1, 0.9, wood);
+  [-0.5, 0.5].forEach((s2) => box(W / 2 - 1.1 + s2, 0.27, 3.2, 0.1, 0.55, 0.8, steel));
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.7, 12), m(0x4a5a66));
+  bin.position.set(W / 2 - 1.1, 0.95, 2.4);
+  scene.add(bin);
+  for (let i = 0; i < 7; i++) {
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), wood);
+    br.position.set(W / 2 - 1.3 + i * 0.09, 1.5, 2.4 + (i % 3) * 0.06);
+    br.rotation.z = 0.12 * (i % 2 ? 1 : -1);
+    scene.add(br);
+  }
+  // a rack of rollers on the wall
+  box(W / 2 - 0.32, 1.3, 6.4, 0.1, 0.1, 2.0, steel);
+  for (let i = 0; i < 5; i++) {
+    const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.34, 8), m(0xe8e2d4));
+    rl.position.set(W / 2 - 0.42, 1.0, 5.6 + i * 0.4);
+    scene.add(rl);
+  }
+
   addVestibule(scene, { D, doorW, H: 6.0 });
 
   const hotspot = new THREE.Group();
