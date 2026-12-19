@@ -89,3 +89,19 @@ cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
   6. the vestibule's side walls showed as tan stubs either side of the gate — shrubs cover them.
   7. the lion read as a doll: rebuilt with a longer body, a chest, longer legs and the head
      carried clear of the mane. It is still stylised, not a real lion, at close range.
+
+## park — مدينة الملاهي (3 passes, live on index-_2RQGac5)
+- Built: the big wheel turning straight down the middle (10 hanging gondolas that stay upright),
+  the carousel to the left with four carved horses that rise and fall, a little train running a
+  rail loop on the right, six lamp posts with warm globes, ticket kiosk, popcorn stand, benches,
+  balloons, trees and a tree line across the back, and a lit gateway arch.
+- Faults found and fixed:
+  1. the carousel canopy stripes poked up through the cone roof like fins — they are a valance
+     under the roof edge now.
+  2. the park was too dark to read: the lawn and path were nearly black. Raised the ambient and
+     hemisphere light, lightened lawn and path, stronger lamp pools.
+  3. the wheel's top was cut off by the portrait frame — smaller radius and further back.
+  4. the carousel horses were pale spheres; rebuilt from boxes with legs, neck, head, mane,
+     tail and a red saddle.
+- Still open, named honestly: the ground in the first few metres inside the gate is a flat empty
+  expanse. It wants planters or a light near the entrance on a later pass.
