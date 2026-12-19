@@ -23,8 +23,8 @@ export function buildDorm(place) {
   const moon = new THREE.DirectionalLight(0xa8c4ff, 0.4);
   moon.position.set(6, 8, -6);
   scene.add(moon);
-  const room = new THREE.PointLight(0xffd9a0, 0.6, 14, 1.4);
-  room.position.set(0, 2.8, 1.5);
+  const room = new THREE.PointLight(0xffd9a0, 0.55, 16, 1.3);
+  room.position.set(0, 2.6, 0.5);
   scene.add(room);
 
   const wallPaint = m(0xd8cfc0);
@@ -58,49 +58,51 @@ export function buildDorm(place) {
   box(-W / 2 + 0.2, 0.06, 0, 0.05, 0.12, D, white);
   box(0, 0.06, -D / 2 + 0.2, W, 0.12, 0.05, white);
 
-  // ---- the bed down the left wall: frame, mattress, sheet, blanket, pillow
-  const bx = -W / 2 + 1.5;
-  box(bx, 0.22, -1.2, 1.5, 0.44, 3.0, darkWood);
-  box(bx, 0.5, -1.2, 1.42, 0.22, 2.9, linen);
-  box(bx, 0.62, -0.1, 1.44, 0.1, 1.7, m(0x4a6a8a)); // blanket
-  box(bx, 0.63, -2.35, 0.8, 0.16, 0.5, m(0xf2eee4)); // pillow
-  box(bx, 0.95, -2.55, 1.5, 0.5, 0.08, darkWood); // headboard
-  // a book and a phone on the bed
-  box(bx + 0.3, 0.69, -0.5, 0.24, 0.04, 0.18, m(0xc0a050));
-  box(bx - 0.2, 0.67, -1.9, 0.1, 0.02, 0.2, m(0x2a2a2e));
+  // ---- the bed stands against the back wall, foot toward the door, so it is in view on entry
+  const bx = 1.7;
+  const bz = -3.9;
+  box(bx, 0.22, bz, 1.5, 0.44, 3.0, darkWood);
+  box(bx, 0.5, bz, 1.42, 0.22, 2.9, linen);
+  box(bx, 0.62, bz + 0.7, 1.44, 0.1, 1.5, m(0x4a6a8a)); // blanket
+  box(bx, 0.63, bz - 1.15, 1.0, 0.18, 0.45, m(0xf2eee4)); // pillow
+  box(bx, 0.95, bz - 1.48, 1.5, 0.5, 0.08, darkWood); // headboard
+  // a book and a phone left on the blanket
+  box(bx + 0.35, 0.69, bz + 0.9, 0.24, 0.04, 0.18, m(0xc0a050));
+  box(bx - 0.3, 0.67, bz + 0.3, 0.1, 0.02, 0.2, m(0x2a2a2e));
 
   // ---- the desk under the window, with a lamp, books and a notebook
   const dz = -D / 2 + 0.9;
-  box(-1.0, 0.72, dz, 2.6, 0.07, 0.85, wood);
-  [-2.2, 0.2].forEach((x) => box(x, 0.36, dz, 0.08, 0.72, 0.75, darkWood));
-  box(-1.0, 0.36, dz + 0.36, 2.5, 0.6, 0.05, m(0x9a7550));
+  const dx = -2.4;
+  box(dx, 0.72, dz, 2.2, 0.07, 0.85, wood);
+  [dx - 1.0, dx + 1.0].forEach((x) => box(x, 0.36, dz, 0.08, 0.72, 0.75, darkWood));
+  box(dx, 0.36, dz + 0.36, 2.1, 0.6, 0.05, m(0x9a7550));
   // the window over the desk: a night sky beyond, cool, so the room reads as evening
-  box(-1.0, 1.95, -D / 2 + 0.18, 2.2, 1.5, 0.1, m(0x2a3648, { emissive: 0x2a3c58, emissiveIntensity: 0.6 }));
-  box(-1.0, 1.95, -D / 2 + 0.24, 0.06, 1.5, 0.04, white);
-  box(-1.0, 1.95, -D / 2 + 0.24, 2.2, 0.06, 0.04, white);
-  box(-1.0, 1.16, -D / 2 + 0.26, 2.4, 0.08, 0.18, white); // sill
+  box(dx, 1.95, -D / 2 + 0.18, 1.9, 1.5, 0.1, m(0x2a3648, { emissive: 0x2a3c58, emissiveIntensity: 0.6 }));
+  box(dx, 1.95, -D / 2 + 0.24, 0.06, 1.5, 0.04, white);
+  box(dx, 1.95, -D / 2 + 0.24, 1.9, 0.06, 0.04, white);
+  box(dx, 1.16, -D / 2 + 0.26, 2.1, 0.08, 0.18, white); // sill
   // desk lamp
   const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.04, 10), m(0x2a2a2e));
-  lampBase.position.set(0.0, 0.78, dz);
+  lampBase.position.set(dx + 1.0, 0.78, dz);
   scene.add(lampBase);
   const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 6), m(0x2a2a2e));
-  arm.position.set(0.0, 1.0, dz);
+  arm.position.set(dx + 1.0, 1.0, dz);
   scene.add(arm);
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.18, 12, 1, true), m(0x2a6a5a));
   shade.material.side = THREE.DoubleSide;
-  shade.position.set(0.0, 1.24, dz + 0.04);
+  shade.position.set(dx + 1.0, 1.24, dz + 0.04);
   shade.rotation.x = 0.5;
   scene.add(shade);
   const lampLight = new THREE.PointLight(0xffdca8, 0.7, 7, 1.4);
-  lampLight.position.set(0.0, 1.1, dz + 0.2);
+  lampLight.position.set(dx + 1.0, 1.1, dz + 0.2);
   scene.add(lampLight);
   // books stacked and a mug on the desk
   for (let i = 0; i < 4; i++) {
-    box(-1.7 + i * 0.03, 0.78 + i * 0.05, dz + 0.05, 0.3, 0.045, 0.22, m([0x8a3a3a, 0x3a5a8a, 0xc0a050, 0x4a7a4a][i]));
+    box(dx - 0.7 + i * 0.03, 0.78 + i * 0.05, dz + 0.05, 0.3, 0.045, 0.22, m([0x8a3a3a, 0x3a5a8a, 0xc0a050, 0x4a7a4a][i]));
   }
-  box(-0.5, 0.78, dz + 0.1, 0.28, 0.02, 0.34, m(0xf0ece0)); // notebook
+  box(dx + 0.2, 0.78, dz + 0.1, 0.28, 0.02, 0.34, m(0xf0ece0)); // notebook
   const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.12, 10), m(0xd8d0c0));
-  mug.position.set(-2.0, 0.82, dz - 0.1);
+  mug.position.set(dx - 0.95, 0.82, dz - 0.1);
   scene.add(mug);
 
   // ---- chair at the desk
@@ -116,7 +118,7 @@ export function buildDorm(place) {
     leg.position.set(i < 2 ? -0.2 : 0.2, 0.23, i % 2 ? -0.2 : 0.2);
     chair.add(leg);
   }
-  chair.position.set(-1.0, 0, dz + 1.0);
+  chair.position.set(dx, 0, dz + 1.0);
   scene.add(chair);
 
   // ---- wardrobe on the right wall
@@ -127,9 +129,9 @@ export function buildDorm(place) {
   box(W / 2 - 0.9, 2.15, -2.6, 0.8, 0.24, 0.5, m(0x6a5a4a));
 
   // ---- shelf of books above the bed
-  box(bx, 2.2, -1.2, 1.4, 0.06, 0.4, wood);
+  box(dx, 2.5, -D / 2 + 0.45, 1.6, 0.06, 0.34, wood);
   for (let i = 0; i < 12; i++) {
-    box(bx - 0.6 + i * 0.1, 2.34, -1.2, 0.07, 0.24 + (i % 3) * 0.03, 0.28, m([0x8a3a3a, 0x3a5a8a, 0xc0a050, 0x4a7a4a, 0x7a4a7a][i % 5]));
+    box(dx - 0.7 + i * 0.12, 2.64, -D / 2 + 0.45, 0.07, 0.24 + (i % 3) * 0.03, 0.26, m([0x8a3a3a, 0x3a5a8a, 0xc0a050, 0x4a7a4a, 0x7a4a7a][i % 5]));
   }
 
   // ---- posters on the walls
@@ -142,6 +144,15 @@ export function buildDorm(place) {
   poster(W / 2 - 0.18, 1.6, -Math.PI / 2, 0.9, 1.3, 0xd8c070);
   poster(W / 2 - 0.18, 3.2, -Math.PI / 2, 0.8, 1.1, 0xc07070);
   poster(-W / 2 + 0.18, 2.6, Math.PI / 2, 0.9, 1.2, 0x80b0c0);
+
+  // ---- a ceiling dome so the ceiling reads as a lit surface, not a grey slab
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m(0xf4ead2, { emissive: 0xffe6c0, emissiveIntensity: 0.55 }));
+  dome.rotation.x = Math.PI;
+  dome.position.set(0, H - 0.02, 0.5);
+  scene.add(dome);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 16), white);
+  collar.position.set(0, H - 0.03, 0.5);
+  scene.add(collar);
 
   // ---- rug in the middle of the floor
   box(0.6, 0.012, 1.6, 3.0, 0.02, 4.2, m(0x7a4a5a));
@@ -164,7 +175,7 @@ export function buildDorm(place) {
   addVestibule(scene, { D, doorW, H: 3.2, floorColor: 0x9a6f4a });
 
   const hotspot = new THREE.Group();
-  hotspot.position.set(-1.0, 0, -D / 2 + 2.0);
+  hotspot.position.set(dx, 0, -D / 2 + 2.2);
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(1.0, 1.3, 26),
     new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
@@ -184,7 +195,7 @@ export function buildDorm(place) {
     scene,
     bounds: { minX: -W / 2 + 0.8, maxX: W / 2 - 0.8, minZ: -D / 2 + 0.8, maxZ: D / 2 - 0.8 },
     camDist: 7.5,
-    hotspot: { x: -1.0, z: -D / 2 + 2.0, r: 1.7 },
+    hotspot: { x: dx, z: -D / 2 + 2.2, r: 1.7 },
     door: { x: 0, z: D / 2 - 1.2, r: 1.5 },
     update,
   };
