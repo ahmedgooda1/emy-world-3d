@@ -2477,7 +2477,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const erNote = box(0.22, 0.02, 0.28, 0xf2e8d2);
   erNote.position.set(1.95, 0.79, -13.35);
   erNote.rotation.y = 0.2;
-  erG.add(nb);
+  erG.add(erNote);
   [-1, 1].forEach((sx) => {
     const dr = box(0.52, 1.9, 0.03, 0x8a6238);
     dr.position.set(1.3 + sx * 0.28, 1.0, -7.6 + 0.31);
@@ -2517,7 +2517,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   });
   const erRail = box(2.7, 0.05, 0.05, 0x5a3d26);
   erRail.position.set(5.4, 6.88, -13.72);
-  erG.add(rail);
+  erG.add(erRail);
   const erBasket = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.26, 12), mat(0xb5875a, { roughness: 0.98 }));
   erBasket.position.set(2.4, 0.13, -7.9);
   erG.add(erBasket);
