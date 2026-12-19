@@ -149,8 +149,8 @@ export function buildPark(place) {
   // the scalloped skirt hangs below the roof edge; it used to poke up through the cone
   for (let i = 0; i < 30; i++) {
     const a = (i / 30) * Math.PI * 2;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.46, 0.06), i % 2 ? cream : red);
-    stripe.position.set(Math.cos(a) * 2.86, 2.86, Math.sin(a) * 2.86);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.05), i % 2 ? cream : red);
+    stripe.position.set(Math.cos(a) * 2.88, 2.92, Math.sin(a) * 2.88);
     stripe.rotation.y = -a + Math.PI / 2;
     carousel.add(stripe);
   }
@@ -158,33 +158,43 @@ export function buildPark(place) {
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + 0.3;
     const h = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), m(0xf0e8dc));
-    body.scale.set(1.3, 0.85, 0.7);
+    // a carved horse, built out of boxes so it reads as a horse and not a blob
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.34, 0.3), cream);
+    body.position.y = 0.06;
     h.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), m(0xf0e8dc));
-    head.position.set(0.46, 0.34, 0);
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.4, 0.28), cream);
+    chest.position.set(0.4, 0.1, 0);
+    h.add(chest);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.22), cream);
+    neck.position.set(0.46, 0.32, 0);
+    neck.rotation.z = -0.5;
+    h.add(neck);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.2), cream);
+    head.position.set(0.64, 0.46, 0);
+    head.rotation.z = -0.3;
     h.add(head);
-    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.5), m(0xc0453f));
-    saddle.position.set(-0.02, 0.24, 0);
-    h.add(saddle);
-    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.02, 0.42, 6), m(0x8a5a2a));
-    tail.position.set(-0.52, 0.02, 0);
-    tail.rotation.z = 0.7;
-    h.add(tail);
-    const mane = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.06), m(0x8a5a2a));
-    mane.position.set(0.34, 0.5, 0);
+    const mane = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.1), m(0x8a5a2a));
+    mane.position.set(0.42, 0.44, 0);
+    mane.rotation.z = -0.5;
     h.add(mane);
-    [[-0.34, -0.18], [-0.34, 0.18], [0.34, -0.18], [0.34, 0.18]].forEach(([x, z]) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.5, 6), m(0xe8dcd0));
-      leg.position.set(x, -0.34, z);
-      leg.rotation.x = x > 0 ? 0.5 : -0.4;
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.34), m(0xc0453f));
+    saddle.position.set(-0.04, 0.26, 0);
+    h.add(saddle);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.1), m(0x8a5a2a));
+    tail.position.set(-0.46, 0.14, 0);
+    tail.rotation.z = 0.6;
+    h.add(tail);
+    [[-0.32, -0.1], [-0.32, 0.1], [0.3, -0.1], [0.3, 0.1]].forEach(([x, z]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.09), cream);
+      leg.position.set(x, -0.18, z);
+      leg.rotation.z = x > 0 ? 0.45 : -0.35;
       h.add(leg);
     });
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.9, 6), metal);
-    pole.position.y = 0.6;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.7, 6), metal);
+    pole.position.y = 0.55;
     h.add(pole);
-    h.scale.setScalar(0.85);
-    h.position.set(Math.cos(a) * 1.7, 1.05, Math.sin(a) * 1.7);
+    h.scale.setScalar(0.95);
+    h.position.set(Math.cos(a) * 1.7, 1.15, Math.sin(a) * 1.7);
     h.rotation.y = -a + Math.PI;
     carousel.add(h);
     horses.push({ g: h, phase: i * 1.6 });
