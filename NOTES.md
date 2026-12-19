@@ -141,9 +141,15 @@ cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
 3. Villa list, not started: the stairs, Emy's room dressing and its second view, the hood chimney,
    the bare wall above the kitchen counters, the bathroom wc and basin.
 
-### Debug-view capture after visiting a place
-Calling `window.__dbg.exitPlace()` and then `window.__setView('kitchen')` returns flat grey frames:
-after exit, `window.__dbg.camera` is undefined, so `__setView` sets nothing. The villa views have
-to be captured in a fresh page load with no `enterPlace` before them. Next run: reload, click
-through, then `__setView` straight away and read `window.__dbg.camera.position` back to confirm
-before trusting a frame.
+### Debug-view capture of the villa is returning flat grey frames
+Both routes come back grey:
+- `window.__dbg.exitPlace()` then `window.__setView('kitchen')`: after exit `window.__dbg.camera`
+  is undefined, so `__setView` does nothing.
+- A fresh load, the "كمّل" click, then `window.__freeCam = window.__views.kitchen` (pos
+  [-12.55,1.55,-36.1], target [-7.05,0.95,-39.1]): still flat grey, so it is not the camera.
+  `window.__setView('kitchen')` does report a real camera position (0,2.84,7.79), so the setter
+  runs and something else is grey: probably the intro/cutscene state after the click, or the
+  night state of the day cycle, and the shot is taken before the villa renders.
+Next run: after the click, read `window.__dbg.state` / wait for the intro to end, confirm the
+camera really moved, and take one test frame of the living room (which worked at 16:00) before
+trusting any villa frame. Do not judge the villa list off these grey shots.
