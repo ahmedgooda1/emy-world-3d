@@ -36,26 +36,31 @@ function box(w, h, d, color, extra) {
 let plasterTex = null;
 function plaster() {
   if (plasterTex) return plasterTex;
+  const N = 512;
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = N;
   const g = c.getContext('2d');
   g.fillStyle = '#cbb08a';
-  g.fillRect(0, 0, 256, 256);
-  // uneven lime plaster: soft patches, a few darker blooms, a lighter wash at the top
-  for (let i = 0; i < 260; i++) {
-    const x = Math.random() * 256;
-    const y = Math.random() * 256;
-    const r = 6 + Math.random() * 26;
-    const a = 0.03 + Math.random() * 0.07;
+  g.fillRect(0, 0, N, N);
+  // uneven lime plaster. Large, very soft patches only: small high-contrast blotches at a short
+  // repeat are what read as tiled wallpaper instead of plaster.
+  for (let i = 0; i < 90; i++) {
+    const x = Math.random() * N;
+    const y = Math.random() * N;
+    const r = 40 + Math.random() * 90;
+    const a = 0.012 + Math.random() * 0.022;
     const dark = Math.random() > 0.45;
-    g.fillStyle = dark ? `rgba(120,96,66,${a})` : `rgba(226,208,178,${a})`;
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, dark ? `rgba(126,102,72,${a})` : `rgba(230,214,186,${a})`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
     g.beginPath();
     g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
   }
-  for (let i = 0; i < 700; i++) {
-    g.fillStyle = `rgba(96,78,56,${0.02 + Math.random() * 0.05})`;
-    g.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = `rgba(96,78,56,${0.015 + Math.random() * 0.03})`;
+    g.fillRect(Math.random() * N, Math.random() * N, 1.4, 1.4);
   }
   plasterTex = new THREE.CanvasTexture(c);
   plasterTex.colorSpace = THREE.SRGBColorSpace;
@@ -303,7 +308,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
   // neighbouring block whose bare side was the blank cream plane filling the left of every
   // courtyard frame. Plaster, a base course and a coping give it a surface of its own.
   const wallTex = plaster();
-  wallTex.repeat.set(6, 1.6);
+  wallTex.repeat.set(1.35, 0.62);
   const sideMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 });
   const WALL_H = { '-1': 3.5, '1': 1.45 };
   [-1, 1].forEach((sx) => {
@@ -399,7 +404,9 @@ export function buildVilla({ group, addCollider, toWorld }) {
   });
 
   // palms and planters
-  [[-7.4, 11.5], [-7.6, 17.4], [7.6, 17.0]].forEach(([x, z]) => {
+  // the west-side palm stood right beside the courtyard camera and its crown cut the top-left
+  // corner of every frame, so the two west palms sit toward the gate and a third balances east
+  [[-7.7, 16.2], [-7.9, 18.9], [7.6, 17.0]].forEach(([x, z]) => {
     const p = palmAt(x, z, 6.5);
     group.add(p);
     const w = toWorld(x, z);
@@ -614,9 +621,41 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const wallT = 0.35;
 
   // floor and ceiling
+  // wide pine boards: a flat brown field was the loudest thing in the room from the door
+  const floorTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const g = c.getContext('2d');
+    const rows = 7;
+    const bh = 512 / rows;
+    for (let r = 0; r < rows; r++) {
+      const tone = 0.88 + Math.random() * 0.24;
+      g.fillStyle = `rgb(${Math.round(150 * tone)},${Math.round(104 * tone)},${Math.round(66 * tone)})`;
+      g.fillRect(0, r * bh, 512, bh);
+      for (let k = 0; k < 26; k++) {
+        g.strokeStyle = `rgba(88,58,34,${0.04 + Math.random() * 0.07})`;
+        g.lineWidth = 1;
+        const yy = r * bh + Math.random() * bh;
+        g.beginPath();
+        g.moveTo(0, yy);
+        for (let x = 0; x <= 512; x += 32) g.lineTo(x, yy + Math.sin(x * 0.014 + r * 2) * 1.6);
+        g.stroke();
+      }
+      // board end joints, staggered row to row
+      g.fillStyle = 'rgba(58,36,20,0.5)';
+      for (let j = 0; j < 3; j++) g.fillRect(((j * 0.37 + r * 0.21) % 1) * 512, r * bh, 2, bh);
+      g.fillStyle = 'rgba(52,32,18,0.45)';
+      g.fillRect(0, r * bh, 512, 2);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2.2, 2.6);
+    return t;
+  })();
   const floor = new THREE.Mesh(
     new THREE.BoxGeometry(ROOM_HALF * 2, 0.2, ROOM_FRONT - ROOM_BACK),
-    new THREE.MeshStandardMaterial({ color: 0x9a6a44, roughness: 0.85 })
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72 })
   );
   floor.position.set(0, 0.1, (ROOM_FRONT + ROOM_BACK) / 2 - 0.3);
   floor.receiveShadow = true;
@@ -703,16 +742,125 @@ export function buildVilla({ group, addCollider, toWorld }) {
     cushion.position.set(sx * 0.75, 0.78, 0.05);
     sofa.add(cushion);
   });
+  [[-1.5, -0.42], [1.5, -0.42], [-1.5, 0.42], [1.5, 0.42]].forEach(([dx, dz]) => {
+    const foot = box(0.12, 0.2, 0.12, 0x5a3f26);
+    foot.position.set(dx, 0.1, dz);
+    sofa.add(foot);
+  });
   group.add(sofa);
 
-  // kilim rug
-  const rug = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.04, 3.6), mat(0x8a3a3a));
+  // kilim rug, woven rather than three painted stripes
+  const kilimTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 384;
+    c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8a3a3a';
+    g.fillRect(0, 0, 384, 256);
+    g.fillStyle = '#2f5a6a';
+    g.fillRect(0, 0, 384, 26);
+    g.fillRect(0, 230, 384, 26);
+    g.fillStyle = '#d8b878';
+    g.fillRect(0, 26, 384, 5);
+    g.fillRect(0, 225, 384, 5);
+    // central diamond row
+    for (let i = 0; i < 5; i++) {
+      const x = 44 + i * 74;
+      g.beginPath();
+      g.moveTo(x, 128);
+      g.lineTo(x + 26, 92);
+      g.lineTo(x + 52, 128);
+      g.lineTo(x + 26, 164);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#8a3a3a';
+      g.beginPath();
+      g.moveTo(x + 13, 128);
+      g.lineTo(x + 26, 110);
+      g.lineTo(x + 39, 128);
+      g.lineTo(x + 26, 146);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#d8b878';
+    }
+    // warp speckle so the weave shows at phone distance
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = `rgba(40,20,16,${0.03 + Math.random() * 0.05})`;
+      g.fillRect(Math.random() * 384, Math.random() * 256, 2, 1);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const rug = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.04, 3.6), new THREE.MeshStandardMaterial({ map: kilimTex, roughness: 0.95 }));
   rug.position.set(0, 0.22, -2.4);
   group.add(rug);
-  [[0x2f5a6a, 4.6, 0.6, 0], [0xd8b878, 4.6, 0.18, 1.2], [0xd8b878, 4.6, 0.18, -1.2]].forEach(([c, w, d, z]) => {
-    const band = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), mat(c));
-    band.position.set(0, 0.24, -2.4 + z);
-    group.add(band);
+
+  // skirting, so the walls meet the boards instead of floating on them
+  const skirtMat = mat(0xece0c6);
+  [[0, ROOM_HALF - 0.19, ROOM_HALF * 2, 0.06], [0, -ROOM_HALF + 0.19, ROOM_HALF * 2, 0.06]].forEach(([x, z, w, d]) => {
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), skirtMat);
+    sk.position.set(x, 0.24, z);
+    group.add(sk);
+  });
+  [-1, 1].forEach((sx) => {
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, ROOM_FRONT - ROOM_BACK - 0.4), skirtMat);
+    sk.position.set(sx * (ROOM_HALF - 0.19), 0.24, midZ);
+    group.add(sk);
+  });
+
+  // curtains either side of the window, hung from a rod
+  const clothMat = mat(0xd9c9a4);
+  [-1, 1].forEach((sz) => {
+    const cur = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 0.6), clothMat);
+    cur.position.set(-ROOM_HALF + 0.32, 1.55, 1.2 + sz * (winW / 2 + 0.28));
+    group.add(cur);
+  });
+  const curRod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, winW + 1.5, 8), mat(0x6b4a2e));
+  curRod.rotation.x = Math.PI / 2;
+  curRod.position.set(-ROOM_HALF + 0.32, 2.88, 1.2);
+  group.add(curRod);
+
+  // coffee table on the rug
+  const coffee = new THREE.Group();
+  coffee.position.set(0, 0, -2.2);
+  const ctop = box(1.8, 0.08, 0.95, 0x7a5636);
+  ctop.position.y = 0.44;
+  coffee.add(ctop);
+  [[-0.78, 0.36], [0.78, 0.36], [-0.78, -0.36], [0.78, -0.36]].forEach(([dx, dz]) => {
+    const lg = box(0.08, 0.42, 0.08, 0x5a3f26);
+    lg.position.set(dx, 0.21, dz);
+    coffee.add(lg);
+  });
+  // a book and a bowl on it, so the surface is not empty
+  const bookA = box(0.42, 0.05, 0.3, 0x3a6f8a);
+  bookA.position.set(-0.35, 0.5, 0.05);
+  bookA.rotation.y = 0.2;
+  coffee.add(bookA);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.1, 0.09, 12), mat(0xc9a45c, { metalness: 0.6, roughness: 0.4 }));
+  bowl.position.set(0.4, 0.51, -0.05);
+  coffee.add(bowl);
+  group.add(coffee);
+
+  // a potted palm in the far corner, reusing the courtyard frond
+  const roomPalm = palmAt(-ROOM_HALF + 0.9, -ROOM_BACK - 0.9 + 0, 2.1);
+  roomPalm.position.set(-ROOM_HALF + 0.95, 0.2, -ROOM_BACK - 0.9);
+  group.add(roomPalm);
+  const roomPot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.32, 0.62, 12), mat(0xa8674a));
+  roomPot.position.set(-ROOM_HALF + 0.95, 0.51, -ROOM_BACK - 0.9);
+  group.add(roomPot);
+
+  // two framed prints on the right-hand wall
+  [[1.6, -1.0], [1.6, 1.0]].forEach(([y, z], i) => {
+    const w = 1.1;
+    const h = 0.85;
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(i ? 0x7c8f6a : 0x8a6a4a));
+    art.rotation.y = -Math.PI / 2;
+    art.position.set(ROOM_HALF - 0.2, y, z);
+    group.add(art);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.06, h + 0.14, w + 0.14), mat(0x5a3f26));
+    fr.position.set(ROOM_HALF - 0.17, y, z);
+    group.add(fr);
   });
 
   // shelves against the right wall
