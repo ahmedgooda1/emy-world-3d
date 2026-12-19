@@ -12,6 +12,14 @@ export const PEOPLE = {
       'لو جيت بعد المغرب هتلاقي القاعة فاضية وتقدر تختار أي كرسي.',
     ],
     look: { top: 0x3f5a74, lower: 0x2c3a48, girl: false, hair: 0x2a1c14 },
+    job: {
+      id: 'job_reel',
+      kind: 'deliver',
+      to: 'dorm',
+      item: 'بكرة الفيلم',
+      ask: 'خد البكرة دي لكريم في الأوضة، هو بيذاكر سينما ومستنيها.',
+      done: 'البكرة وصلت؟ تمام، كريم ولد ابن حلال.',
+    },
   },
   gem: {
     name: 'دكتورة سلمى',
@@ -40,6 +48,14 @@ export const PEOPLE = {
       'الرمال هنا بتبقى ساقعة بعد المغرب، الجو يبقى حلو.',
     ],
     look: { top: 0xd8cbb0, lower: 0x6a5a44, girl: false, hair: 0x2a1c14 },
+    job: {
+      id: 'job_oldphoto',
+      kind: 'deliver',
+      to: 'gem',
+      item: 'صورة قديمة للأهرامات',
+      ask: 'الصورة دي من سنة ١٩٤٠، خدها لدكتورة سلمى في المتحف.',
+      done: 'وصلت الصورة؟ ربنا يخليك، دي كانت بتاعة الوالد.',
+    },
   },
   mosque: {
     name: 'الشيخ عبد الله',
@@ -60,6 +76,14 @@ export const PEOPLE = {
       'المذاكرة هنا صعبة، الجيران بيسمعوا كل حاجة.',
     ],
     look: { top: 0x4a6a8a, lower: 0x2e3a48, girl: false, hair: 0x1a1410 },
+    job: {
+      id: 'job_notes',
+      kind: 'deliver',
+      to: 'cinema',
+      item: 'ورق محاضرات',
+      ask: 'الورق ده لازم يوصل لأستاذ فتحي في السينما قبل ما يبدأ.',
+      done: 'الورق وصل؟ كويس، المحاضرة كانت هتتلغي.',
+    },
   },
   cafe: {
     name: 'أستاذ سيد',
@@ -88,6 +112,14 @@ export const PEOPLE = {
       'القطار الصغير بيلف حوالين الجنينة كل ٥ دقايق.',
     ],
     look: { top: 0xc46a8a, lower: 0x8a3a5a, girl: true, hair: 0x1a1010 },
+    job: {
+      id: 'job_bread',
+      kind: 'deliver',
+      to: 'zoo',
+      item: 'كيس عيش',
+      ask: 'خد العيش ده للبواب بتاع الجنينة، عشان الطيور.',
+      done: 'العيش وصل؟ شكراً يا أحمد، الطيور كانت زعلانة.',
+    },
   },
   mall: {
     name: 'هنا',
@@ -108,6 +140,14 @@ export const PEOPLE = {
       'أنا على المية من وأنا عندي ١٥ سنة.',
     ],
     look: { top: 0x3a5a6a, lower: 0x22323a, girl: false, hair: 0x241810 },
+    job: {
+      id: 'job_ice',
+      kind: 'deliver',
+      to: 'party',
+      item: 'تلج',
+      ask: 'خد التلج ده للحفلة، المشروبات هتبوظ من غير تلج.',
+      done: 'التلج وصل في وقته، الحفلة بقت تمام.',
+    },
   },
   party: {
     name: 'زياد',
@@ -206,6 +246,14 @@ export const PEOPLE = {
       'الطيران فوق الدلتا منظر ما يتفوتش.',
     ],
     look: { top: 0x1e2a3a, lower: 0x141a22, girl: false, hair: 0x120e0c },
+    job: {
+      id: 'job_bag',
+      kind: 'deliver',
+      to: 'train',
+      item: 'شنطة سفر',
+      ask: 'الشنطة دي بتاعة واحد مسافر إسكندرية بالقطر، خدها للمحطة.',
+      done: 'الشنطة وصلت؟ الراجل كان قلقان عليها.',
+    },
   },
 };
 
