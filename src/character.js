@@ -126,10 +126,32 @@ export function createCharacter(opts = {}) {
 
   // hips: skirt for the girl, shorts for the boy
   if (girl) {
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.155, 0.26, 18, 1, true), lowerMat);
+    // a dress skirt with a waistband, pleats and a hem: a bare cone read as a costume cone
+    const skirtGeo = new THREE.CylinderGeometry(0.084, 0.168, 0.27, 40, 6, true);
+    const pos = skirtGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const ang = Math.atan2(z, x);
+      const t = (0.135 - y) / 0.27; // 0 at the waistband, 1 at the hem
+      const pleat = 1 + 0.045 * Math.sin(ang * 11) * t + 0.02 * Math.sin(ang * 23) * t;
+      pos.setX(i, x * pleat);
+      pos.setZ(i, z * pleat);
+      pos.setY(i, y - 0.012 * t * t); // the hem dips slightly under its own weight
+    }
+    skirtGeo.computeVertexNormals();
+    const skirt = new THREE.Mesh(skirtGeo, lowerMat);
     skirt.position.y = -0.115;
     skirt.material.side = THREE.DoubleSide;
     hips.add(skirt);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.084, 0.028, 24), lowerTrim);
+    band.position.y = 0.018;
+    hips.add(band);
+    const hemRing = new THREE.Mesh(new THREE.TorusGeometry(0.169, 0.006, 6, 28), lowerTrim);
+    hemRing.rotation.x = Math.PI / 2;
+    hemRing.position.y = -0.252;
+    hips.add(hemRing);
   } else {
     const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.098, 0.17, 14), lowerMat);
     shorts.position.y = -0.06;

@@ -736,6 +736,23 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const sill = box(0.5, 0.12, winW + 0.4, 0xf2e8d2);
   sill.position.set(-ROOM_HALF + 0.25, winY - winH / 2 - 0.06, 1.2);
   group.add(sill);
+  // window frame: four sides in teak, a transom and a latch
+  [[0, winH / 2 + 0.05, winW + 0.3, 0.1], [0, -winH / 2 - 0.05, winW + 0.3, 0.1]].forEach(([dy, dz, w, h]) => {
+    const bar = box(0.12, h, w, 0xbfa47c);
+    bar.position.set(-ROOM_HALF + 0.2, winY + dy, 1.2 + dz);
+    group.add(bar);
+  });
+  [-1, 1].forEach((sz) => {
+    const jamb = box(0.12, winH + 0.2, 0.1, 0xbfa47c);
+    jamb.position.set(-ROOM_HALF + 0.2, winY, 1.2 + sz * (winW / 2 + 0.05));
+    group.add(jamb);
+  });
+  const transom = box(0.08, 0.07, winW, 0xbfa47c);
+  transom.position.set(-ROOM_HALF + 0.21, winY + winH / 2 - 0.22, 1.2);
+  group.add(transom);
+  const latch = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.12), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+  latch.position.set(-ROOM_HALF + 0.19, winY - 0.1, 1.2);
+  group.add(latch);
 
   // art on the back wall: a golden-hour landscape, painted clean at its display size. The
   // villa's own living-room plate hung here read as a doorway into a duplicate room.
@@ -865,11 +882,22 @@ export function buildVilla({ group, addCollider, toWorld }) {
     pil.rotation.z = 0.12 * Math.sign(bx);
     sofa.add(pil);
   });
-  // seat cushions split in two
+  // seat cushions split in two, each with a piped seam round its top edge
+  const seamMat = mat(0xb87b83);
   [-0.82, 0.82].forEach((bx) => {
     const sc = box(1.52, 0.16, 1.0, 0xd9a0a6);
     sc.position.set(bx, 0.76, 0.02);
     sofa.add(sc);
+    [[0, 0.505], [0, -0.505]].forEach(([, dz]) => {
+      const pip = box(1.52, 0.018, 0.018, 0xb87b83);
+      pip.position.set(bx, 0.845, 0.02 + dz);
+      sofa.add(pip);
+    });
+    [-0.76, 0.76].forEach((dx) => {
+      const pip = box(0.018, 0.018, 1.0, 0xb87b83);
+      pip.position.set(bx + dx, 0.845, 0.02);
+      sofa.add(pip);
+    });
   });
   [-1, 1].forEach((sx) => {
     const arm = box(0.32, 0.74, 1.1, rose);
@@ -1153,9 +1181,21 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 8), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
   lampPole.position.set(2.9, 1.0, -4.9);
   group.add(lampPole);
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.4, 12, 1, true), mat(0xffe3b0, { side: THREE.DoubleSide, emissive: 0xffb347, emissiveIntensity: 0.35 }));
+  const shadeMat = mat(0xf6e2bc, { side: THREE.DoubleSide, emissive: 0xffb347, emissiveIntensity: 0.28, roughness: 0.95 });
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.42, 0.36, 24, 1, true), shadeMat);
   shade.position.set(2.9, 1.85, -4.9);
   group.add(shade);
+  const shadeTop = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.012, 6, 24), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+  shadeTop.rotation.x = Math.PI / 2;
+  shadeTop.position.set(2.9, 2.03, -4.9);
+  group.add(shadeTop);
+  const shadeBottom = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.012, 6, 28), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+  shadeBottom.rotation.x = Math.PI / 2;
+  shadeBottom.position.set(2.9, 1.67, -4.9);
+  group.add(shadeBottom);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff3d0, emissive: 0xffcf8a, emissiveIntensity: 1.6 }));
+  bulb.position.set(2.9, 1.78, -4.9);
+  group.add(bulb);
   const lampLight = new THREE.PointLight(0xffc98a, 9, 9, 2);
   lampLight.position.set(2.9, 1.8, -4.9);
   group.add(lampLight);
