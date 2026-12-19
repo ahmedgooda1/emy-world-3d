@@ -168,11 +168,12 @@ export function ui() {
   tone(880, t, 0.06, 0.1, 'triangle', 1320);
 }
 
-export function pickup() {
+export function pickup(step = 0) {
   if (!ctx) return;
   const t = ctx.currentTime;
-  tone(784, t, 0.12, 0.12, 'triangle');
-  tone(1175, t + 0.08, 0.16, 0.1, 'triangle');
+  const k = 1 + (step % 12) * 0.015;
+  tone(784 * k, t, 0.14, 0.2, 'triangle');
+  tone(1175 * k, t + 0.08, 0.3, 0.17, 'triangle');
 }
 
 export function talk() {

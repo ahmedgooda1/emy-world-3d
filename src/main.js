@@ -914,6 +914,7 @@ function updateStreet(dt) {
     if (emyLineTimer > 17) {
       emyLineTimer = 0;
       toast(COPY.emyLines[emyLineIdx % COPY.emyLines.length], 4200);
+      sound.talk();
       emyLineIdx += 1;
     }
   } else {

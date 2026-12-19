@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pickup } from './sound.js';
 
 // ---------------------------------------------------------------- the twelve
 // Things that belong to this world, each its own shape and a colour the golden street never
@@ -237,33 +238,11 @@ function buildModel(kind, color) {
 }
 
 // ---------------------------------------------------------------- sound
-// a short two-note chime, built on the fly: no audio file to fetch, and it only starts once
-// the player has tapped the screen
-let actx = null;
+// the chime goes through the game's one audio context, the one the first tap unlocked. It used to
+// build its own context here, which a phone would have created outside a gesture and left
+// suspended: the first pickup would have been silent.
 function chime(step) {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    actx = actx || new Ctx();
-    if (actx.state === 'suspended') actx.resume();
-    const t0 = actx.currentTime;
-    [880, 1320].forEach((f, i) => {
-      const o = actx.createOscillator();
-      const gain = actx.createGain();
-      o.type = 'sine';
-      o.frequency.value = f * (1 + (step % 12) * 0.015);
-      const at = t0 + i * 0.07;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.16, at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.34);
-      o.connect(gain);
-      gain.connect(actx.destination);
-      o.start(at);
-      o.stop(at + 0.36);
-    });
-  } catch (err) {
-    /* audio is a bonus, never a blocker */
-  }
+  pickup(step);
 }
 
 // ---------------------------------------------------------------- system
