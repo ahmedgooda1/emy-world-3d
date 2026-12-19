@@ -1021,12 +1021,20 @@ export function buildVilla({ group, addCollider, toWorld }) {
   // the right half of the room: a bookcase, an armchair turned to the sofa, a side table
   const caseGroup = new THREE.Group();
   caseGroup.position.set(ROOM_HALF - 0.42, 0, 1.9);
-  const caseBody = box(0.5, 2.2, 1.7, 0x6b4a2e);
-  caseBody.position.y = 1.1;
-  caseGroup.add(caseBody);
-  const caseBack = box(0.1, 2.0, 1.5, 0x4e3620);
-  caseBack.position.set(-0.22, 1.1, 0);
+  // an open case: a solid body buried the books inside it and left a dark slab on the wall
+  const caseBack = box(0.08, 2.2, 1.7, 0x4e3620);
+  caseBack.position.set(-0.21, 1.1, 0);
   caseGroup.add(caseBack);
+  [-1, 1].forEach((sz) => {
+    const side = box(0.5, 2.2, 0.06, 0x6b4a2e);
+    side.position.set(0, 1.1, sz * 0.82);
+    caseGroup.add(side);
+  });
+  [0.04, 2.16].forEach((y) => {
+    const cap = box(0.5, 0.08, 1.7, 0x6b4a2e);
+    cap.position.set(0, y, 0);
+    caseGroup.add(cap);
+  });
   const bookCols = [0x8a3a4a, 0x2f5a6a, 0xd8b878, 0x4a7a42, 0x7a5636, 0x3a6f8a];
   for (let sh = 0; sh < 4; sh++) {
     const shelfY = 0.42 + sh * 0.52;
@@ -1038,8 +1046,8 @@ export function buildVilla({ group, addCollider, toWorld }) {
     while (bz < 0.6) {
       const bh = 0.26 + ((sh * 7 + k * 3) % 5) * 0.03;
       const bw = 0.06 + ((sh + k) % 3) * 0.02;
-      const bk = box(0.3, bh, bw, bookCols[(sh * 3 + k) % bookCols.length]);
-      bk.position.set(0.02, shelfY + 0.03 + bh / 2, bz + bw / 2);
+      const bk = box(0.26, bh, bw, bookCols[(sh * 3 + k) % bookCols.length]);
+      bk.position.set(-0.06, shelfY + 0.03 + bh / 2, bz + bw / 2);
       caseGroup.add(bk);
       bz += bw + 0.02;
       k += 1;
