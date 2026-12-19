@@ -318,23 +318,22 @@ function nextRingTexture() {
   c.width = c.height = 128;
   const g = c.getContext('2d');
   const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0.0, 'rgba(255,217,138,0)');
-  grd.addColorStop(0.62, 'rgba(255,217,138,0)');
-  grd.addColorStop(0.78, 'rgba(255,217,138,0.85)');
-  grd.addColorStop(0.9, 'rgba(255,217,138,0.35)');
-  grd.addColorStop(1.0, 'rgba(255,217,138,0)');
+  grd.addColorStop(0.0, 'rgba(255,206,120,0)');
+  grd.addColorStop(0.70, 'rgba(255,206,120,0)');
+  grd.addColorStop(0.82, 'rgba(255,206,120,0.9)');
+  grd.addColorStop(0.92, 'rgba(255,206,120,0.22)');
+  grd.addColorStop(1.0, 'rgba(255,206,120,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
 const nextMarker = new THREE.Group();
 const markerRing = new THREE.Mesh(
-  new THREE.PlaneGeometry(4.2, 4.2),
+  new THREE.PlaneGeometry(3.6, 3.6),
   new THREE.MeshBasicMaterial({
     map: nextRingTexture(),
     transparent: true,
-    opacity: 0.75,
-    blending: THREE.AdditiveBlending,
+    opacity: 0.6,
     depthWrite: false,
   })
 );
@@ -1374,7 +1373,7 @@ function updateStreet(dt) {
     const spot = world.places.get(next.id);
     nextMarker.position.set(spot.entrance.x, 0.12, spot.entrance.z);
     markerBeam.material.opacity = 0.1 + Math.sin(walked * 1.6) * 0.03;
-    markerRing.material.opacity = 0.6 + Math.sin(walked * 1.6) * 0.12;
+    markerRing.material.opacity = 0.5 + Math.sin(walked * 1.6) * 0.1;
     nextMarker.visible = true;
   } else {
     nextMarker.visible = false;
