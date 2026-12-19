@@ -1893,7 +1893,6 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   bedShade.position.set(-4.4, ROOM_H - 0.62, BED_MID - 0.4);
   group.add(bedShade);
 
-  return { fan, roomLight };
   // cornice round the bedroom ceiling, matching the living room
   [-1, 1].forEach((sx) => {
     const c = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, BED_D - 0.1), corniceMat);
@@ -2106,4 +2105,5 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   drop.forEach((o) => { if (o.parent) o.parent.remove(o); });
   group.userData.mergedFrom = merged;
 
+  return { fan, roomLight };
 }
