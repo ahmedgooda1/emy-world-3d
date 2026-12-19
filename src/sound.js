@@ -261,6 +261,24 @@ export function setScene(placeId) {
   if (ctx && amb) applyZone(zone, 0.7);
 }
 
+// calibration: play a known sine straight into the master bus and measure it back, so a quiet
+// reading can be told apart from a broken meter
+export function probe(amp = 0.3, freq = 660, ms = 200) {
+  if (!ctx) return Promise.resolve(-1);
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.value = freq;
+  const g = ctx.createGain();
+  g.gain.value = amp;
+  o.connect(g);
+  g.connect(master);
+  o.start(ctx.currentTime);
+  return level(ms).then((p) => {
+    try { o.stop(); } catch (e) { /* already stopped */ }
+    return p;
+  });
+}
+
 export function current() {
   return { unlocked: !!ctx, state: ctx ? ctx.state : 'none', zone: ambZone, steps, doors, rate: ctx ? ctx.sampleRate : 0 };
 }
