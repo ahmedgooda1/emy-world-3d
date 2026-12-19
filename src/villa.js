@@ -741,35 +741,86 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const viewTex = (() => {
     const c = document.createElement('canvas');
     c.width = 512;
-    c.height = 320;
+    c.height = 336;
     const g = c.getContext('2d');
-    const sky = g.createLinearGradient(0, 0, 0, 200);
-    sky.addColorStop(0, '#f3b96a');
-    sky.addColorStop(0.6, '#f7d49a');
-    sky.addColorStop(1, '#e7b877');
+    // sky, warm at the horizon
+    const sky = g.createLinearGradient(0, 0, 0, 150);
+    sky.addColorStop(0, '#efb768');
+    sky.addColorStop(0.55, '#f6cf95');
+    sky.addColorStop(1, '#f3d6a6');
     g.fillStyle = sky;
-    g.fillRect(0, 0, 512, 210);
-    // wall and foliage on the far side of the courtyard
-    g.fillStyle = '#b99a72';
-    g.fillRect(0, 150, 512, 60);
-    g.fillStyle = '#8f7452';
-    g.fillRect(0, 205, 512, 12);
-    for (let i = 0; i < 26; i++) {
-      const x = (i * 37) % 512;
-      const y = 130 + ((i * 53) % 40);
-      g.fillStyle = i % 3 ? 'rgba(74,122,66,0.85)' : 'rgba(58,96,52,0.85)';
+    g.fillRect(0, 0, 512, 150);
+    // the far garden wall, low on the horizon
+    g.fillStyle = '#c8a678';
+    g.fillRect(0, 132, 512, 34);
+    g.fillStyle = '#a98a60';
+    g.fillRect(0, 162, 512, 6);
+    // far foliage, paler, behind
+    for (let i = 0; i < 30; i++) {
+      const x = (i * 43) % 540 - 14;
+      const y = 120 + ((i * 31) % 18);
+      g.fillStyle = 'rgba(112,142,92,0.75)';
       g.beginPath();
-      g.ellipse(x, y, 26 + (i % 4) * 8, 16 + (i % 3) * 6, 0, 0, Math.PI * 2);
+      g.ellipse(x, y, 30 + (i % 3) * 10, 14 + (i % 4) * 4, 0, 0, Math.PI * 2);
       g.fill();
     }
-    // pool at the bottom, with a warm reflection band
-    const water = g.createLinearGradient(0, 217, 0, 320);
-    water.addColorStop(0, '#6f9f9a');
-    water.addColorStop(1, '#3f6f72');
+    // near foliage, darker and lower, so the planting has depth
+    for (let i = 0; i < 22; i++) {
+      const x = (i * 61) % 560 - 24;
+      const y = 150 + ((i * 47) % 22);
+      g.fillStyle = i % 2 ? 'rgba(64,104,58,0.9)' : 'rgba(78,118,66,0.9)';
+      g.beginPath();
+      g.ellipse(x, y, 34 + (i % 4) * 9, 17 + (i % 3) * 5, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    // a lit edge along the top of the near planting
+    g.strokeStyle = 'rgba(226,214,150,0.45)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(0, 152);
+    for (let x = 0; x <= 512; x += 32) g.lineTo(x, 150 + Math.sin(x * 0.05) * 5);
+    g.stroke();
+    // pool coping, then water
+    g.fillStyle = '#d9c9a6';
+    g.fillRect(0, 176, 512, 10);
+    const water = g.createLinearGradient(0, 186, 0, 336);
+    water.addColorStop(0, '#7fb0a8');
+    water.addColorStop(0.5, '#5e9490');
+    water.addColorStop(1, '#3d6f74');
     g.fillStyle = water;
-    g.fillRect(0, 217, 512, 103);
-    g.fillStyle = 'rgba(247,212,154,0.35)';
-    for (let i = 0; i < 9; i++) g.fillRect(20 + i * 56, 224 + (i % 3) * 12, 34, 3);
+    g.fillRect(0, 186, 512, 150);
+    // warm sky reflection on the water, strongest near the coping
+    const refl = g.createLinearGradient(0, 186, 0, 280);
+    refl.addColorStop(0, 'rgba(247,214,164,0.45)');
+    refl.addColorStop(1, 'rgba(247,214,164,0)');
+    g.fillStyle = refl;
+    g.fillRect(0, 186, 512, 94);
+    // ripples: short horizontal strokes, wider apart toward the bottom
+    for (let row = 0; row < 9; row++) {
+      const y = 196 + row * 15;
+      const alpha = 0.30 - row * 0.022;
+      for (let i = 0; i < 7; i++) {
+        const w = 26 + row * 6;
+        const x = ((i * 79 + row * 37) % 512) - 20;
+        g.fillStyle = `rgba(250,240,220,${alpha})`;
+        g.fillRect(x, y + ((i * 13) % 7), w, 2 + row * 0.4);
+      }
+    }
+    // the frame's own shadow, so the glass reads as recessed
+    const vig = g.createLinearGradient(0, 0, 512, 0);
+    vig.addColorStop(0, 'rgba(40,26,14,0.34)');
+    vig.addColorStop(0.14, 'rgba(40,26,14,0)');
+    vig.addColorStop(0.86, 'rgba(40,26,14,0)');
+    vig.addColorStop(1, 'rgba(40,26,14,0.34)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, 512, 336);
+    const top = g.createLinearGradient(0, 0, 0, 336);
+    top.addColorStop(0, 'rgba(40,26,14,0.30)');
+    top.addColorStop(0.18, 'rgba(40,26,14,0)');
+    top.addColorStop(0.84, 'rgba(40,26,14,0)');
+    top.addColorStop(1, 'rgba(40,26,14,0.28)');
+    g.fillStyle = top;
+    g.fillRect(0, 0, 512, 336);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
