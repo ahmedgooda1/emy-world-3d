@@ -2109,6 +2109,120 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   kitLight.position.set(KIT_CX - 0.3, ROOM_H - 0.75, KIT_CZ - 0.2);
   group.add(kitLight);
 
+  // ---------------------------------------------------------------- the bathroom
+  // A corner taken out of the bedroom's north-east side: the bedroom was 8.6 m wide and had
+  // nowhere to wash. Walls, then the fittings, then the light.
+  const BA_X0 = -2.6, BA_X1 = 0.6, BA_Z0 = -9.8, BA_Z1 = -7.0;
+  const BA_CX = (BA_X0 + BA_X1) / 2, BA_CZ = (BA_Z0 + BA_Z1) / 2;
+  const tileWall = 0xe4e9e7;
+  const baFloor = box(BA_X1 - BA_X0, 0.02, BA_Z1 - BA_Z0, 0xd3d9d8);
+  baFloor.position.set(BA_CX, 0.135, BA_CZ);
+  group.add(baFloor);
+  // partition down the west side
+  const baWest = box(0.1, ROOM_H, BA_Z1 - BA_Z0, tileWall);
+  baWest.position.set(BA_X0 - 0.05, ROOM_H / 2, BA_CZ);
+  group.add(baWest);
+  // the south wall, with the door in it
+  const baDoorW = 0.9, baDoorX = -0.6;
+  [[BA_X0, baDoorX - baDoorW / 2], [baDoorX + baDoorW / 2, BA_X1]].forEach(([x0, x1]) => {
+    const seg = box(x1 - x0, ROOM_H, 0.1, tileWall);
+    seg.position.set((x0 + x1) / 2, ROOM_H / 2, BA_Z0 - 0.05);
+    group.add(seg);
+    const pc = toWorld((x0 + x1) / 2, BA_Z0 - 0.05);
+    addCollider(pc.x, pc.z, x1 - x0, 0.2);
+  });
+  const baHead = box(baDoorW, ROOM_H - 2.1, 0.1, tileWall);
+  baHead.position.set(baDoorX, 2.1 + (ROOM_H - 2.1) / 2, BA_Z0 - 0.05);
+  group.add(baHead);
+  [-1, 1].forEach((sx) => {
+    const jamb = box(0.07, 2.1, 0.15, 0xe8e2d6);
+    jamb.position.set(baDoorX + sx * (baDoorW / 2), 1.05, BA_Z0 - 0.05);
+    group.add(jamb);
+  });
+  const pw2 = toWorld(BA_X0 - 0.05, BA_CZ);
+  addCollider(pw2.x, pw2.z, 0.2, BA_Z1 - BA_Z0);
+  addInterior(BA_X0, BA_X1, BA_Z0, BA_Z1, ROOM_H);
+
+  // the wc, against the east wall
+  const wcWhite = 0xf7f7f3;
+  const wcBase = box(0.26, 0.36, 0.4, wcWhite);
+  wcBase.position.set(0.36, 0.3, -8.9);
+  group.add(wcBase);
+  const wcBowl = box(0.36, 0.14, 0.44, wcWhite);
+  wcBowl.position.set(0.34, 0.47, -8.9);
+  group.add(wcBowl);
+  const wcSeat = box(0.4, 0.05, 0.46, 0xffffff);
+  wcSeat.position.set(0.34, 0.56, -8.9);
+  group.add(wcSeat);
+  const wcTank = box(0.16, 0.52, 0.42, wcWhite);
+  wcTank.position.set(0.52, 0.62, -8.9);
+  group.add(wcTank);
+  const wcLid = box(0.2, 0.04, 0.44, 0xeceae4);
+  wcLid.position.set(0.52, 0.9, -8.9);
+  group.add(wcLid);
+
+  // basin on the south wall, with a mirror over it
+  const vanCab = box(0.62, 0.48, 0.42, 0x8a6238);
+  vanCab.position.set(-1.9, 0.52, -9.55);
+  group.add(vanCab);
+  const vanTop = box(0.68, 0.06, 0.46, 0xf2f0ea);
+  vanTop.position.set(-1.9, 0.79, -9.55);
+  group.add(vanTop);
+  const basinBowl = box(0.44, 0.1, 0.3, 0xffffff);
+  basinBowl.position.set(-1.9, 0.87, -9.55);
+  group.add(basinBowl);
+  const tapStem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 10), mat(0xc8ccce, { metalness: 0.8, roughness: 0.25 }));
+  tapStem.position.set(-1.9, 1.0, -9.72);
+  group.add(tapStem);
+  const tapSpout = box(0.05, 0.04, 0.16, 0xc8ccce, { metalness: 0.8, roughness: 0.25 });
+  tapSpout.position.set(-1.9, 1.11, -9.64);
+  group.add(tapSpout);
+  const mirror = box(0.62, 0.82, 0.04, 0xd7e6ea, { metalness: 0.9, roughness: 0.08 });
+  mirror.position.set(-1.9, 1.78, -9.76);
+  group.add(mirror);
+  const mirrorFrame = box(0.7, 0.9, 0.03, 0xbfa47c);
+  mirrorFrame.position.set(-1.9, 1.78, -9.79);
+  group.add(mirrorFrame);
+
+  // shower in the north-west corner: tray, two glass panels, head and tiles
+  const tray = box(1.1, 0.08, 1.0, 0xeef2f2);
+  tray.position.set(-2.05, 0.18, -7.5);
+  group.add(tray);
+  const showerTile = box(0.03, 1.9, 1.0, 0xcbdce0);
+  showerTile.position.set(-2.56, 1.35, -7.5);
+  group.add(showerTile);
+  const sGlassA = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.9, 1.0), glassMat);
+  sGlassA.position.set(-1.5, 1.15, -7.5);
+  group.add(sGlassA);
+  const sGlassB = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.9, 0.04), glassMat);
+  sGlassB.position.set(-2.05, 1.15, -8.0);
+  group.add(sGlassB);
+  const sArm = box(0.3, 0.04, 0.04, 0xc8ccce, { metalness: 0.8, roughness: 0.25 });
+  sArm.position.set(-2.42, 2.1, -7.5);
+  group.add(sArm);
+  const sHead = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.06, 14), mat(0xc8ccce, { metalness: 0.8, roughness: 0.25 }));
+  sHead.position.set(-2.28, 2.06, -7.5);
+  group.add(sHead);
+
+  // towel rail and two towels
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.6, 8), mat(0xc8ccce, { metalness: 0.8, roughness: 0.25 }));
+  rail.rotation.x = Math.PI / 2;
+  rail.position.set(-2.5, 1.35, -8.9);
+  group.add(rail);
+  [0x9fb8b0, 0xd8c3a8].forEach((col, i) => {
+    const towel = box(0.08, 0.5, 0.22, col);
+    towel.position.set(-2.5, 1.1, -8.72 - i * 0.26);
+    group.add(towel);
+  });
+
+  // light: a flush ceiling disc and a cool fill, so the room reads as a wet room
+  const baDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), mat(0xfdf6e2, { emissive: 0xfff2d0, emissiveIntensity: 0.5 }));
+  baDisc.position.set(BA_CX, ROOM_H - 0.04, BA_CZ);
+  group.add(baDisc);
+  const baLight = new THREE.PointLight(0xeaf2ff, 7, 6, 2);
+  baLight.position.set(BA_CX, ROOM_H - 0.35, BA_CZ);
+  group.add(baLight);
+
   // daylight: one window in the bedroom's west wall, one over the kitchen's worktop
   addSideWindow(1, BED_MID + 2.0, 2.2, 1.5, 1.95);
   addSideWindow(-1, KIT_CZ + 2.65, 1.4, 1.4, 1.95);

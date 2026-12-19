@@ -265,6 +265,8 @@ const ROOM_VIEWS = {
   bedroom_back: { pos: [-7.0, 1.5, -7.6], target: [1.0, 1.05, -11.8] },
   kitchen: { pos: [1.9, 1.55, -7.9], target: [7.4, 0.95, -10.9] },
   kitchen_back: { pos: [6.2, 1.55, -13.3], target: [2.2, 1.0, -8.2] },
+  bathroom: { pos: [-0.6, 1.55, -10.4], target: [-1.9, 1.0, -8.0] },
+  bathroom_in: { pos: [0.35, 1.55, -9.3], target: [-2.4, 1.1, -8.6] },
 };
 window.__views = Object.fromEntries(
   Object.entries(ROOM_VIEWS).map(([k, v]) => [
