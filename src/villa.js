@@ -2072,8 +2072,8 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   worktop.position.set(counterX, 0.85, KIT_CZ - 0.3);
   worktop.receiveShadow = true;
   group.add(worktop);
-  const splash = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.55, 4.4), tileMat);
-  splash.position.set(KIT_X1 - 0.08, 1.16, KIT_CZ - 0.3);
+  const splash = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.68, 4.4), tileMat);
+  splash.position.set(KIT_X1 - 0.08, 1.225, KIT_CZ - 0.3);
   group.add(splash);
   {
     const p = toWorld(counterX, KIT_CZ - 0.3);
@@ -2105,9 +2105,19 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const kitHood = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.62), mat(0xc8ccd0, { metalness: 0.5, roughness: 0.4 }));
   kitHood.position.set(counterX, 1.9, KIT_CZ + 0.7);
   group.add(kitHood);
-  const kitHoodPipe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.55, 0.24), mat(0xc8ccd0, { metalness: 0.5, roughness: 0.4 }));
-  kitHoodPipe.position.set(counterX, 2.25, KIT_CZ + 0.7);
+  // the chimney runs from the hood to the ceiling: the 0.55 m stub stopped in mid air and
+  // read as a white box stuck to a bare wall
+  const kitHoodTop = 1.98;
+  const kitChimH = ROOM_H - kitHoodTop;
+  const kitHoodPipe = new THREE.Mesh(new THREE.BoxGeometry(0.34, kitChimH, 0.34), mat(0xc8ccd0, { metalness: 0.5, roughness: 0.4 }));
+  kitHoodPipe.position.set(counterX, kitHoodTop + kitChimH / 2, KIT_CZ + 0.7);
   group.add(kitHoodPipe);
+  const kitHoodCrown = box(0.44, 0.07, 0.44, 0xb4b9bd);
+  kitHoodCrown.position.set(counterX, ROOM_H - 0.035, KIT_CZ + 0.7);
+  group.add(kitHoodCrown);
+  const hobSplash = box(0.05, 0.52, 0.86, tileMat);
+  hobSplash.position.set(KIT_X1 - 0.07, 1.72, KIT_CZ + 0.7);
+  group.add(hobSplash);
   const upper = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.72, 1.9), cabMat);
   upper.position.set(KIT_X1 - 0.2, 1.85, KIT_CZ - 1.9);
   upper.castShadow = true;
@@ -2166,6 +2176,51 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     bulb.position.set(KIT_CX - 0.5 + dx, ROOM_H - 0.68, KIT_CZ - 0.2);
     group.add(bulb);
   });
+  // the partition wall behind the table was bare; a clock, two prints, a shelf and a mug rail
+  const kWallX = KIT_X0 + wallT / 2 + 0.03;
+  const kClockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 18), mat(0xf4eee0, { roughness: 0.6 }));
+  kClockFace.rotation.z = Math.PI / 2;
+  kClockFace.position.set(kWallX, 2.28, KIT_CZ - 0.1);
+  group.add(kClockFace);
+  const kClockRim = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 18), mat(0x4a3a2c));
+  kClockRim.rotation.z = Math.PI / 2;
+  kClockRim.position.set(kWallX - 0.01, 2.28, KIT_CZ - 0.1);
+  group.add(kClockRim);
+  [[-0.9, 0x2f5d5a], [0.75, 0x8d4a3c]].forEach(([dz, col]) => {
+    const fr = box(0.03, 0.52, 0.4, 0xf2e8d2);
+    fr.position.set(kWallX, 1.92, KIT_CZ - 0.1 + dz);
+    group.add(fr);
+    const art = box(0.02, 0.4, 0.3, col);
+    art.position.set(kWallX + 0.01, 1.92, KIT_CZ - 0.1 + dz);
+    group.add(art);
+  });
+  const kShelf = box(0.24, 0.04, 1.15, 0x8a6238);
+  kShelf.position.set(kWallX + 0.1, 1.62, KIT_CZ + 1.75);
+  group.add(kShelf);
+  [[0x9fb8b0, 0.16], [0xd8c3a8, 0.13], [0x8d4a3c, 0.11], [0xc9a97c, 0.14]].forEach(([col, h], k) => {
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, h, 10), mat(col, { roughness: 0.4 }));
+    jar.position.set(kWallX + 0.1, 1.64 + h / 2, KIT_CZ + 1.32 + k * 0.26);
+    group.add(jar);
+  });
+  const kRail = box(0.03, 0.03, 0.8, 0xc8ccce);
+  kRail.position.set(kWallX + 0.06, 1.78, KIT_CZ - 2.0);
+  group.add(kRail);
+  [0xe6ddd0, 0x9fb8b0, 0xe6ddd0].forEach((col, k) => {
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.1, 10), mat(col, { roughness: 0.5 }));
+    mug.position.set(kWallX + 0.1, 1.7, KIT_CZ - 2.25 + k * 0.25);
+    group.add(mug);
+  });
+  const fruitBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 0.09, 14), mat(0xc9a97c, { roughness: 0.5 }));
+  fruitBowl.position.set(counterX, 0.93, KIT_CZ - 0.6);
+  group.add(fruitBowl);
+  [0xd9a03c, 0x8d4a3c, 0xc0483c].forEach((col, k) => {
+    const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mat(col, { roughness: 0.5 }));
+    fruit.position.set(counterX + (k - 1) * 0.07, 0.99, KIT_CZ - 0.6 + (k % 2) * 0.05);
+    group.add(fruit);
+  });
+  const teaTowel = box(0.24, 0.32, 0.02, 0xe6ddd0);
+  teaTowel.position.set(counterX - 0.33, 0.72, KIT_CZ - 2.1);
+  group.add(teaTowel);
   const kitLight = new THREE.PointLight(0xffdcb0, 10, 8, 2);
   kitLight.position.set(KIT_CX - 0.3, ROOM_H - 0.75, KIT_CZ - 0.2);
   group.add(kitLight);
@@ -2227,6 +2282,16 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const wcLid = box(0.2, 0.04, 0.44, 0xeceae4);
   wcLid.position.set(0.52, 0.9, -8.9);
   group.add(wcLid);
+  const wcFlush = box(0.02, 0.14, 0.2, 0xc8ccce, { metalness: 0.6, roughness: 0.3 });
+  wcFlush.position.set(0.44, 0.72, -8.9);
+  group.add(wcFlush);
+  const rollArm = box(0.1, 0.02, 0.02, 0xc8ccce, { metalness: 0.6, roughness: 0.3 });
+  rollArm.position.set(0.4, 0.62, -8.55);
+  group.add(rollArm);
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.1, 12), mat(0xf7f7f3, { roughness: 0.9 }));
+  roll.rotation.x = Math.PI / 2;
+  roll.position.set(0.34, 0.62, -8.55);
+  group.add(roll);
 
   // basin on the south wall, with a mirror over it
   const vanCab = box(0.62, 0.48, 0.42, 0x8a6238);
@@ -2244,17 +2309,63 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const tapSpout = box(0.05, 0.04, 0.16, 0xc8ccce, { metalness: 0.8, roughness: 0.25 });
   tapSpout.position.set(-1.9, 1.11, -9.64);
   group.add(tapSpout);
-  const mirror = box(0.62, 0.82, 0.04, 0xd7e6ea, { metalness: 0.9, roughness: 0.08 });
-  mirror.position.set(-1.9, 1.78, -9.76);
+  // a mirror with no environment map renders black; this one is pale glass with a light
+  // behind it, so it reads as a mirror instead of a blackboard
+  const mirrorGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xe4f1f4, metalness: 0.45, roughness: 0.08, emissive: 0x9ec2c9, emissiveIntensity: 0.28,
+  });
+  const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.82, 0.04), mirrorGlassMat);
+  mirror.position.set(-1.9, 1.78, -9.74);
   group.add(mirror);
-  const mirrorFrame = box(0.7, 0.9, 0.03, 0xbfa47c);
-  mirrorFrame.position.set(-1.9, 1.78, -9.79);
-  group.add(mirrorFrame);
+  const mFrame = 0xbfa47c;
+  const mfTop = box(0.72, 0.06, 0.06, mFrame);
+  mfTop.position.set(-1.9, 2.22, -9.76);
+  group.add(mfTop);
+  const mfBot = box(0.72, 0.06, 0.06, mFrame);
+  mfBot.position.set(-1.9, 1.34, -9.76);
+  group.add(mfBot);
+  [-1, 1].forEach((sx) => {
+    const mfSide = box(0.06, 0.94, 0.06, mFrame);
+    mfSide.position.set(-1.9 + sx * 0.33, 1.78, -9.76);
+    group.add(mfSide);
+  });
+  const mLightBar = box(0.6, 0.05, 0.1, 0xf6efe0, { emissive: 0xffe9c4, emissiveIntensity: 0.9 });
+  mLightBar.position.set(-1.9, 2.3, -9.7);
+  group.add(mLightBar);
+  const soap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.13, 10), mat(0xd8c3a8, { roughness: 0.35 }));
+  soap.position.set(-1.7, 0.98, -9.5);
+  group.add(soap);
+  const foldTowel = box(0.3, 0.06, 0.2, 0xf2ece0);
+  foldTowel.position.set(-2.05, 0.85, -9.45);
+  group.add(foldTowel);
+  const baMat = box(0.9, 0.02, 0.6, 0xcfd8d6);
+  baMat.position.set(-1.9, 0.235, -9.1);
+  group.add(baMat);
+  const baBin = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.34, 12), mat(0xdfe4e6, { roughness: 0.5 }));
+  baBin.position.set(-1.35, 0.4, -9.5);
+  group.add(baBin);
 
   // shower in the north-west corner: tray, two glass panels, head and tiles
-  const tray = box(1.1, 0.08, 1.0, 0xeef2f2);
-  tray.position.set(-2.05, 0.18, -7.5);
+  const trayStep = box(1.16, 0.12, 1.06, 0xd8dedd);
+  trayStep.position.set(-2.05, 0.28, -7.5);
+  group.add(trayStep);
+  const tray = box(1.1, 0.06, 1.0, 0xeef2f2);
+  tray.position.set(-2.05, 0.37, -7.5);
   group.add(tray);
+  const trayChrome = box(1.1, 0.02, 0.03, 0xc8ccce, { metalness: 0.8, roughness: 0.25 });
+  trayChrome.position.set(-2.05, 0.4, -7.99);
+  group.add(trayChrome);
+  [[0x9fb8b0, 0.13], [0xe6ddd0, 0.1], [0xc0483c, 0.11]].forEach(([col, h], k) => {
+    const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, h, 8), mat(col, { roughness: 0.4 }));
+    bt.position.set(-2.45, 1.42 + h / 2, -7.2 + k * 0.12);
+    group.add(bt);
+  });
+  const sShelf = box(0.16, 0.03, 0.36, 0xeef2f2);
+  sShelf.position.set(-2.45, 1.4, -7.26);
+  group.add(sShelf);
+  const sHandle = box(0.03, 0.28, 0.03, 0xc8ccce, { metalness: 0.8, roughness: 0.25 });
+  sHandle.position.set(-1.47, 1.2, -7.95);
+  group.add(sHandle);
   const showerTile = box(0.03, 1.9, 1.0, 0xcbdce0);
   showerTile.position.set(-2.56, 1.35, -7.5);
   group.add(showerTile);
@@ -2314,23 +2425,52 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     ris.position.set(SW_X + 0.75, ty - rise / 2, tz + going / 2);
     group.add(ris);
   }
-  // stringer and handrail, so the flight reads as built and not as floating steps
-  const stringer = box(0.08, 0.22, SW_Z0 - SW_Z1, 0x5a3d26);
-  stringer.position.set(SW_X + 0.04, UP_Y / 2 + 0.1, (SW_Z0 + SW_Z1) / 2);
-  stringer.rotation.x = 0;
-  group.add(stringer);
-  for (let i = 0; i <= 4; i++) {
-    const t = i / 4;
-    const bz = SW_Z0 - (SW_Z0 - SW_Z1) * t;
-    const by = 0.2 + (UP_Y - 0.2) * t;
-    const post = box(0.05, 0.95, 0.05, stairMat);
-    post.position.set(SW_X + 1.46, by + 0.5, bz);
-    group.add(post);
-  }
-  const hand = box(0.05, 0.05, Math.hypot(SW_Z0 - SW_Z1, UP_Y - 0.2), 0x8a6238);
-  hand.position.set(SW_X + 1.46, UP_Y / 2 + 0.95, (SW_Z0 + SW_Z1) / 2);
-  hand.rotation.x = Math.atan2(UP_Y - 0.2, SW_Z0 - SW_Z1);
+  // the flight built, not floating: closed sloped stringers both sides, a soffit under the
+  // treads, a newel at the foot and head, and a balustrade down the open side. The old single
+  // stringer was a level board at mid height, which read as a beam crossing the stairwell.
+  const stRun = SW_Z0 - SW_Z1;
+  const stRise = UP_Y - 0.2;
+  const stLen = Math.hypot(stRun, stRise);
+  const stAng = Math.atan2(stRise, stRun);
+  const stMidZ = (SW_Z0 + SW_Z1) / 2;
+  const stMidY = 0.2 + stRise / 2;
+  [0.05, 1.45].forEach((dx) => {
+    const str = box(0.1, 0.34, stLen, 0x4e3521);
+    str.position.set(SW_X + dx, stMidY - 0.2, stMidZ);
+    str.rotation.x = stAng;
+    group.add(str);
+  });
+  const stSoffit = box(1.44, 0.05, stLen, 0x5a3d26);
+  stSoffit.position.set(SW_X + 0.75, stMidY - 0.36, stMidZ);
+  stSoffit.rotation.x = stAng;
+  group.add(stSoffit);
+  // a closed side board up the open side, so the treads sit inside something
+  const stSide = box(0.05, 0.9, stLen, 0x6b4a2e);
+  stSide.position.set(SW_X + 0.02, stMidY + 0.1, stMidZ);
+  stSide.rotation.x = stAng;
+  group.add(stSide);
+  const newelFoot = box(0.13, 1.12, 0.13, 0x5a3d26);
+  newelFoot.position.set(SW_X + 0.06, 0.2 + 0.56, SW_Z0 - 0.02);
+  group.add(newelFoot);
+  const newelTop = box(0.13, 1.12, 0.13, 0x5a3d26);
+  newelTop.position.set(SW_X + 0.06, UP_Y + 0.56, SW_Z1 + 0.06);
+  group.add(newelTop);
+  const hand = box(0.07, 0.07, stLen, 0x8a6238);
+  hand.position.set(SW_X + 0.06, stMidY + 1.0, stMidZ);
+  hand.rotation.x = stAng;
   group.add(hand);
+  for (let i = 1; i < riserN; i++) {
+    const bz = SW_Z0 - going * (i + 0.5);
+    const by = 0.2 + rise * (i + 1);
+    const bal = box(0.035, 1.0, 0.035, 0x6b4a2e);
+    bal.position.set(SW_X + 0.06, by + 0.5, bz);
+    group.add(bal);
+  }
+  // a wall rail on the closed side, on two brackets
+  const wallRail = box(0.05, 0.05, stLen - 0.5, 0x8a6238);
+  wallRail.position.set(SW_X + 1.42, stMidY + 0.95, stMidZ);
+  wallRail.rotation.x = stAng;
+  group.add(wallRail);
 
   // the upper floor slab over the whole rear wing, plus the landing at the head of the stair
   const upSlab = box(ROOM_HALF * 2, 0.3, 7.0, 0xc9a97c);
@@ -2525,6 +2665,63 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   erBasket.position.set(2.4, 0.13, -7.9);
   erG.add(erBasket);
 
+  // the rear corner read bare: a print over the headboard, a small frame, a plant, a floor
+  // lamp, a rug by the bed, fairy lights and slippers
+  const erPrint = box(0.03, 0.78, 1.1, 0xf2e8d2);
+  erPrint.position.set(6.4, 2.55, -13.92);
+  erG.add(erPrint);
+  const erPrintArt = box(0.02, 0.62, 0.94, 0x3d5a6b);
+  erPrintArt.position.set(6.42, 2.55, -13.92);
+  erG.add(erPrintArt);
+  const erSun = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 16), mat(0xe0a952, { roughness: 0.6 }));
+  erSun.rotation.z = Math.PI / 2;
+  erSun.position.set(6.44, 2.62, -13.92);
+  erG.add(erSun);
+  const erSmall = box(0.03, 0.5, 0.4, 0xf2e8d2);
+  erSmall.position.set(4.5, 2.3, -13.92);
+  erG.add(erSmall);
+  const erSmallArt = box(0.02, 0.38, 0.28, 0x8d4a3c);
+  erSmallArt.position.set(4.52, 2.3, -13.92);
+  erG.add(erSmallArt);
+  const erPot = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.34, 12), mat(0xb5875a, { roughness: 0.9 }));
+  erPot.position.set(7.45, 0.17, -13.4);
+  erG.add(erPot);
+  [[0, 0.62, 0], [0.18, 0.5, 0.1], [-0.17, 0.48, -0.08], [0.06, 0.44, -0.18], [-0.1, 0.42, 0.16]].forEach(([dx, h, dz]) => {
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.13, h, 7), mat(0x4f7a46, { roughness: 0.9 }));
+    leaf.position.set(7.45 + dx, 0.34 + h / 2, -13.4 + dz);
+    erG.add(leaf);
+  });
+  const erFloorBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.03, 14), mat(0x3a3028));
+  erFloorBase.position.set(3.1, 0.015, -13.55);
+  erG.add(erFloorBase);
+  const erFloorPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.5, 8), mat(0x3a3028));
+  erFloorPole.position.set(3.1, 0.78, -13.55);
+  erG.add(erFloorPole);
+  const erFloorShade = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.22, 0.26, 14, 1, true),
+    mat(0xf6e2bc, { side: THREE.DoubleSide, emissive: 0xffcf94, emissiveIntensity: 0.5 })
+  );
+  erFloorShade.position.set(3.1, 1.62, -13.55);
+  erG.add(erFloorShade);
+  const erRug2 = box(1.7, 0.02, 1.15, 0xc9a3a0);
+  erRug2.position.set(6.3, 0.012, -11.15);
+  erG.add(erRug2);
+  for (let k = 0; k < 11; k++) {
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffc873, emissiveIntensity: 1.4 }));
+    fl.position.set(4.4 + k * 0.3, 2.95 - Math.sin(k / 2) * 0.06, -13.94);
+    erG.add(fl);
+  }
+  [[5.5, -11.95], [5.68, -12.05]].forEach(([sx2, sz2]) => {
+    const slip = box(0.11, 0.05, 0.24, 0xd8a0a8);
+    slip.position.set(sx2, 0.03, sz2);
+    erG.add(slip);
+  });
+  const erChairSoft = box(0.6, 0.34, 0.6, 0xb98d7a);
+  erChairSoft.position.set(2.9, 0.2, -8.6);
+  erG.add(erChairSoft);
+  const erChairBack2 = box(0.6, 0.42, 0.12, 0xb98d7a);
+  erChairBack2.position.set(2.9, 0.5, -8.33);
+  erG.add(erChairBack2);
   const erLight = new THREE.PointLight(0xffe6c0, 9, 8, 2);
   erLight.position.set(4.4, 7.9, -10.5);
   group.add(erLight);
