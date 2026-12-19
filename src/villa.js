@@ -636,14 +636,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // courtyard makes the opening a bright rectangle, and a soft spill at the threshold lays that
   // light across the floor and the wall around the door instead of stopping at the jamb.
   const doorCx = (DOOR.x0 + DOOR.x1) / 2;
-  const courtKey = new THREE.PointLight(0xffe4bc, 70, 26, 2);
+  const courtKey = new THREE.PointLight(0xffe4bc, 42, 24, 2);
   courtKey.position.set(doorCx, 4.2, houseFrontZ + 6.0);
   group.add(courtKey);
-  const courtLow = new THREE.PointLight(0xffd9a6, 40, 20, 2);
+  const courtLow = new THREE.PointLight(0xffd9a6, 16, 18, 2);
   courtLow.position.set(doorCx, 1.9, houseFrontZ + 3.2);
   group.add(courtLow);
-  const doorSpill = new THREE.PointLight(0xffd2a2, 24, 9, 2);
-  doorSpill.position.set(doorCx, 2.45, houseFrontZ - 0.55);
+  const doorSpill = new THREE.PointLight(0xffd2a2, 8, 7, 2);
+  doorSpill.position.set(doorCx, 1.75, houseFrontZ - 1.5);
   group.add(doorSpill);
 
   // ---------------------------------------------------------------- the living room
