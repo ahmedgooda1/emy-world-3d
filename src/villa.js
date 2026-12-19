@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // ---------------------------------------------------------------- فيلا إيمان
 // The villa is the first place in this world that is one continuous space: you walk off the
@@ -378,23 +379,6 @@ export function buildVilla({ group, addCollider, toWorld }) {
   };
   [[-6.4, 18.3, 1], [-6.7, 15.6, 0.85], [-6.4, 12.9, 1.1], [6.2, 18.2, 0.9], [6.5, 12.4, 1]].forEach(([x, z, sc]) => plantPot(x, z, sc));
 
-  // a lemon tree by the house, so the frame has something between the pool and the wall
-  const lemon = new THREE.Group();
-  lemon.position.set(-7.0, 0, 10.4);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.6, 8), mat(0x7d5a3a));
-  trunk.position.y = 1.3;
-  trunk.castShadow = true;
-  lemon.add(trunk);
-  [[0, 2.9, 0, 1.5], [-0.7, 2.5, 0.3, 1.0], [0.7, 2.6, -0.3, 1.05], [0.2, 3.3, 0.5, 0.9]].forEach(([x, y, z, r]) => {
-    const canopy = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat(0x466f3c));
-    canopy.position.set(x, y, z);
-    canopy.castShadow = true;
-    lemon.add(canopy);
-  });
-  group.add(lemon);
-  const lw = toWorld(-7.0, 10.4);
-  addCollider(lw.x, lw.z, 1.0, 1.0);
-
   // two loungers by the pool
   // two loungers by the pool: teak frame, canvas cushion, angled back. A bright slab with no
   // frame in the sun reads as a white box, not a lounger.
@@ -742,4 +726,38 @@ export function buildVilla({ group, addCollider, toWorld }) {
   group.add(fitting);
 
   return { fan, roomLight };
+  // ---- static geometry merge -------------------------------------------------------
+  // The villa is built from many small boxes; every one of them is a draw call. Anything that
+  // is painted (its own texture), transparent, or animated keeps its own mesh; everything else
+  // is baked into one mesh per material.
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const buckets = new Map();
+  const drop = [];
+  group.traverse((o) => {
+    if (!o.isMesh || !o.geometry || o.userData.keepMesh) return;
+    const m = o.material;
+    if (!m || Array.isArray(m) || m.map || m.transparent || m.uniforms) return;
+    if (!o.geometry.getAttribute('uv') || !o.geometry.getAttribute('normal')) return;
+    if (!buckets.has(m.uuid)) buckets.set(m.uuid, { mat: m, geos: [] });
+    const g = o.geometry.clone();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    buckets.get(m.uuid).geos.push(g);
+    drop.push(o);
+  });
+  let merged = 0;
+  buckets.forEach(({ mat: m, geos }) => {
+    if (geos.length < 2) { geos.forEach((g) => g.dispose()); return; }
+    const geom = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (!geom) return;
+    const mesh = new THREE.Mesh(geom, m);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    merged += geos.length;
+  });
+  drop.forEach((o) => { if (o.parent) o.parent.remove(o); });
+  group.userData.mergedFrom = merged;
+
 }
