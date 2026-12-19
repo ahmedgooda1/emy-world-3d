@@ -133,7 +133,7 @@ export function buildTower(place) {
 
   // ---- the city below the glass: blocks on a ground plane far down, and the Nile
   const ground = new THREE.Mesh(new THREE.CylinderGeometry(90, 90, 0.4, 30), m(0xa89c84));
-  ground.position.y = -22;
+  ground.position.y = -10;
   scene.add(ground);
   const cityMat = [0xb8a894, 0xa89880, 0xc4b49c, 0x9c8c78];
   let seed = 7;
@@ -143,21 +143,21 @@ export function buildTower(place) {
   };
   for (let i = 0; i < 44; i++) {
     const a = rnd() * Math.PI * 2;
-    const r = 20 + rnd() * 55;
-    const h = 3 + rnd() * 12;
+    const r = 18 + rnd() * 44;
+    const h = 4 + rnd() * 9;
     const w = 3 + rnd() * 5;
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), m(cityMat[i % 4]));
-    b.position.set(Math.sin(a) * r, -22 + h / 2, Math.cos(a) * r);
+    b.position.set(Math.sin(a) * r, -10 + h / 2, Math.cos(a) * r);
     scene.add(b);
   }
   // the Nile: a wide ribbon of water away to one side
   const nile = new THREE.Mesh(new THREE.BoxGeometry(34, 0.2, 9), new THREE.MeshBasicMaterial({ color: 0x4a7a8a }));
-  nile.position.set(-14, -21.7, -46);
+  nile.position.set(-14, -9.7, -42);
   nile.rotation.y = 0.4;
   scene.add(nile);
   // a far skyline band, so the horizon is not an empty edge
-  const horizon = new THREE.Mesh(new THREE.CylinderGeometry(88, 88, 26, 30, 1, true), new THREE.MeshBasicMaterial({ color: 0xd8c8b0, side: THREE.BackSide }));
-  horizon.position.y = -9;
+  const horizon = new THREE.Mesh(new THREE.CylinderGeometry(88, 88, 30, 30, 1, true), new THREE.MeshBasicMaterial({ color: 0xd8c8b0, side: THREE.BackSide }));
+  horizon.position.y = 1;
   scene.add(horizon);
 
   // ---- the door in the glass ring, and the vestibule outside it
