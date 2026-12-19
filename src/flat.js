@@ -24,7 +24,7 @@ export function buildFlat(place) {
   sun.position.set(7, 9, 6);
   scene.add(sun);
   const lampLight = new THREE.PointLight(0xffdca8, 0.55, 14, 1.3);
-  lampLight.position.set(2.5, 2.4, 1.0);
+  lampLight.position.set(-2.0, 2.4, -D / 2 + 3.0);
   scene.add(lampLight);
 
   const wall = m(0xe0d6c6);
@@ -58,7 +58,7 @@ export function buildFlat(place) {
   box(0, 0.06, -D / 2 + 0.2, W, 0.12, 0.05, white);
 
   // ---- the window over the street, back wall left
-  const wx = -3.4;
+  const wx = -3.6;
   box(wx, 2.05, -D / 2 + 0.17, 2.8, 1.7, 0.1, m(0x33455c, { emissive: 0x3c5a7a, emissiveIntensity: 0.55 }));
   box(wx, 2.05, -D / 2 + 0.23, 0.07, 1.7, 0.05, white);
   box(wx, 2.05, -D / 2 + 0.23, 2.8, 0.07, 0.05, white);
@@ -68,45 +68,46 @@ export function buildFlat(place) {
   box(wx + 1.65, 1.9, -D / 2 + 0.34, 0.5, 2.2, 0.12, m(0xc8b49a));
 
   // ---- the sofa against the left wall, facing the room
-  const sx = -W / 2 + 1.3;
-  box(sx, 0.22, -0.4, 1.6, 0.44, 3.6, darkWood);
-  box(sx, 0.52, -0.4, 1.5, 0.3, 3.4, fabric);
-  box(sx - 0.6, 0.85, -0.4, 0.35, 0.5, 3.4, fabric); // back
-  box(sx, 0.72, -2.1, 1.5, 0.4, 0.3, fabric); // arm
-  box(sx, 0.72, 1.3, 1.5, 0.4, 0.3, fabric);
+  const sx = -3.6;
+  const sz = -D / 2 + 1.4;
+  box(sx, 0.22, sz, 3.6, 0.44, 1.6, darkWood);
+  box(sx, 0.52, sz, 3.4, 0.3, 1.5, fabric);
+  box(sx, 0.85, sz - 0.6, 3.4, 0.5, 0.35, fabric); // back
+  box(sx - 1.75, 0.72, sz, 0.3, 0.4, 1.5, fabric); // arms
+  box(sx + 1.75, 0.72, sz, 0.3, 0.4, 1.5, fabric);
   // cushions
-  box(sx - 0.35, 0.78, -1.2, 0.3, 0.34, 0.5, m(0xc08a5a));
-  box(sx - 0.35, 0.78, 0.4, 0.3, 0.34, 0.5, m(0x8a5a6a));
+  box(sx - 1.0, 0.78, sz - 0.3, 0.5, 0.34, 0.3, m(0xc08a5a));
+  box(sx + 0.9, 0.78, sz - 0.3, 0.5, 0.34, 0.3, m(0x8a5a6a));
 
   // ---- low table in front of the sofa
-  box(0.2, 0.4, -0.4, 2.2, 0.08, 1.1, wood);
+  box(-3.4, 0.4, -D / 2 + 3.9, 2.2, 0.08, 1.1, wood);
   [[-0.85, -0.85], [1.25, -0.85], [-0.85, 0.05], [1.25, 0.05]].forEach(([dx, dz]) => {
-    box(0.2 + dx * 0.85, 0.2, -0.4 + dz, 0.07, 0.4, 0.07, darkWood);
+    box(-3.4 + dx * 0.85, 0.2, -D / 2 + 3.9 + dz, 0.07, 0.4, 0.07, darkWood);
   });
   // a bowl and a book on the table
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.1, 14), m(0xd8c8a8));
-  bowl.position.set(-0.2, 0.49, -0.4);
+  bowl.position.set(-3.8, 0.49, -D / 2 + 3.9);
   scene.add(bowl);
-  box(0.7, 0.45, -0.5, 0.32, 0.04, 0.24, m(0x8a3a3a));
+  box(-2.9, 0.45, -D / 2 + 3.8, 0.32, 0.04, 0.24, m(0x8a3a3a));
 
   // ---- the rug under the table
-  box(0.2, 0.012, -0.3, 3.6, 0.02, 2.8, m(0x7a6a58));
-  box(0.2, 0.014, -0.3, 3.2, 0.02, 2.4, m(0x8a7a66));
+  box(-3.4, 0.012, -D / 2 + 4.2, 3.6, 0.02, 2.8, m(0x7a6a58));
+  box(-3.4, 0.014, -D / 2 + 4.2, 3.2, 0.02, 2.4, m(0x8a7a66));
 
   // ---- the TV on its low unit, against the right wall
-  const tx = W / 2 - 1.1;
-  box(tx, 0.32, -0.6, 0.6, 0.64, 2.4, darkWood);
-  box(tx - 0.35, 1.5, -0.6, 0.08, 1.0, 1.7, m(0x1a1a1e));
-  box(tx - 0.4, 1.5, -0.6, 0.02, 0.9, 1.6, m(0x2a3a4a, { emissive: 0x2a3a5a, emissiveIntensity: 0.4 }));
+  const tx = W / 2 - 1.0;
+  box(tx, 0.32, -2.4, 0.6, 0.64, 2.4, darkWood);
+  box(tx - 0.35, 1.5, -2.4, 0.08, 1.0, 1.7, m(0x1a1a1e));
+  box(tx - 0.4, 1.5, -2.4, 0.02, 0.9, 1.6, m(0x2a3a4a, { emissive: 0x2a3a5a, emissiveIntensity: 0.4 }));
   // a speaker and a plant on the unit
-  box(tx, 0.75, 0.9, 0.3, 0.22, 0.3, m(0x2a2a2e));
+  box(tx, 0.75, -1.2, 0.3, 0.22, 0.3, m(0x2a2a2e));
   const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.24, 10), m(0xb07050));
-  tp.position.set(tx, 0.76, -1.7);
+  tp.position.set(tx, 0.76, -3.4);
   scene.add(tp);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 5), m(0x4a7a4a));
-    leaf.position.set(tx + Math.sin(a) * 0.08, 0.98, -1.7 + Math.cos(a) * 0.08);
+    leaf.position.set(tx + Math.sin(a) * 0.08, 0.98, -3.4 + Math.cos(a) * 0.08);
     leaf.rotation.z = Math.sin(a) * 0.5;
     scene.add(leaf);
   }
@@ -199,17 +200,17 @@ export function buildFlat(place) {
 
   // ---- a floor lamp by the sofa
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.05, 12), m(0x2a2a2e));
-  base.position.set(2.0, 0.03, 1.9);
+  base.position.set(-1.2, 0.03, -D / 2 + 2.2);
   scene.add(base);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 8), m(0x2a2a2e));
-  pole.position.set(2.0, 0.9, 1.9);
+  pole.position.set(-1.2, 0.9, -D / 2 + 2.2);
   scene.add(pole);
   const lshade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.34, 14, 1, true), m(0xf0e2c4));
   lshade.material.side = THREE.DoubleSide;
-  lshade.position.set(2.0, 1.85, 1.9);
+  lshade.position.set(-1.2, 1.85, -D / 2 + 2.2);
   scene.add(lshade);
   const lampGlow = new THREE.PointLight(0xffe0b0, 0.6, 10, 1.4);
-  lampGlow.position.set(2.0, 1.7, 1.9);
+  lampGlow.position.set(-1.2, 1.7, -D / 2 + 2.2);
   scene.add(lampGlow);
 
   // ---- a plant in the corner and a couple of boxes still waiting to be unpacked
