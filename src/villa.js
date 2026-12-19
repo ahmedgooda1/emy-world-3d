@@ -906,11 +906,48 @@ export function buildVilla({ group, addCollider, toWorld }) {
   roomPot.position.set(-ROOM_HALF + 0.95, 0.51, -ROOM_BACK - 0.9);
   group.add(roomPot);
 
-  // two framed prints on the right-hand wall
+  // two framed prints on the right-hand wall, painted rather than blank panels
+  const printTex = (variant) => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 192;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 192);
+    if (variant) {
+      sky.addColorStop(0, '#e8a95c');
+      sky.addColorStop(0.55, '#f2cf9a');
+      sky.addColorStop(1, '#8a6a4a');
+    } else {
+      sky.addColorStop(0, '#7fa9c4');
+      sky.addColorStop(0.6, '#dfe7d8');
+      sky.addColorStop(1, '#6f8a5a');
+    }
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 256, 192);
+    // a low horizon and a couple of silhouettes, enough to read as a picture at phone distance
+    g.fillStyle = variant ? 'rgba(120,84,52,0.85)' : 'rgba(74,104,70,0.9)';
+    g.fillRect(0, 150, 256, 42);
+    g.fillStyle = variant ? '#5a3f26' : '#3f5b3a';
+    g.beginPath();
+    g.moveTo(168, 150);
+    g.lineTo(172, 92);
+    g.lineTo(176, 150);
+    g.closePath();
+    g.fill();
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      g.beginPath();
+      g.ellipse(172 + Math.cos(a) * 14, 92 + Math.sin(a) * 8, 20, 6, a, 0, Math.PI * 2);
+      g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
   [[1.6, -1.0], [1.6, 1.0]].forEach(([y, z], i) => {
     const w = 1.1;
     const h = 0.85;
-    const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(i ? 0x7c8f6a : 0x8a6a4a));
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: printTex(i), roughness: 0.92 }));
     art.rotation.y = -Math.PI / 2;
     art.position.set(ROOM_HALF - 0.2, y, z);
     group.add(art);
