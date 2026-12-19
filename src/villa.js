@@ -849,8 +849,8 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const seat = box(3.4, 0.5, 1.1, rose);
   seat.position.y = 0.45;
   sofa.add(seat);
-  const back = box(3.4, 0.9, 0.3, rose);
-  back.position.set(0, 0.95, -0.4);
+  const back = box(3.4, 1.05, 0.3, rose);
+  back.position.set(0, 1.02, -0.4);
   sofa.add(back);
   // two back cushions and two throw pillows, so the sofa is not one pink block
   [-0.82, 0.82].forEach((bx) => {
@@ -872,8 +872,11 @@ export function buildVilla({ group, addCollider, toWorld }) {
     sofa.add(sc);
   });
   [-1, 1].forEach((sx) => {
-    const arm = box(0.3, 0.65, 1.1, rose);
-    arm.position.set(sx * 1.65, 0.65, 0);
+    const arm = box(0.32, 0.74, 1.1, rose);
+    arm.position.set(sx * 1.65, 0.7, 0);
+    const armTop = box(0.38, 0.1, 1.16, 0xd9a0a6);
+    armTop.position.set(sx * 1.65, 1.06, 0);
+    sofa.add(armTop);
     sofa.add(arm);
     const cushion = box(0.7, 0.18, 0.8, 0xe8c6c4);
     cushion.position.set(sx * 0.75, 0.78, 0.05);
@@ -929,9 +932,13 @@ export function buildVilla({ group, addCollider, toWorld }) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   })();
-  const rug = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.04, 3.6), new THREE.MeshStandardMaterial({ map: kilimTex, roughness: 0.95 }));
-  rug.position.set(0, 0.22, -2.4);
+  const rug = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.05, 3.6), new THREE.MeshStandardMaterial({ map: kilimTex, roughness: 0.95 }));
+  rug.position.set(0, 0.245, -2.4);
   group.add(rug);
+  // a woven edge band, so the rug has a rim rather than lying as a decal on the boards
+  const rugEdge = new THREE.Mesh(new THREE.BoxGeometry(5.52, 0.03, 3.72), mat(0x6f2f2f));
+  rugEdge.position.set(0, 0.225, -2.4);
+  group.add(rugEdge);
 
   // skirting, so the walls meet the boards instead of floating on them
   const skirtMat = mat(0xece0c6);
@@ -1066,12 +1073,34 @@ export function buildVilla({ group, addCollider, toWorld }) {
   addCollider(pcase.x, pcase.z, 0.6, 1.8);
 
   // something beside the bookcase so it is not a lone box on a wall
-  const sidePlant = palmAt(ROOM_HALF - 0.9, 3.5, 0.75);
-  sidePlant.position.set(ROOM_HALF - 0.9, 0.2, 3.5);
-  group.add(sidePlant);
-  const sidePot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.32, 12), mat(0xa8674a));
-  sidePot.position.set(ROOM_HALF - 0.9, 0.28, 3.5);
-  group.add(sidePot);
+  // a leafy shrub for the corner: broad leaves on short stems, not a fan of fronds
+  const shrub = new THREE.Group();
+  shrub.position.set(ROOM_HALF - 0.95, 0.2, 3.6);
+  const shrubPot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.19, 0.42, 14), mat(0xb07a52));
+  shrubPot.position.y = 0.21;
+  shrub.add(shrubPot);
+  const shrubRim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.27, 0.06, 14), mat(0x9c6a45));
+  shrubRim.position.y = 0.42;
+  shrub.add(shrubRim);
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 12), mat(0x4a3626));
+  soil.position.y = 0.43;
+  shrub.add(soil);
+  const leafCols = [0x3f6b3a, 0x4a7a42, 0x35602f];
+  const leafGeo = new THREE.SphereGeometry(1, 8, 6);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + (i % 3) * 0.2;
+    const up = 0.55 + ((i * 7) % 10) / 10 * 0.75;
+    const leaf = new THREE.Mesh(leafGeo, mat(leafCols[i % 3]));
+    leaf.scale.set(0.1, 0.03, 0.19);
+    leaf.position.set(Math.cos(a) * (0.1 + ((i * 3) % 7) / 20), up, Math.sin(a) * (0.1 + ((i * 5) % 7) / 20));
+    leaf.rotation.set(0.5 * Math.sin(a), -a, 0.35);
+    leaf.castShadow = true;
+    shrub.add(leaf);
+  }
+  const shrubStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.9, 6), mat(0x5a6b3a));
+  shrubStem.position.y = 0.85;
+  shrub.add(shrubStem);
+  group.add(shrub);
 
   const chair = new THREE.Group();
   chair.position.set(3.5, 0, -1.4);
