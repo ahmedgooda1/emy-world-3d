@@ -210,13 +210,13 @@ export function buildVilla({ group, addCollider, toWorld }) {
   // side walls of the plot
   const sideMat = 0xd9c7a4;
   [-1, 1].forEach((sx) => {
-    const wall = box(0.5, 2.0, courtD, sideMat);
-    wall.position.set(sx * (halfW - 0.9), 1.0, (streetZ + houseFrontZ) / 2);
+    // below eye height on purpose: a wall top at 2 m runs dead level with the camera and
+    // draws a bar straight across the painted house from the courtyard
+    const wall = box(0.5, 1.45, courtD, sideMat);
+    wall.position.set(sx * (halfW - 0.9), 0.72, (streetZ + houseFrontZ) / 2);
     group.add(wall);
-    // the coping is the same stone as the wall: a pale cap at eye height cut a white bar
-    // straight across the painted house from the courtyard
-    const cop = box(0.66, 0.14, courtD, 0xcdbb98);
-    cop.position.set(sx * (halfW - 0.9), 2.06, (streetZ + houseFrontZ) / 2);
+    const cop = box(0.66, 0.12, courtD, 0xcdbb98);
+    cop.position.set(sx * (halfW - 0.9), 1.5, (streetZ + houseFrontZ) / 2);
     group.add(cop);
     const p = toWorld(sx * (halfW - 0.9), (streetZ + houseFrontZ) / 2);
     addCollider(p.x, p.z, 0.6, courtD);
