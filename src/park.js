@@ -26,14 +26,14 @@ export function buildPark(place) {
   scene.background = new THREE.Color(0x2e2246);
   scene.fog = new THREE.Fog(0x2e2246, 44, 86);
 
-  scene.add(new THREE.AmbientLight(0xd8c8ff, 0.85));
-  scene.add(new THREE.HemisphereLight(0x8a7ac0, 0x3a3040, 0.7));
+  scene.add(new THREE.AmbientLight(0xe0d0ff, 1.25));
+  scene.add(new THREE.HemisphereLight(0x9a8ad0, 0x4a4050, 0.95));
   const moon = new THREE.DirectionalLight(0xbfd0ff, 0.5);
   moon.position.set(-10, 16, 8);
   scene.add(moon);
 
-  const lawn = m(0x3e5a3c);
-  const path = m(0xc0ae86);
+  const lawn = m(0x4c6a46);
+  const path = m(0xd2bf94);
   const metal = m(0xb0b4bc, { metalness: 0.5, roughness: 0.4 });
   const red = m(0xd04a4a);
   const cream = m(0xf0e4c8);
@@ -65,12 +65,12 @@ export function buildPark(place) {
   box(0, 0.01, 1.0, 4.6, 0.02, D - 2.0, path);
   const apron = new THREE.Mesh(new THREE.CircleGeometry(6.4, 40), path);
   apron.rotation.x = -Math.PI / 2;
-  apron.position.set(0, 0.02, -5.0);
+  apron.position.set(0, 0.02, -6.0);
   scene.add(apron);
 
   // ---- the big wheel, straight down the middle
   const wheel = new THREE.Group();
-  const R = 4.6;
+  const R = 4.2;
   [-0.55, 0.55].forEach((z) => {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.1, 8, 44), cream);
     rim.position.z = z;
@@ -122,18 +122,18 @@ export function buildPark(place) {
     wheel.add(car);
     cars.push(car);
   }
-  wheel.position.set(0, R + 1.5, -6.4);
+  wheel.position.set(0, R + 0.95, -7.6);
   scene.add(wheel);
   // the A-frame legs and the boarding deck
   [-1, 1].forEach((s) => {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, R + 1.6, 8), metal);
-    leg.position.set(s * 1.9, (R + 1.6) / 2, -6.4);
+    leg.position.set(s * 1.9, (R + 1.6) / 2, -7.6);
     leg.rotation.z = s * 0.26;
     scene.add(leg);
   });
-  box(0, 0.55, -6.4, 4.6, 1.1, 2.2, wood);
-  box(0, 1.14, -6.4, 4.8, 0.1, 2.4, cream);
-  [-1.6, 1.6].forEach((x) => box(x, 1.5, -6.4, 0.12, 0.7, 2.2, metal));
+  box(0, 0.55, -7.6, 4.6, 1.1, 2.2, wood);
+  box(0, 1.14, -7.6, 4.8, 0.1, 2.4, cream);
+  [-1.6, 1.6].forEach((x) => box(x, 1.5, -7.6, 0.12, 0.7, 2.2, metal));
 
   // ---- the carousel, off to the left
   const carousel = new THREE.Group();
@@ -146,10 +146,11 @@ export function buildPark(place) {
   const canopy = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.3, 26), red);
   canopy.position.y = 3.6;
   carousel.add(canopy);
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.62, 0.06), i % 2 ? cream : red);
-    stripe.position.set(Math.cos(a) * 2.75, 3.32, Math.sin(a) * 2.75);
+  // the scalloped skirt hangs below the roof edge; it used to poke up through the cone
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.46, 0.06), i % 2 ? cream : red);
+    stripe.position.set(Math.cos(a) * 2.86, 2.86, Math.sin(a) * 2.86);
     stripe.rotation.y = -a + Math.PI / 2;
     carousel.add(stripe);
   }
@@ -163,6 +164,13 @@ export function buildPark(place) {
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), m(0xf0e8dc));
     head.position.set(0.46, 0.34, 0);
     h.add(head);
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.5), m(0xc0453f));
+    saddle.position.set(-0.02, 0.24, 0);
+    h.add(saddle);
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.02, 0.42, 6), m(0x8a5a2a));
+    tail.position.set(-0.52, 0.02, 0);
+    tail.rotation.z = 0.7;
+    h.add(tail);
     const mane = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.06), m(0x8a5a2a));
     mane.position.set(0.34, 0.5, 0);
     h.add(mane);
@@ -175,6 +183,7 @@ export function buildPark(place) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.9, 6), metal);
     pole.position.y = 0.6;
     h.add(pole);
+    h.scale.setScalar(0.85);
     h.position.set(Math.cos(a) * 1.7, 1.05, Math.sin(a) * 1.7);
     h.rotation.y = -a + Math.PI;
     carousel.add(h);
@@ -240,7 +249,7 @@ export function buildPark(place) {
   const lampAt = (x, z) => {
     cyl(x, 1.9, z, 0.07, 0.09, 3.8, dark, 8);
     ball(x, 3.9, z, 0.22, glow(0xffdca0, 1.5));
-    const light = new THREE.PointLight(0xffd8a0, 0.5, 12, 1.4);
+    const light = new THREE.PointLight(0xffd8a0, 0.9, 15, 1.3);
     light.position.set(x, 3.9, z);
     scene.add(light);
   };
