@@ -2057,14 +2057,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     group.add(ud);
   }
   const fridge = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.75, 0.72), mat(0xdfe4e6, { roughness: 0.35, metalness: 0.25 }));
-  fridge.position.set(counterX, 0.88, KIT_CZ + 1.95);
+  fridge.position.set(counterX, 0.88, KIT_CZ + 1.35);
   fridge.castShadow = true;
   group.add(fridge);
   const fridgeSplit = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.02, 0.74), mat(0xa9b0b4, { metalness: 0.4, roughness: 0.4 }));
-  fridgeSplit.position.set(counterX, 1.12, KIT_CZ + 1.95);
+  fridgeSplit.position.set(counterX, 1.12, KIT_CZ + 1.35);
   group.add(fridgeSplit);
   {
-    const p = toWorld(counterX, KIT_CZ + 1.95);
+    const p = toWorld(counterX, KIT_CZ + 1.35);
     addCollider(p.x, p.z, 0.8, 0.8);
   }
   // the table and two chairs, under the pendant lamps
@@ -2111,7 +2111,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
 
   // daylight: one window in the bedroom's west wall, one over the kitchen's worktop
   addSideWindow(1, BED_MID + 2.0, 2.2, 1.5, 1.95);
-  addSideWindow(-1, KIT_CZ + 2.4, 1.8, 1.45, 1.95);
+  addSideWindow(-1, KIT_CZ + 2.65, 1.4, 1.4, 1.95);
 
   // ---- static geometry merge -------------------------------------------------------
   // The villa is built from many small boxes; every one of them is a draw call. Anything that
