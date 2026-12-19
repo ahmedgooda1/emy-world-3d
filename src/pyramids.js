@@ -85,31 +85,32 @@ export function buildPyramids(place) {
   wall(0, H - 0.6, D / 2, doorW, 1.2, 0.6);
 
   // the corbelled ceiling: each course steps in, which is what makes a pyramid inside
-  for (let i = 0; i < 5; i++) {
-    const inset = i * 0.75;
+  for (let i = 0; i < 4; i++) {
+    const inset = i * 0.5;
     [-1, 1].forEach((s) => {
-      const course = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, D - 0.6), sandDark);
-      course.position.set(s * (W / 2 - 0.4 - inset), H - 0.35 - i * 0.7, 0);
+      const course = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, D - 0.6), sand);
+      course.position.set(s * (W / 2 - 0.35 - inset), H - 0.25 - i * 0.5, 0);
       scene.add(course);
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, D - 0.6), sandDark);
+      lip.position.set(s * (W / 2 - 0.7 - inset), H - 0.5 - i * 0.5, 0);
+      scene.add(lip);
     });
   }
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(W - 7.5, 0.5, D - 0.6), sandDark);
-  cap.position.set(0, H - 3.7, 0);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(W - 4.4, 0.4, D - 0.6), sand);
+  cap.position.set(0, H - 2.2, 0);
   scene.add(cap);
+  const roofLight = new THREE.PointLight(0xffd9a8, 0.55, 22, 1.6);
+  roofLight.position.set(0, H - 1.4, 2);
+  scene.add(roofLight);
 
   // a shaft of daylight through a gap high in the ceiling, the light you notice first
-  const shaft = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.1, 1.9, H, 16, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0xffe9c0,
-      transparent: true,
-      opacity: 0.16,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    })
+  const pool = new THREE.Mesh(
+    new THREE.CircleGeometry(2.0, 26),
+    new THREE.MeshBasicMaterial({ color: 0xffe9c0, transparent: true, opacity: 0.22, depthWrite: false })
   );
-  shaft.position.set(0, H / 2, -2.5);
-  scene.add(shaft);
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(0, 0.02, -2.5);
+  scene.add(pool);
   const sun = new THREE.SpotLight(0xfff0d0, 2.2, 26, 0.55, 0.6, 1.2);
   sun.position.set(0, H - 0.4, -2.5);
   sun.target.position.set(0, 0, -2.5);
@@ -141,14 +142,14 @@ export function buildPyramids(place) {
   // wall reliefs: raised panels with rows of carved marks
   [-1, 1].forEach((s) => {
     [-6, 2].forEach((z) => {
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.4, 4.2), sand);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.4, 4.2), m(0x8e6b3c));
       panel.position.set(s * (W / 2 - 0.36), 3.2, z);
       scene.add(panel);
       for (let row = 0; row < 3; row++) {
         for (let col = 0; col < 7; col++) {
           const glyph = new THREE.Mesh(
             new THREE.BoxGeometry(0.06, 0.16 + ((row + col) % 3) * 0.06, 0.3),
-            sandDark
+            m(0x4e3620)
           );
           glyph.position.set(s * (W / 2 - 0.42), 2.4 + row * 0.62, z - 1.6 + col * 0.54);
           scene.add(glyph);
@@ -158,16 +159,19 @@ export function buildPyramids(place) {
   });
 
   // the burial chamber: a platform and the granite sarcophagus on it
-  const platform = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.35, 6.4), sandDark);
+  const platform = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.35, 7.0), sandDark);
   platform.position.set(0, 0.17, -10.2);
   scene.add(platform);
-  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.05, 2.9), granite);
+  const platformEdge = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.08, 7.2), m(0xc9a45c, { metalness: 0.4, roughness: 0.5 }));
+  platformEdge.position.set(0, 0.36, -10.2);
+  scene.add(platformEdge);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.2, 3.4), granite);
   chest.position.set(0, 0.9, -10.2);
   scene.add(chest);
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.16, 3.02), m(0x3b332c));
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.18, 3.52), m(0x3b332c));
   lid.position.set(0, 1.5, -10.2);
   scene.add(lid);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.08, 2.96), m(0x5d5145));
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.1, 3.46), m(0x6d5f4c));
   rim.position.set(0, 1.42, -10.2);
   scene.add(rim);
   // two alabaster jars beside it
