@@ -104,23 +104,29 @@ export function buildUni(place) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(W - 2.4, y + 0.36, 1.85), m(0xb0a288));
     step.position.set(0, (y + 0.36) / 2 - 0.18, z);
     scene.add(step);
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(W - 3.2, 0.1, 0.62), wood);
-    desk.position.set(0, y + 0.72, z - 0.45);
-    scene.add(desk);
-    // a front panel under the desk top, so the row reads as a desk and not a rail
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(W - 3.2, 0.5, 0.07), wood);
-    apron.position.set(0, y + 0.44, z - 0.73);
-    scene.add(apron);
+    // five separate desk units with gaps between them, so a row reads as desks and chairs
     for (let s = -2; s <= 2; s++) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.5), woodDark);
-      leg.position.set(s * 2.9, y + 0.36, z - 0.45);
-      scene.add(leg);
-      const chair = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.1, 0.5), m(0x4a5a6a));
-      chair.position.set(s * 2.9, y + 0.45, z + 0.15);
+      const x = s * 3.1;
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.09, 0.6), wood);
+      desk.position.set(x, y + 0.72, z - 0.45);
+      scene.add(desk);
+      const apron = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.42, 0.06), wood);
+      apron.position.set(x, y + 0.48, z - 0.73);
+      scene.add(apron);
+      [-0.8, 0.8].forEach((o) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.5), woodDark);
+        leg.position.set(x + o, y + 0.36, z - 0.45);
+        scene.add(leg);
+      });
+      const chair = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.09, 0.46), m(0x4a5a6a));
+      chair.position.set(x, y + 0.44, z + 0.16);
       scene.add(chair);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.08), m(0x4a5a6a));
-      back.position.set(s * 2.9, y + 0.7, z + 0.38);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.46, 0.07), m(0x4a5a6a));
+      back.position.set(x, y + 0.68, z + 0.37);
       scene.add(back);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.4, 0.07), m(0x3a4650));
+      post.position.set(x, y + 0.25, z + 0.16);
+      scene.add(post);
     }
   }
 
