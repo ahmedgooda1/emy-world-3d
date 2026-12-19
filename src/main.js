@@ -837,11 +837,14 @@ function enterPlace(id, silent = false) {
     person.play('idle');
     // a marker over the head: in a big room the person is small, and a kid will not hunt for them
     const marker = new THREE.Mesh(
-      new THREE.ConeGeometry(0.16, 0.24, 4),
+      new THREE.ConeGeometry(0.13, 0.2, 4),
       new THREE.MeshBasicMaterial({ color: 0xffb52e, depthWrite: false })
     );
     marker.rotation.x = Math.PI;
-    marker.position.y = 1.74;
+    // the room people are ~1.08 m tall, so the marker sits just over the head: 1.08 + a
+    // two-finger gap + half the cone. 1.74 measured fine in the source and floated half a
+    // metre over his head on the phone, which is what the cafe frame showed.
+    marker.position.y = 1.27;
     person.root.add(marker);
     room.person = { def, char: person, place: id, marker };
     room.hotspot = room.hotspot || { x: 0, z: 0, r: 2 };
@@ -1355,7 +1358,7 @@ function updateInterior(dt) {
     const dPer = Math.hypot(player.root.position.x - per.char.root.position.x, player.root.position.z - per.char.root.position.z);
     // the marker breathes so it reads as a marker and not as a hat
     if (per.marker) {
-      per.marker.position.y = 1.74 + Math.sin(walked * 2.4) * 0.04;
+      per.marker.position.y = 1.27 + Math.sin(walked * 2.4) * 0.02;
       per.marker.rotation.y += dt * 1.6;
     }
     // someone you are talking to looks at you; standing with your back turned reads as scenery
