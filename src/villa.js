@@ -393,7 +393,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   });
   const lanternGlass = new THREE.Mesh(
     new THREE.BoxGeometry(0.16, 0.3, 0.16),
-    new THREE.MeshStandardMaterial({ color: 0xffdcae, emissive: 0xffa94f, emissiveIntensity: 0.4, roughness: 0.55, transparent: true, opacity: 0.8 })
+    new THREE.MeshStandardMaterial({ color: 0xffdcae, emissive: 0xffa94f, emissiveIntensity: 0.26, roughness: 0.55, transparent: true, opacity: 0.8 })
   );
   lanternGlass.position.set(lanternX, 2.35, lanternZ);
   group.add(lanternGlass);
@@ -846,7 +846,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   })();
   const ceil = new THREE.Mesh(
     new THREE.BoxGeometry(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9),
-    new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.95, emissive: 0x2e2418, emissiveIntensity: 1 })
   );
   ceil.position.set(0, ROOM_H, (ROOM_FRONT + ROOM_BACK) / 2 - 0.45);
   group.add(ceil);
@@ -1429,11 +1429,11 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
 
   // the right half of the room: a bookcase, an armchair turned to the sofa, a side table
   const caseGroup = new THREE.Group();
-  caseGroup.position.set(ROOM_HALF - 0.42, 0, 1.9);
+  caseGroup.position.set(ROOM_HALF - 0.66, 0, 1.9);
   // an open case: a solid body buried the books inside it and left a dark slab on the wall
   const caseWood = 0xa8834f;
   const caseBack = box(0.08, 2.2, 1.7, 0x6b4f30);
-  caseBack.position.set(-0.21, 1.1, 0);
+  caseBack.position.set(0.21, 1.1, 0);
   caseGroup.add(caseBack);
   [-1, 1].forEach((sz) => {
     const side = box(0.5, 2.2, 0.06, caseWood);
@@ -1457,14 +1457,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
       const bh = 0.26 + ((sh * 7 + k * 3) % 5) * 0.03;
       const bw = 0.06 + ((sh + k) % 3) * 0.02;
       const bk = box(0.26, bh, bw, bookCols[(sh * 3 + k) % bookCols.length]);
-      bk.position.set(-0.06, shelfY + 0.03 + bh / 2, bz + bw / 2);
+      bk.position.set(-0.07, shelfY + 0.03 + bh / 2, bz + bw / 2);
       caseGroup.add(bk);
       bz += bw + 0.02;
       k += 1;
     }
   }
   group.add(caseGroup);
-  const pcase = toWorld(ROOM_HALF - 0.42, 1.9);
+  const pcase = toWorld(ROOM_HALF - 0.66, 1.9);
   addCollider(pcase.x, pcase.z, 0.6, 1.8);
 
   // something beside the bookcase so it is not a lone box on a wall
@@ -1585,7 +1585,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
 
   // a warm ceiling light, so the room reads from the door
   const roomLight = new THREE.PointLight(0xffdcb0, 19, 13, 2);
-  roomLight.position.set(0, ROOM_H - 0.8, 0.5);
+  roomLight.position.set(0, ROOM_H - 0.5, 0.5);
   group.add(roomLight);
   const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.14, 12), mat(0x3a3028));
   fitting.position.set(0, ROOM_H - 0.55, 0.5);
@@ -1595,17 +1595,17 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const corniceMat = mat(0xe8dcc2, { roughness: 0.92 });
   [-1, 1].forEach((sx) => {
     const c = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, ROOM_FRONT - ROOM_BACK - 0.1), corniceMat);
-    c.position.set(sx * (ROOM_HALF - 0.07), ROOM_H - 0.09, midZ);
+    c.position.set(sx * (ROOM_HALF - 0.07), ROOM_H - 0.22, midZ);
     group.add(c);
   });
   [ROOM_BACK + 0.07, ROOM_FRONT - 0.07].forEach((cz) => {
     const c = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2 - 0.1, 0.16, 0.14), corniceMat);
-    c.position.set(0, ROOM_H - 0.09, cz);
+    c.position.set(0, ROOM_H - 0.22, cz);
     group.add(c);
   });
   // a ceiling rose round the light fitting
   const ceilRose = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.06, 20), corniceMat);
-  ceilRose.position.set(0, ROOM_H - 0.03, 0.5);
+  ceilRose.position.set(0, ROOM_H - 0.145, 0.5);
   group.add(ceilRose);
 
   // two framed pictures over the sofa. A frame with a blank middle reads as a blackboard, so
