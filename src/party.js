@@ -18,10 +18,10 @@ export function buildParty(place) {
   scene.background = new THREE.Color(0x161319);
   scene.fog = new THREE.Fog(0x161319, 28, 48);
 
-  scene.add(new THREE.AmbientLight(0x9a8fb0, 0.5));
-  scene.add(new THREE.HemisphereLight(0x6a5a8a, 0x1a1418, 0.45));
+  scene.add(new THREE.AmbientLight(0xb0a6c8, 1.0));
+  scene.add(new THREE.HemisphereLight(0x9a86c0, 0x2a2028, 0.8));
 
-  const wallMat = m(0x2a2530);
+  const wallMat = m(0x413a4c);
   const dark = m(0x141216);
   const metal = m(0x8a8f96, { metalness: 0.6, roughness: 0.35 });
 
@@ -44,10 +44,10 @@ export function buildParty(place) {
   box(0, H, 0, W, 0.3, D, m(0x1e1a22));
 
   // the stage and its back curtain
-  const stage = box(0, 0.45, -D / 2 + 2.8, 11.5, 0.9, 5.0, m(0x2f2836));
+  const stage = box(0, 0.45, -D / 2 + 2.8, 11.5, 0.9, 5.0, m(0x51465e));
   const lip = box(0, 0.92, -D / 2 + 5.2, 11.5, 0.08, 0.3, metal);
   for (let i = 0; i < 12; i++) {
-    const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 6.6, 8), m(0x4a1a2a));
+    const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 6.6, 8), m(0x7a2438));
     fold.position.set(-5.2 + i * 0.95, 4.0, -D / 2 + 0.75);
     scene.add(fold);
   }
@@ -72,7 +72,7 @@ export function buildParty(place) {
   });
 
   // the DJ booth and the speakers either side of the stage
-  box(0, 1.45, -D / 2 + 2.4, 3.2, 1.1, 0.9, dark);
+  box(0, 1.45, -D / 2 + 2.4, 3.2, 1.1, 0.9, m(0x2e2833));
   box(0, 2.05, -D / 2 + 2.4, 3.4, 0.1, 1.0, metal);
   [-0.8, 0.8].forEach((x) => {
     box(x, 2.15, -D / 2 + 2.4, 0.9, 0.12, 0.7, m(0x3a3a44));
@@ -81,7 +81,7 @@ export function buildParty(place) {
     scene.add(dial);
   });
   [-6.4, 6.4].forEach((x) => {
-    box(x, 1.6, -D / 2 + 2.6, 1.1, 3.2, 1.0, dark);
+    box(x, 1.6, -D / 2 + 2.6, 1.1, 3.2, 1.0, m(0x302a36));
     [-0.7, 0, 0.7].forEach((y) => {
       const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 12), m(0x4a4a52));
       cone.rotation.z = Math.PI / 2;
@@ -147,6 +147,17 @@ export function buildParty(place) {
     const lamp = new THREE.PointLight(0xffd9a0, 0.6, 16, 1.5);
     lamp.position.set(x, 5.2, z);
     scene.add(lamp);
+  });
+
+  [[-4.5, 0xff6ab0, 1.1], [4.5, 0x5ac8ff, 1.1], [0, 0xffd98a, 0.9]].forEach(([x, c, i]) => {
+    const wash = new THREE.PointLight(c, i, 26, 1.3);
+    wash.position.set(x, 5.0, -D / 2 + 6.0);
+    scene.add(wash);
+  });
+  [[-5, 0xffb070, 0.8], [5, 0xc08cff, 0.8]].forEach(([x, c, i]) => {
+    const wash = new THREE.PointLight(c, i, 22, 1.3);
+    wash.position.set(x, 4.4, 3.5);
+    scene.add(wash);
   });
 
   addVestibule(scene, { D, doorW, H: 6.5 });
