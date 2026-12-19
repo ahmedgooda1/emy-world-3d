@@ -279,24 +279,8 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
     glow.position.y = 0.18;
     group.add(glow);
 
-    // a soft ring on the ground under it, so at eight metres it reads as a pickup and not as litter
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.34, 0.52, 20),
-      new THREE.MeshBasicMaterial({
-        color: def.color,
-        transparent: true,
-        opacity: 0.26,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = -y + 0.03;
-    group.add(ring);
-
     scene.add(group);
-    const item = { def, group, glow, ring, mats, baseY: y + 0.18, phase: Math.random() * 6.28, scene };
+    const item = { def, group, glow, mats, baseY: y + 0.18, phase: Math.random() * 6.28, scene };
     live.push(item);
     return item;
   }
@@ -391,10 +375,6 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
       it.glow.scale.setScalar(1.1 + pulse * 0.55);
       it.glow.material.opacity = 0.34 + pulse * 0.3;
       for (const m of it.mats) m.emissiveIntensity = 0.55 + pulse * 0.55;
-      if (it.ring) {
-        it.ring.scale.setScalar(1 + pulse * 0.12);
-        it.ring.material.opacity = 0.18 + pulse * 0.2;
-      }
       const dx = it.group.position.x - playerPos.x;
       const dz = it.group.position.z - playerPos.z;
       if (dx * dx + dz * dz < 1.15 * 1.15) collect(it);
