@@ -20,6 +20,7 @@ import { buildFlat } from './flat.js';
 import { buildBday } from './bday.js';
 import { buildWed } from './wed.js';
 import { buildZoo } from './zoo.js';
+import { buildPark } from './park.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -195,6 +196,8 @@ export function buildInterior(place) {
   if (place.id === 'wed') return buildWed(place);
   // حديقة الحيوانات: the elephant down the middle, the lion on its rock, the giraffe at the rail
   if (place.id === 'zoo') return buildZoo(place);
+  // مدينة الملاهي: the big wheel turning down the middle, the carousel and the little train
+  if (place.id === 'park') return buildPark(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);
