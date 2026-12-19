@@ -587,7 +587,8 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // hinged on the left jamb and swung into the room. Hinged on the right it swung in behind the
   // wall's right segment and could not be seen from the courtyard at all.
   doorLeaf.position.set(DOOR.x0 + 0.07, 0.02, houseFrontZ - 0.12);
-  doorLeaf.rotation.y = -1.30; // about 75 degrees open, so the courtyard sees its face
+  doorLeaf.rotation.y = -1.02; // about 58 degrees open: the leaf's face catches the courtyard light
+                               // and the room sees its panelled side, not a dark slab
   const slab = box(dlW, dlH, dlT, dlWood, { roughness: 0.74 });
   slab.position.set(-dlW / 2, dlH / 2, 0);
   doorLeaf.add(slab);
@@ -601,12 +602,31 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
       doorLeaf.add(panel);
     });
   });
+  // stiles and rails proud of both faces: without them the leaf was two flat rectangles
+  [-1, 1].forEach((sz) => {
+    const fz = sz * (dlT / 2 + 0.008);
+    const lighter = 0x7d5732;
+    [-1, 1].forEach((sx) => {
+      const stile = box(0.075, dlH, 0.016, lighter);
+      stile.position.set(sx < 0 ? -0.037 : -(dlW - 0.037), dlH / 2, fz);
+      doorLeaf.add(stile);
+    });
+    [0.06, dlH * 0.52, dlH - 0.05].forEach((y) => {
+      const rail = box(dlW, 0.07, 0.016, lighter);
+      rail.position.set(-dlW / 2, y, fz);
+      doorLeaf.add(rail);
+    });
+  });
+  // the free edge, catching light: a thin strip down the leading edge of the leaf
+  const edge = box(0.012, dlH - 0.06, dlT + 0.02, 0x8a6238);
+  edge.position.set(-dlW, dlH / 2, 0);
+  doorLeaf.add(edge);
   [-1, 1].forEach((sz) => {
     const plate = box(0.1, 0.24, 0.014, 0xb08b3e, brass);
-    plate.position.set(-(dlW - 0.15), 1.04, sz * (dlT / 2 + 0.012));
+    plate.position.set(-(dlW - 0.15), 1.04, sz * (dlT / 2 + 0.018));
     doorLeaf.add(plate);
     const lever = box(0.13, 0.032, 0.032, 0xb08b3e, brass);
-    lever.position.set(-(dlW - 0.21), 1.04, sz * (dlT / 2 + 0.042));
+    lever.position.set(-(dlW - 0.21), 1.04, sz * (dlT / 2 + 0.048));
     doorLeaf.add(lever);
   });
   group.add(doorLeaf);
@@ -1152,20 +1172,124 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const pshelf = toWorld(ROOM_HALF - 0.55, -3.2);
   addCollider(pshelf.x, pshelf.z, 0.5, 3.0);
 
-  // desk under the window
+  // desk under the window: a top with a lip and a grain, an apron, a drawer with a knob and a
+  // chair pulled up to it. A bare slab on four legs read as a plank across the frame.
+  const deskWood = 0x7a5533;
+  const deskDark = 0x5c3f26;
+  const grainTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8a6238';
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) {
+      const y = Math.random() * 256;
+      g.strokeStyle = `rgba(70,44,22,${0.05 + Math.random() * 0.12})`;
+      g.lineWidth = 0.6 + Math.random() * 1.6;
+      g.beginPath();
+      g.moveTo(0, y);
+      for (let x = 0; x <= 256; x += 24) g.lineTo(x, y + Math.sin(x * 0.03 + i) * 2.4);
+      g.stroke();
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = Math.random() * 256;
+      g.strokeStyle = 'rgba(60,36,18,0.18)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(x, 0);
+      for (let y = 0; y <= 256; y += 24) g.lineTo(x + Math.sin(y * 0.04 + i) * 3, y);
+      g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  })();
+  const deskTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: grainTex, roughness: 0.62 });
   const desk = new THREE.Group();
   desk.position.set(-ROOM_HALF + 1.1, 0, 1.2);
-  const top = box(1.2, 0.1, 2.0, 0x6b4a2e);
-  top.position.y = 0.78;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.055, 1.9), deskTopMat);
+  top.position.y = 0.76;
+  top.castShadow = true;
+  top.receiveShadow = true;
   desk.add(top);
-  [[-0.45, 0.85], [0.45, 0.85], [-0.45, -0.85], [0.45, -0.85]].forEach(([dx, dz]) => {
-    const leg = box(0.09, 0.78, 0.09, 0x5a3f26);
-    leg.position.set(dx, 0.39, dz);
-    desk.add(leg);
+  // a moulded lip round the top edge, so the board is not a paper-thin rectangle
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.03, 1.96), std(deskDark, { roughness: 0.7 }));
+  lip.position.y = 0.727;
+  desk.add(lip);
+  // apron rails under the top
+  const apronFront = box(0.05, 0.11, 1.86, deskDark);
+  apronFront.position.set(0.575, 0.665, 0);
+  desk.add(apronFront);
+  [-1, 1].forEach((sz) => {
+    const apronSide = box(1.14, 0.11, 0.05, deskDark);
+    apronSide.position.set(0, 0.665, sz * 0.905);
+    desk.add(apronSide);
   });
+  // a drawer on the side that faces the room
+  const drawer = box(0.04, 0.15, 0.62, deskWood);
+  drawer.position.set(0.60, 0.66, 0.34);
+  desk.add(drawer);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), mat(0xb08b3e, { metalness: 0.72, roughness: 0.3 }));
+  knob.position.set(0.635, 0.66, 0.34);
+  desk.add(knob);
+  [[-0.5, 0.84], [0.5, 0.84], [-0.5, -0.84], [0.5, -0.84]].forEach(([dx, dz]) => {
+    const leg = box(0.065, 0.7, 0.065, deskDark);
+    leg.position.set(dx, 0.35, dz);
+    desk.add(leg);
+    const foot = box(0.085, 0.05, 0.085, deskDark);
+    foot.position.set(dx, 0.025, dz);
+    desk.add(foot);
+  });
+  // a book left open on it, and a brass reading lamp
+  const deskBookA = box(0.24, 0.035, 0.32, 0x8f2f2c);
+  deskBookA.position.set(-0.05, 0.805, -0.52);
+  deskBookA.rotation.y = 0.18;
+  desk.add(deskBookA);
+  const deskBookB = box(0.22, 0.03, 0.30, 0x2f4a6b);
+  deskBookB.position.set(-0.03, 0.838, -0.5);
+  deskBookB.rotation.y = -0.12;
+  desk.add(deskBookB);
+  const deskLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.03, 16), mat(0xb08b3e, { metalness: 0.7, roughness: 0.35 }));
+  deskLampBase.position.set(-0.28, 0.80, 0.55);
+  desk.add(deskLampBase);
+  const deskLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.34, 10), mat(0xb08b3e, { metalness: 0.7, roughness: 0.35 }));
+  deskLampStem.position.set(-0.28, 0.98, 0.55);
+  desk.add(deskLampStem);
+  const deskLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.16, 18, 1, true), std(0x2f5d52, { roughness: 0.8, side: THREE.DoubleSide }));
+  deskLampShade.position.set(-0.28, 1.20, 0.55);
+  deskLampShade.rotation.x = Math.PI;
+  desk.add(deskLampShade);
   group.add(desk);
   const pdesk = toWorld(-ROOM_HALF + 1.1, 1.2);
   addCollider(pdesk.x, pdesk.z, 1.3, 2.1);
+
+  // the chair pulled up to the desk
+  const deskChair = new THREE.Group();
+  deskChair.position.set(-ROOM_HALF + 2.15, 0, 1.2);
+  deskChair.rotation.y = -Math.PI / 2;
+  const deskSeat = box(0.44, 0.05, 0.42, 0x6b4a2e);
+  deskSeat.position.y = 0.45;
+  deskChair.add(deskSeat);
+  [[-0.18, 0.17], [0.18, 0.17], [-0.18, -0.17], [0.18, -0.17]].forEach(([dx, dz]) => {
+    const cl = box(0.045, 0.45, 0.045, 0x5c3f26);
+    cl.position.set(dx, 0.225, dz);
+    deskChair.add(cl);
+  });
+  [-1, 1].forEach((sx) => {
+    const post = box(0.045, 0.55, 0.045, 0x5c3f26);
+    post.position.set(sx * 0.19, 0.72, -0.185);
+    deskChair.add(post);
+  });
+  [0.86, 1.02].forEach((y, i) => {
+    const slat = box(0.34, i === 0 ? 0.09 : 0.07, 0.03, 0x6b4a2e);
+    slat.position.set(0, y, -0.185);
+    deskChair.add(slat);
+  });
+  group.add(deskChair);
+  const pDeskChair = toWorld(-ROOM_HALF + 2.15, 1.2);
+  addCollider(pDeskChair.x, pchair.z, 0.6, 0.6);
 
   // the right half of the room: a bookcase, an armchair turned to the sofa, a side table
   const caseGroup = new THREE.Group();
