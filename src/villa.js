@@ -1337,9 +1337,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
 
   // skirting, so the walls meet the boards instead of floating on them
   const skirtMat = mat(0xece0c6);
-  [[0, ROOM_HALF - 0.19, ROOM_HALF * 2, 0.06], [0, -ROOM_HALF + 0.19, ROOM_HALF * 2, 0.06]].forEach(([x, z, w, d]) => {
-    const sk = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), skirtMat);
-    sk.position.set(x, 0.24, z);
+  const skFront = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, 0.14, 0.06), skirtMat);
+  skFront.position.set(0, 0.24, ROOM_HALF - 0.19);
+  group.add(skFront);
+  // the back run is interrupted where the bathroom was cut into that wall: left whole it
+  // lay across the bathroom floor as a pale plank 8 cm proud of the tiles
+  [[-ROOM_HALF, -2.75], [0.75, ROOM_HALF]].forEach(([x0, x1]) => {
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.14, 0.06), skirtMat);
+    sk.position.set((x0 + x1) / 2, 0.24, -ROOM_HALF + 0.19);
     group.add(sk);
   });
   [-1, 1].forEach((sx) => {
@@ -2115,9 +2120,25 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const kitHoodCrown = box(0.44, 0.07, 0.44, 0xb4b9bd);
   kitHoodCrown.position.set(counterX, ROOM_H - 0.035, KIT_CZ + 0.7);
   group.add(kitHoodCrown);
-  const splashShelf = box(0.14, 0.04, 4.4, 0xbfa47c);
-  splashShelf.position.set(KIT_X1 - 0.13, 1.6, KIT_CZ - 0.3);
+  const splashShelf = box(0.26, 0.05, 4.4, 0xbfa47c);
+  splashShelf.position.set(KIT_X1 - 0.2, 1.6, KIT_CZ - 0.3);
   group.add(splashShelf);
+  const splashShelf2 = box(0.22, 0.05, 3.2, 0xbfa47c);
+  splashShelf2.position.set(KIT_X1 - 0.18, 2.02, KIT_CZ - 0.6);
+  group.add(splashShelf2);
+  [[0xe6ddd0, 0.16], [0x9fb8b0, 0.12], [0xc9a97c, 0.14], [0xc0483c, 0.11]].forEach(([col, h], k) => {
+    const j2 = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, h, 10), mat(col, { roughness: 0.5 }));
+    j2.position.set(KIT_X1 - 0.18, 2.05 + h / 2, KIT_CZ - 1.5 + k * 0.3);
+    group.add(j2);
+  });
+  const kfHerb = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.14, 10), mat(0xb5875a, { roughness: 0.9 }));
+  kfHerb.position.set(KIT_X1 - 0.2, 1.7, KIT_CZ + 1.5);
+  group.add(kfHerb);
+  [[0, 0.3, 0], [0.07, 0.24, 0.05], [-0.06, 0.22, -0.04]].forEach(([dx, h, dz]) => {
+    const lf = new THREE.Mesh(new THREE.ConeGeometry(0.07, h, 6), mat(0x4f7a46, { roughness: 0.9 }));
+    lf.position.set(KIT_X1 - 0.2 + dx, 1.77 + h / 2, KIT_CZ + 1.5 + dz);
+    group.add(lf);
+  });
   [[0xe6ddd0, 0.12], [0x9fb8b0, 0.1], [0xc9a97c, 0.13]].forEach(([col, h], k) => {
     const j = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, h, 10), mat(col, { roughness: 0.5 }));
     j.position.set(KIT_X1 - 0.13, 1.62 + h / 2, KIT_CZ + 1.4 + k * 0.24);
@@ -2231,17 +2252,17 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   group.add(teaTowel);
   // the front wall beside the door from the living room was bare: a print and a tall plant
   const kfPrint = box(0.9, 0.66, 0.03, 0xf2e8d2);
-  kfPrint.position.set(4.9, 2.05, KIT_Z1 + 0.2);
+  kfPrint.position.set(4.9, 2.05, KIT_Z1 - 0.2);
   group.add(kfPrint);
   const kfArt = box(0.74, 0.5, 0.02, 0x4f7a46);
-  kfArt.position.set(4.9, 2.05, KIT_Z1 + 0.22);
+  kfArt.position.set(4.9, 2.05, KIT_Z1 - 0.18);
   group.add(kfArt);
   const kfPot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 12), mat(0xb5875a, { roughness: 0.9 }));
-  kfPot.position.set(2.5, 0.15, KIT_Z1 + 0.4);
+  kfPot.position.set(2.5, 0.15, KIT_Z1 - 0.4);
   group.add(kfPot);
   [[0, 0.55, 0], [0.16, 0.44, 0.08], [-0.15, 0.42, -0.06], [0.05, 0.38, -0.16]].forEach(([dx, h, dz]) => {
     const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.12, h, 7), mat(0x4f7a46, { roughness: 0.9 }));
-    leaf.position.set(2.5 + dx, 0.3 + h / 2, KIT_Z1 + 0.4 + dz);
+    leaf.position.set(2.5 + dx, 0.3 + h / 2, KIT_Z1 - 0.4 + dz);
     group.add(leaf);
   });
   const kitLight = new THREE.PointLight(0xffdcb0, 10, 8, 2);
@@ -2680,11 +2701,11 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   erG.add(posterArt);
   [-1, 1].forEach((sx) => {
     const cu = box(0.34, 1.9, 0.06, 0xf2e8d2);
-    cu.position.set(5.4 + sx * 1.02, 5.9, -13.72);
+    cu.position.set(4.65 + sx * 1.19, 5.9, -13.72);
     erG.add(cu);
   });
   const erRail = box(2.7, 0.05, 0.05, 0x5a3d26);
-  erRail.position.set(5.4, 6.88, -13.72);
+  erRail.position.set(4.65, 6.88, -13.72);
   erG.add(erRail);
   const erBasket = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.26, 12), mat(0xb5875a, { roughness: 0.98 }));
   erBasket.position.set(2.4, 0.13, -7.9);
@@ -2779,13 +2800,18 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   erCushion.position.set(2.9, 0.5, -8.58);
   erG.add(erCushion);
   // the wardrobe's visible side: panel lines and a top rail, so it is not a bare slab
-  [-0.36, 0, 0.36].forEach((dz) => {
-    const panel = box(0.02, 1.9, 0.02, 0x8a6238);
-    panel.position.set(0.98, 1.05, -7.6 + dz);
-    erG.add(panel);
+  [0.76, 1.84].forEach((wx) => {
+    [-0.36, 0, 0.36].forEach((dz) => {
+      const panel = box(0.02, 1.9, 0.02, 0x8a6238);
+      panel.position.set(wx, 1.05, -7.6 + dz);
+      erG.add(panel);
+    });
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0xc9a45c, { metalness: 0.6, roughness: 0.4 }));
+    knob.position.set(wx + (wx > 1.3 ? 0.03 : -0.03), 1.05, -7.42);
+    erG.add(knob);
   });
-  const wardRail = box(0.06, 0.06, 1.1, 0x7a5533);
-  wardRail.position.set(0.98, 1.95, -7.6);
+  const wardRail = box(0.06, 0.06, 0.5, 0x7a5533);
+  wardRail.position.set(1.3, 2.03, -7.6);
   erG.add(wardRail);
   const erLight = new THREE.PointLight(0xffe6c0, 9, 8, 2);
   erLight.position.set(4.4, 7.9, -10.5);
