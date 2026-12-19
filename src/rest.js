@@ -40,10 +40,13 @@ export function buildRest(place) {
 
   // ---- floor: big warm tiles with a runner of boards down the middle
   box(0, -0.1, 0, W, 0.2, D, tile);
-  for (let i = 0; i < 8; i++) {
-    box(-W / 2 + 1.5 + i * 3.0, 0.005, 0, 0.04, 0.01, D, m(0x9a8a6a));
-  }
-  box(0, 0.01, 1.5, 6.0, 0.02, 9.0, m(0x8a6a44));
+  // grout lines both ways so the floor reads as stone, not a void
+  const grout = m(0x9c8c6c);
+  for (let i = 0; i <= 8; i++) box(-W / 2 + i * 3.0, 0.006, 0, 0.06, 0.012, D, grout);
+  for (let j = 0; j <= 7; j++) box(0, 0.006, -D / 2 + j * 3.0, W, 0.012, 0.06, grout);
+  // a red rug down the middle, from the door to the counter
+  box(0, 0.012, 3.0, 3.4, 0.02, 10.0, m(0x8a4038));
+  box(0, 0.014, 3.0, 2.9, 0.02, 9.5, m(0x9a5040));
 
   // ---- walls
   box(0, H / 2, -D / 2, W, H, 0.4, m(0xa87a5a));
@@ -54,7 +57,13 @@ export function buildRest(place) {
     box((s * (W / 2 + doorW / 2)) / 2, H / 2, D / 2, W / 2 - doorW / 2, H, 0.4, m(0xb08a68));
   });
   box(0, H - 0.5, D / 2, doorW, 1.0, 0.4, m(0xb08a68));
-  box(0, H, 0, W, 0.3, D, m(0x6a4a30));
+  box(0, H, 0, W, 0.3, D, m(0x9a8064));
+  // ceiling downlights over the aisle
+  [[-5, -5], [0, -5], [5, -5], [-5, 3], [0, 3], [5, 3]].forEach(([x, z]) => {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 14), m(0xf4ead2, { emissive: 0xffe6bc, emissiveIntensity: 0.7 }));
+    d.position.set(x, H - 0.18, z);
+    scene.add(d);
+  });
   // wainscot round the room
   [0, Math.PI].forEach(() => {});
   box(-W / 2 + 0.22, 0.6, 0, 0.06, 1.2, D, darkWood);
@@ -159,18 +168,21 @@ export function buildRest(place) {
       chair(x + 0.85, z, -Math.PI / 2);
     }
   };
-  table(-7.0, -3.4, 4);
-  table(-7.0, 1.6, 2);
-  table(-7.0, 6.2, 2);
-  table(-2.2, -4.4, 2);
-  table(-2.2, 0.6, 4);
-  table(-2.2, 5.6, 2);
-  table(2.6, -3.0, 2);
-  table(2.6, 3.0, 4);
-  table(5.6, 7.0, 2);
+  table(-7.6, -4.2, 4);
+  table(-7.6, 0.4, 2);
+  table(-7.6, 5.4, 2);
+  table(-4.4, -6.4, 2);
+  table(-4.4, -1.2, 4);
+  table(-4.4, 3.6, 2);
+  table(0.4, -6.2, 2);
+  table(0.4, -1.4, 4);
+  table(0.4, 4.4, 2);
+  table(4.4, -5.0, 2);
+  table(4.4, 1.0, 4);
+  table(4.4, 6.0, 2);
 
   // ---- pendants over the tables, each with its own warm light
-  const pend = (x, z, y = H - 1.5) => {
+  const pend = (x, z, y = H - 1.5, lit = true) => {
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.4, 4), dark);
     cord.position.set(x, H - 0.7, z);
     scene.add(cord);
@@ -181,14 +193,19 @@ export function buildRest(place) {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
     bulb.position.set(x, y - 0.1, z);
     scene.add(bulb);
-    const l = new THREE.PointLight(0xffdca8, 0.45, 8, 1.6);
-    l.position.set(x, y - 0.2, z);
-    scene.add(l);
+    if (lit) {
+      const l = new THREE.PointLight(0xffdca8, 0.5, 9, 1.6);
+      l.position.set(x, y - 0.2, z);
+      scene.add(l);
+    }
   };
-  [[-7.0, -3.4], [-7.0, 1.6], [-7.0, 6.2], [-2.2, -4.4], [-2.2, 0.6], [-2.2, 5.6], [2.6, -3.0], [2.6, 3.0], [5.6, 7.0]].forEach(([x, z]) => pend(x, z));
-  const fill = new THREE.PointLight(0xffe8c4, 0.5, 24, 1.4);
+  [[-7.6, -4.2], [-7.6, 0.4], [-7.6, 5.4], [-4.4, -6.4], [-4.4, -1.2], [-4.4, 3.6], [0.4, -6.2], [0.4, -1.4], [0.4, 4.4], [4.4, -5.0], [4.4, 1.0], [4.4, 6.0]].forEach(([x, z], i) => pend(x, z, H - 1.5, i % 2 === 0));
+  const fill = new THREE.PointLight(0xffe8c4, 0.55, 24, 1.4);
   fill.position.set(0, 3.6, 3.0);
   scene.add(fill);
+  const fill2 = new THREE.PointLight(0xffe8c4, 0.5, 22, 1.4);
+  fill2.position.set(0, 3.6, -6.0);
+  scene.add(fill2);
 
   // ---- plants by the door, and a host stand
   const plant = (x, z, s = 1) => {
