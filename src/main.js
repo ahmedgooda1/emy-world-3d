@@ -273,11 +273,17 @@ function updateCamera(dt) {
     return;
   }
   player.root.visible = true;
+  // a room the player has walked into: the camera has to stay inside it, or it backs out
+  // through the wall and looks at the house from the street
+  const room = (world.interiors || []).find(
+    (r) => camTarget.x > r.minX && camTarget.x < r.maxX && camTarget.z > r.minZ && camTarget.z < r.maxZ
+  );
+  const baseDist = room ? Math.min(cam.dist, 4.4) : cam.dist;
   const off = new THREE.Vector3(
     Math.sin(cam.yaw) * Math.cos(cam.pitch),
     Math.sin(cam.pitch),
     Math.cos(cam.yaw) * Math.cos(cam.pitch)
-  ).multiplyScalar(cam.dist);
+  ).multiplyScalar(baseDist);
   let desired = camTarget.clone().add(off);
   if (mode === 'street') {
     // pull the camera in to the first wall between it and the player. March outward from the
@@ -287,7 +293,7 @@ function updateCamera(dt) {
     const dir = off.clone().normalize();
     let best = null;
     for (let t = 0.22; t <= 1.0001; t += 0.04) {
-      const probe = camTarget.clone().add(dir.clone().multiplyScalar(cam.dist * t));
+      const probe = camTarget.clone().add(dir.clone().multiplyScalar(baseDist * t));
       if (cameraBlocked(probe)) break;
       best = probe;
     }
@@ -295,11 +301,17 @@ function updateCamera(dt) {
       desired = best;
     } else {
       // nothing free along the line: sit close and above the player rather than inside a wall
-      desired = camTarget.clone().add(dir.clone().multiplyScalar(cam.dist * 0.22));
+      desired = camTarget.clone().add(dir.clone().multiplyScalar(baseDist * 0.22));
       desired.y = camTarget.y + 0.9;
     }
   }
   desired.y = Math.max(desired.y, 1.0);
+  if (room) {
+    // keep the lens inside the four walls and under the ceiling
+    desired.x = THREE.MathUtils.clamp(desired.x, room.minX + 0.45, room.maxX - 0.45);
+    desired.z = THREE.MathUtils.clamp(desired.z, room.minZ + 0.45, room.maxZ - 0.45);
+    desired.y = Math.min(desired.y, room.ceilY - 0.3);
+  }
   if (mode === 'interior' && activeInterior) {
     const b = activeInterior.bounds;
     const cx = THREE.MathUtils.clamp(desired.x, b.minX + 0.4, b.maxX - 0.4);

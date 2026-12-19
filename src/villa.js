@@ -196,7 +196,7 @@ function waterRipples() {
   return waterTex;
 }
 
-export function buildVilla({ group, addCollider, toWorld }) {
+export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const { width, streetZ, houseFrontZ } = VILLA;
   const halfW = width / 2;
 
@@ -619,6 +619,17 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const DOOR_W = 1.9;
   const DOOR_H = 2.5;
   const wallT = 0.35;
+  if (addInterior) {
+    const a = toWorld(-ROOM_HALF, ROOM_BACK);
+    const b = toWorld(ROOM_HALF, ROOM_FRONT);
+    addInterior(
+      Math.min(a.x, b.x),
+      Math.max(a.x, b.x),
+      Math.min(a.z, b.z),
+      Math.max(a.z, b.z),
+      3.9,
+    );
+  }
 
   // floor and ceiling
   // wide pine boards: a flat brown field was the loudest thing in the room from the door

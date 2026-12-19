@@ -223,6 +223,10 @@ function car(color) {
 
 export function buildWorld(scene) {
   const colliders = [];
+  // rooms that are walked into rather than opened with a button. The camera needs their
+  // bounds, or inside the villa it floats back through the wall and above the ceiling.
+  const interiors = [];
+  const addInterior = (minX, maxX, minZ, maxZ, ceilY) => interiors.push({ minX, maxX, minZ, maxZ, ceilY });
   const walkables = [];
   const places = new Map();
   const animated = [];
@@ -313,7 +317,7 @@ export function buildWorld(scene) {
     // out of it, the courtyard, the house and the living room behind it. nothing else in the
     // world is entered by a button any more, and this is the pattern the rest will follow.
     if (p.id === 'villa') {
-      buildVilla({ group, addCollider, toWorld });
+      buildVilla({ group, addCollider, toWorld, addInterior });
       // the gate and the water behind it are the whole front: keep the pavement props out of
       // the sight line, on both kerbs, not just the one the plot stands on
       // the plot is 24 m wide: reserve the whole frontage, not just the gate, or a kerbside
@@ -1338,5 +1342,5 @@ export function buildWorld(scene) {
   const update = (dt) => animated.forEach((fn) => fn(dt));
   if (pendingTex === 0) readyResolve();
 
-  return { colliders, walkables, places, heightAt, update, ready };
+  return { colliders, walkables, places, interiors, heightAt, update, ready };
 }
