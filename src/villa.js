@@ -1215,7 +1215,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   top.receiveShadow = true;
   desk.add(top);
   // a moulded lip round the top edge, so the board is not a paper-thin rectangle
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.03, 1.96), std(deskDark, { roughness: 0.7 }));
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.03, 1.96), mat(deskDark, { roughness: 0.7 }));
   lip.position.y = 0.727;
   desk.add(lip);
   // apron rails under the top
@@ -1257,7 +1257,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const deskLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.34, 10), mat(0xb08b3e, { metalness: 0.7, roughness: 0.35 }));
   deskLampStem.position.set(-0.28, 0.98, 0.55);
   desk.add(deskLampStem);
-  const deskLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.16, 18, 1, true), std(0x2f5d52, { roughness: 0.8, side: THREE.DoubleSide }));
+  const deskLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.16, 18, 1, true), mat(0x2f5d52, { roughness: 0.8, side: THREE.DoubleSide }));
   deskLampShade.position.set(-0.28, 1.20, 0.55);
   deskLampShade.rotation.x = Math.PI;
   desk.add(deskLampShade);
