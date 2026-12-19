@@ -733,9 +733,54 @@ export function buildVilla({ group, addCollider, toWorld }) {
     mull.position.set(-ROOM_HALF + 0.22, winY, 1.2 + sz * winW / 2);
     group.add(mull);
   });
-  const sill = box(0.5, 0.12, winW + 0.4, 0xf2e8d2);
-  sill.position.set(-ROOM_HALF + 0.25, winY - winH / 2 - 0.06, 1.2);
+  const sill = box(0.28, 0.09, winW + 0.3, 0xf2e8d2);
+  sill.position.set(-ROOM_HALF + 0.16, winY - winH / 2 - 0.05, 1.2);
   group.add(sill);
+  // the view through the glass: the courtyard at golden hour. Without it the window was a
+  // white panel onto a solid wall.
+  const viewTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 320;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 200);
+    sky.addColorStop(0, '#f3b96a');
+    sky.addColorStop(0.6, '#f7d49a');
+    sky.addColorStop(1, '#e7b877');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 512, 210);
+    // wall and foliage on the far side of the courtyard
+    g.fillStyle = '#b99a72';
+    g.fillRect(0, 150, 512, 60);
+    g.fillStyle = '#8f7452';
+    g.fillRect(0, 205, 512, 12);
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 37) % 512;
+      const y = 130 + ((i * 53) % 40);
+      g.fillStyle = i % 3 ? 'rgba(74,122,66,0.85)' : 'rgba(58,96,52,0.85)';
+      g.beginPath();
+      g.ellipse(x, y, 26 + (i % 4) * 8, 16 + (i % 3) * 6, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    // pool at the bottom, with a warm reflection band
+    const water = g.createLinearGradient(0, 217, 0, 320);
+    water.addColorStop(0, '#6f9f9a');
+    water.addColorStop(1, '#3f6f72');
+    g.fillStyle = water;
+    g.fillRect(0, 217, 512, 103);
+    g.fillStyle = 'rgba(247,212,154,0.35)';
+    for (let i = 0; i < 9; i++) g.fillRect(20 + i * 56, 224 + (i % 3) * 12, 34, 3);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const view = new THREE.Mesh(
+    new THREE.PlaneGeometry(winW, winH),
+    new THREE.MeshBasicMaterial({ map: viewTex })
+  );
+  view.rotation.y = Math.PI / 2;
+  view.position.set(-ROOM_HALF + 0.1, winY, 1.2);
+  group.add(view);
   // window frame: four sides in teak, a transom and a latch
   [[0, winH / 2 + 0.05, winW + 0.3, 0.1], [0, -winH / 2 - 0.05, winW + 0.3, 0.1]].forEach(([dy, dz, w, h]) => {
     const bar = box(0.12, h, w, 0xbfa47c);
