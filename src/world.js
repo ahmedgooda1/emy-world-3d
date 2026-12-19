@@ -97,7 +97,9 @@ const CFG = {
   uni: { w: 20, d: 14, h: 10, color: 0xe0cba8, kind: 'arches' },
   dorm: { w: 14, d: 12, h: 18, color: 0xd9c6a6, kind: 'tower' },
   ashrafco: { w: 14, d: 12, h: 7, color: 0xc9bba6, kind: 'warehouse' },
-  villa: { w: 14, d: 12, h: 7, color: 0xf0e2c8, kind: 'villa' },
+  // the villa is the one house on the row with a plot: a wide front, set back behind a
+  // walled courtyard with a gate, trees and the pool, so you walk in rather than stand at a door
+  villa: { w: 22, d: 14, h: 9.5, color: 0xf0e2c8, kind: 'villa', band: 1.35, slot: 22, setback: 11 },
   cafe: { w: 12, d: 10, h: 6, color: 0xd9a97a, kind: 'cafe' },
   // the park is a real gateway building now: its painted front is the entrance arch, scaled
   // up off the shopfront band so the arch and its sign read at park-gate size
@@ -245,7 +247,8 @@ export function buildWorld(scene) {
   const WALK = 3.0;
   const GAP = 2.4;
   const DEFAULT_CFG = { w: 14, d: 12, h: 8, color: PALETTE.wall, kind: 'generic' };
-  const widthOf = (pl, cf) => (cf.h > 0 && pl.facade ? Math.min(cf.h, PLATE_BAND_H) * PLATE_ASPECT : cf.w);
+  const widthOf = (pl, cf) =>
+    cf.slot || (cf.h > 0 && pl.facade ? Math.min(cf.h, PLATE_BAND_H) * PLATE_ASPECT : cf.w);
 
   const rowSouth = []; // +Z side, front turned to -Z (toward the road)
   const rowNorth = []; // -Z side, front turned to +Z
@@ -268,7 +271,12 @@ export function buildWorld(scene) {
     for (const it of items) {
       const cxRow = x + it.w / 2;
       const side = facing === 0 ? -1 : 1;
-      layout.set(it.pl.id, { x: cxRow, z: side * (ROAD_HALF + WALK + it.cf.d / 2), facing });
+      // a plot with a courtyard in front sets the house back from the pavement line
+      layout.set(it.pl.id, {
+        x: cxRow,
+        z: side * (ROAD_HALF + WALK + (it.cf.setback || 0) + it.cf.d / 2),
+        facing,
+      });
       x += it.w + GAP;
       streetMaxX = Math.max(streetMaxX, x);
     }
@@ -337,7 +345,7 @@ export function buildWorld(scene) {
     const bandH = PLATE_BAND_H * (cfg.band || 1);
     const plateH = facadeTex ? Math.min(h, bandH) : 0;
     const plateW = plateH * PLATE_ASPECT;
-    const w = facadeTex ? plateW : cfg.w;
+    const w = cfg.slot || (facadeTex ? plateW : cfg.w);
     if (facadeTex) {
       // show only the painted building: no sky strip, no painted pavement
       facadeTex.wrapS = facadeTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -732,14 +740,102 @@ export function buildWorld(scene) {
         break;
       }
       case 'villa': {
-        const pool = new THREE.Mesh(new THREE.BoxGeometry(7, 0.3, 4), mat(0x6fb3d6, { roughness: 0.2, metalness: 0.1 }));
-        pool.position.set(6, 0.05, -(d / 2 + 5)); // garden sits behind the house, off the street
+        // the villa's plot: a walled courtyard in front of the house, entered through a gate on
+        // the pavement line, with trees, a path to the door and the pool beside it. The house
+        // itself is the generic body, set back behind all this.
+        const set = cfg.setback || 0;
+        const frontZ = d / 2 + set; // the pavement line
+        const stone = 0xd8c9a8;
+        const pale = 0xe8dcc0;
+        const lowWall = 1.15;
+
+        // paving over the whole courtyard, and a paler path from the gate to the door
+        const yard = box(w - 0.8, 0.12, set - 0.6, stone);
+        yard.position.set(0, 0.06, d / 2 + set / 2);
+        group.add(yard);
+        const path = box(3.2, 0.14, set - 0.4, pale);
+        path.position.set(0, 0.08, d / 2 + set / 2);
+        group.add(path);
+
+        // the front garden wall, low enough to see the pool and the trees over it, with a gate
+        const gateHalf = 2.4;
+        const segW = (w - 2 * gateHalf) / 2;
+        [-1, 1].forEach((sx) => {
+          const seg = box(segW, lowWall, 0.45, pale);
+          seg.position.set(sx * (gateHalf + segW / 2), lowWall / 2, frontZ - 0.3);
+          group.add(seg);
+          const cop = box(segW + 0.16, 0.14, 0.62, 0xdccdaf);
+          cop.position.set(sx * (gateHalf + segW / 2), lowWall + 0.07, frontZ - 0.3);
+          group.add(cop);
+          const wallW = toWorld(sx * (gateHalf + segW / 2), frontZ - 0.3);
+          addCollider(wallW.x, wallW.z, segW, 0.5);
+
+          // gate pier
+          const pier = box(0.9, 2.7, 0.9, pale);
+          pier.position.set(sx * gateHalf, 1.35, frontZ - 0.3);
+          group.add(pier);
+          const cap = box(1.1, 0.16, 1.1, 0xdccdaf);
+          cap.position.set(sx * gateHalf, 2.76, frontZ - 0.3);
+          group.add(cap);
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mat(0xe6d8ba));
+          ball.position.set(sx * gateHalf, 3.0, frontZ - 0.3);
+          group.add(ball);
+          const pierW = toWorld(sx * gateHalf, frontZ - 0.3);
+          addCollider(pierW.x, pierW.z, 1.0, 1.0);
+
+          // the iron gate, standing open into the courtyard
+          const leaf = new THREE.Group();
+          leaf.position.set(sx * gateHalf, 0, frontZ - 0.35);
+          leaf.rotation.y = sx * 1.15;
+          for (let b = 0; b < 5; b++) {
+            const bar = box(0.05, 2.1, 0.05, 0x2b2a30);
+            bar.position.set(sx * (0.25 + b * 0.32), 1.1, 0);
+            leaf.add(bar);
+          }
+          [0.25, 2.05].forEach((y) => {
+            const rail = box(1.7, 0.06, 0.05, 0x2b2a30);
+            rail.position.set(sx * 1.05, y, 0);
+            leaf.add(rail);
+          });
+          group.add(leaf);
+
+          // side wall down the plot, so the courtyard is enclosed
+          const side = box(0.45, 1.7, set, pale);
+          side.position.set(sx * (w / 2 - 0.25), 0.85, d / 2 + set / 2);
+          group.add(side);
+          const sideCop = box(0.6, 0.14, set, 0xdccdaf);
+          sideCop.position.set(sx * (w / 2 - 0.25), 1.75, d / 2 + set / 2);
+          group.add(sideCop);
+          const sideW = toWorld(sx * (w / 2 - 0.25), d / 2 + set / 2);
+          addCollider(sideW.x, sideW.z, 0.55, set);
+        });
+
+        // the pool, beside the path, with a stone rim you walk around
+        const pool = new THREE.Group();
+        pool.position.set(6.6, 0, d / 2 + set * 0.55);
+        const water = box(6.2, 0.1, 4.0, 0x5fb0d2, { roughness: 0.15, metalness: 0.15 });
+        water.position.y = 0.05;
+        pool.add(water);
+        [[0, 2.2, 6.6, 0.4], [0, -2.2, 6.6, 0.4], [3.3, 0, 0.4, 4.4], [-3.3, 0, 0.4, 4.4]].forEach(([x, z, pw, pd]) => {
+          const rim = box(pw, 0.34, pd, 0xe4d7ba);
+          rim.position.set(x, 0.17, z);
+          pool.add(rim);
+        });
         group.add(pool);
-        const wall = box(w + 6, 1.4, 0.3, 0xe8d9bc);
-        wall.position.set(0, 0.7, -(d / 2 + 8));
-        group.add(wall);
-        const villaWall = toWorld(0, -(d / 2 + 8));
-        addCollider(villaWall.x, villaWall.z, w + 6, 0.4);
+        const poolW = toWorld(6.6, d / 2 + set * 0.55);
+        addCollider(poolW.x, poolW.z, 6.8, 4.6);
+
+        // trees in the courtyard: two either side of the path
+        [[-6.6, 0.45], [6.4, 0.85], [-7.6, 0.85]].forEach(([lx, tz]) => {
+          const tw = toWorld(lx, d / 2 + set * tz);
+          streetTree(tw.x, tw.z, 5.0);
+        });
+
+        // a lamp on the house wall beside the door
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), mat(0xffe3b0, { emissive: 0xffb347, emissiveIntensity: 1.2 }));
+        const doorLamp = toWorld(2.6, d / 2 + 0.4);
+        lamp.position.set(2.6, 2.9, d / 2 + 0.3);
+        group.add(lamp);
         break;
       }
       case 'cafe': {
