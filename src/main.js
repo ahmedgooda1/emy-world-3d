@@ -7,6 +7,7 @@ import { buildInterior } from './interiors.js';
 import { createCollectibles, TOTAL as FOUND_TOTAL } from './collectibles.js';
 import { createRide } from './ride.js';
 import * as sound from './sound.js';
+import { createDayNight } from './daynight.js';
 
 await document.fonts.load('700 64px Tajawal').catch(() => {});
 
@@ -122,6 +123,9 @@ scene.add(fill);
 const bounce = new THREE.DirectionalLight(0xffc08a, 0.95);
 bounce.position.set(34, 26, 88);
 scene.add(bounce);
+
+// the clock: sun arc, sky bands, fog and every outdoor light strength come from one hour value
+const dayNight = createDayNight({ scene, sun, hemi, fill, bounce, sky, sunDisc, sunHaze, sunDir: SUN_DIR, renderer });
 
 // distant city silhouette, so the horizon reads as Cairo and not empty sand
 const skyline = new THREE.Group();
@@ -404,7 +408,16 @@ function updateCamera(dt) {
 // audio has to be born from a gesture: this runs on the first tap, and again on any tap after the
 // phone suspends the context, so sound is there on the first press rather than the second
 ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((ev) => {
-  window.addEventListener(ev, () => sound.unlock(), { passive: true, capture: true });
+  window.addEventListener(
+    ev,
+    () => {
+      sound.unlock();
+      // a fresh load never entered or left a building, so the bed has to be set here or the
+      // street is silent until the first door
+      sound.setScene(state.inside || null);
+    },
+    { passive: true, capture: true }
+  );
 });
 
 const input = { x: 0, y: 0, active: false };
@@ -551,6 +564,7 @@ function saveGame() {
         z: player.root.position.z,
         inside: state.inside,
         cam: camMode,
+        hour: dayNight.hour,
         introSeen: state.introSeen,
         savedAt: Date.now(),
       })
@@ -581,6 +595,7 @@ function applySave(d) {
   collectibles.setFound(state.found);
   state.introSeen = !!d.introSeen;
   if (d.cam) setCamMode(d.cam, true);
+  dayNight.restore(d.hour);
   if (typeof d.x === 'number' && typeof d.z === 'number') {
     player.root.position.set(d.x, world.heightAt(d.x, d.z), d.z);
     emy.root.position.set(d.x + 1.2, world.heightAt(d.x + 1.2, d.z + 1.4), d.z + 1.4);
@@ -1079,6 +1094,7 @@ function tick() {
   }
 
   sound.tick();
+  dayNight.update(dt);
   updateCamera(dt);
   player.mixer.update(dt);
   emy.mixer.update(dt);
@@ -1156,7 +1172,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
+window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
