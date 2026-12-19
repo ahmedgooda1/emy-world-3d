@@ -48,10 +48,14 @@ export function buildAirport(place) {
 
   // the window wall down the left side: mullions, a bright sky beyond, apron and a tail fin
   const skyMat = new THREE.MeshBasicMaterial({ color: 0xdceaf4 });
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(D - 2, H - 1.4), skyMat);
+  // the sky sits well beyond the apron, so the apron and the aircraft show through the glass
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(60, 26), skyMat);
   sky.rotation.y = Math.PI / 2;
-  sky.position.set(-W / 2 + 0.1, H / 2 + 0.2, 0);
+  sky.position.set(-W / 2 - 26, 7, 0);
   scene.add(sky);
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(24, 0.2, 40), m(0x9c9c96));
+  ground.position.set(-W / 2 - 12, -0.1, 0);
+  scene.add(ground);
   for (let i = 0; i < 8; i++) {
     const mull = new THREE.Mesh(new THREE.BoxGeometry(0.24, H - 1.4, 0.18), m(0xb8b2a6));
     mull.position.set(-W / 2 + 0.3, H / 2 + 0.2, -D / 2 + 1.6 + i * 2.6);
