@@ -2116,7 +2116,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const BA_CX = (BA_X0 + BA_X1) / 2, BA_CZ = (BA_Z0 + BA_Z1) / 2;
   const tileWall = 0xe4e9e7;
   const baFloor = box(BA_X1 - BA_X0, 0.02, BA_Z1 - BA_Z0, 0xd3d9d8);
-  baFloor.position.set(BA_CX, 0.135, BA_CZ);
+  baFloor.position.set(BA_CX, 0.215, BA_CZ);
   group.add(baFloor);
   // partition down the west side
   const baWest = box(0.1, ROOM_H, BA_Z1 - BA_Z0, tileWall);
