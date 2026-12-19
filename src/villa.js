@@ -662,7 +662,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
   group.add(floor);
   // the ceiling stops behind the painted veranda wall: a slab that reaches the wall plane
   // pokes through the painting and reads as a cream bar across the arches from the courtyard
-  const ceil = box(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9, 0xe4d4b4);
+  const ceil = box(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9, 0xd9c6a4);
   ceil.position.set(0, ROOM_H, (ROOM_FRONT + ROOM_BACK) / 2 - 0.45);
   group.add(ceil);
 
@@ -672,16 +672,26 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const wallDepth = ROOM_FRONT - ROOM_BACK;
   const midZ = (ROOM_FRONT + ROOM_BACK) / 2;
 
+  // the room's walls carry the same lime plaster as the outside: flat colour under one warm
+  // ceiling light read as painted cardboard
+  const roomWallTex = plaster().clone();
+  roomWallTex.needsUpdate = true;
+  roomWallTex.wrapS = roomWallTex.wrapT = THREE.RepeatWrapping;
+  roomWallTex.repeat.set(1.1, 0.9);
+  const roomWallMat = new THREE.MeshStandardMaterial({ map: roomWallTex, color: 0xffffff, roughness: 0.95 });
+
   // side and back walls
   [-1, 1].forEach((sx) => {
-    const wall = box(wallT, H, wallDepth, wallCol);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, wallDepth), roomWallMat);
     wall.position.set(sx * ROOM_HALF, H / 2, midZ);
+    wall.receiveShadow = true;
     group.add(wall);
     const p = toWorld(sx * ROOM_HALF, midZ);
     addCollider(p.x, p.z, wallT + 0.1, wallDepth);
   });
-  const backWall = box(ROOM_HALF * 2, H, wallT, wallCol);
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, H, wallT), roomWallMat);
   backWall.position.set(0, H / 2, ROOM_BACK);
+  backWall.receiveShadow = true;
   group.add(backWall);
   const pb = toWorld(0, ROOM_BACK);
   addCollider(pb.x, pb.z, ROOM_HALF * 2, wallT + 0.1);
@@ -734,6 +744,25 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const back = box(3.4, 0.9, 0.3, rose);
   back.position.set(0, 0.95, -0.4);
   sofa.add(back);
+  // two back cushions and two throw pillows, so the sofa is not one pink block
+  [-0.82, 0.82].forEach((bx) => {
+    const bc = box(1.5, 0.72, 0.2, 0xd9a0a6);
+    bc.position.set(bx, 1.02, -0.24);
+    bc.rotation.x = -0.06;
+    sofa.add(bc);
+  });
+  [[-1.05, 0x2f5a6a], [1.05, 0xd8b878]].forEach(([bx, c]) => {
+    const pil = box(0.44, 0.44, 0.16, c);
+    pil.position.set(bx, 0.86, -0.1);
+    pil.rotation.z = 0.12 * Math.sign(bx);
+    sofa.add(pil);
+  });
+  // seat cushions split in two
+  [-0.82, 0.82].forEach((bx) => {
+    const sc = box(1.52, 0.16, 1.0, 0xd9a0a6);
+    sc.position.set(bx, 0.76, 0.02);
+    sofa.add(sc);
+  });
   [-1, 1].forEach((sx) => {
     const arm = box(0.3, 0.65, 1.1, rose);
     arm.position.set(sx * 1.65, 0.65, 0);
@@ -931,7 +960,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
   group.add(fan);
 
   // a warm ceiling light, so the room reads from the door
-  const roomLight = new THREE.PointLight(0xffdcb0, 22, 16, 2);
+  const roomLight = new THREE.PointLight(0xffdcb0, 12, 16, 2);
   roomLight.position.set(0, ROOM_H - 0.8, 0.5);
   group.add(roomLight);
   const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.14, 12), mat(0x3a3028));
