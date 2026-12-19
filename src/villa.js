@@ -716,7 +716,8 @@ export function buildVilla({ group, addCollider, toWorld }) {
   // the painted living room, hung on the back wall as a picture
   const livingTex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'art/villa_living.webp');
   livingTex.colorSpace = THREE.SRGBColorSpace;
-  const picW = 4.2;
+  // a picture on the wall, not a doorway: at 4.2 m it read as a portal into another room
+  const picW = 2.6;
   const picH = picW / 1.5;
   const pic = new THREE.Mesh(
     new THREE.PlaneGeometry(picW, picH),
@@ -724,14 +725,40 @@ export function buildVilla({ group, addCollider, toWorld }) {
     // doorway and becomes the brightest object in the courtyard
     new THREE.MeshStandardMaterial({ map: livingTex, roughness: 0.92, metalness: 0 })
   );
-  pic.position.set(0, 2.2, ROOM_BACK + 0.2);
+  pic.position.set(0, 2.35, ROOM_BACK + 0.2);
   group.add(pic);
   const frameMat = mat(0x6b4a2e);
   [[0, picH / 2 + 0.07, picW + 0.3, 0.14], [0, -picH / 2 - 0.07, picW + 0.3, 0.14]].forEach(([x, y, w, h]) => {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), frameMat);
-    bar.position.set(x, 2.2 + y, ROOM_BACK + 0.22);
+    bar.position.set(x, 2.35 + y, ROOM_BACK + 0.22);
     group.add(bar);
   });
+
+  // sideboard under the picture
+  const sb = new THREE.Group();
+  sb.position.set(0, 0, ROOM_BACK + 0.55);
+  const sbBody = box(2.6, 0.82, 0.62, 0x6b4a2e);
+  sbBody.position.y = 0.55;
+  sb.add(sbBody);
+  const sbTop = box(2.72, 0.07, 0.68, 0x7d5a38);
+  sbTop.position.y = 0.99;
+  sb.add(sbTop);
+  [-1, 1].forEach((sx) => {
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+    knob.position.set(sx * 0.32, 0.6, 0.33);
+    sb.add(knob);
+  });
+  [[-0.9, 0x8a6a4a, 0.34], [-0.5, 0x2f5a6a, 0.3], [0.7, 0x8a3a4a, 0.28]].forEach(([bx, c, h]) => {
+    const bk = box(0.1, h, 0.22, c);
+    bk.position.set(bx, 1.06 + h / 2, 0);
+    sb.add(bk);
+  });
+  const sbVase = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.09, 0.34, 10), mat(0x9fb0a8, { roughness: 0.5 }));
+  sbVase.position.set(0.25, 1.2, 0);
+  sb.add(sbVase);
+  group.add(sb);
+  const psb = toWorld(0, ROOM_BACK + 0.55);
+  addCollider(psb.x, psb.z, 2.7, 0.7);
 
   // ---------------------------------------------------------------- furniture
   // rose sofa facing the window
