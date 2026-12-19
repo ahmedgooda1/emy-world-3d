@@ -45,8 +45,8 @@ const SURFACE = {
   tile: { filter: 'bandpass', freq: 1500, q: 1.0, decay: 0.085, gain: 0.5, thump: 0 },
   stone: { filter: 'bandpass', freq: 1050, q: 0.9, decay: 0.11, gain: 0.55, thump: 95 },
   wood: { filter: 'lowpass', freq: 760, q: 0.7, decay: 0.105, gain: 0.55, thump: 140 },
-  carpet: { filter: 'lowpass', freq: 400, q: 0.6, decay: 0.07, gain: 0.4, thump: 0 },
-  sand: { filter: 'highpass', freq: 1700, q: 0.6, decay: 0.125, gain: 0.32, thump: 0 },
+  carpet: { filter: 'lowpass', freq: 400, q: 0.6, decay: 0.07, gain: 0.4, thump: 110, thumpGain: 0.1 },
+  sand: { filter: 'highpass', freq: 1700, q: 0.6, decay: 0.125, gain: 0.32, thump: 90, thumpGain: 0.05 },
   street: { filter: 'bandpass', freq: 880, q: 0.8, decay: 0.1, gain: 0.42, thump: 70 },
 };
 
@@ -85,7 +85,7 @@ function noiseHit(spec, when, level) {
   f.Q.value = spec.q;
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, when);
-  g.gain.linearRampToValueAtTime(spec.gain * level, when + 0.006);
+  g.gain.linearRampToValueAtTime(Math.min(1, spec.gain * level * 4), when + 0.006);
   g.gain.exponentialRampToValueAtTime(0.0001, when + spec.decay);
   src.connect(f);
   f.connect(g);
