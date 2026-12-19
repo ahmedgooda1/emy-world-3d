@@ -52,6 +52,14 @@ export function buildCinema(place) {
   walkLight.position.set(0, H - 1.8, 8.4);
   scene.add(walkLight);
 
+  // and a runner, so the walkway the door opens onto has an edge instead of being a dark void
+  const runnerEdge = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.02, 5.4), m(0xb9a06a));
+  runnerEdge.position.set(0, 0.01, 9.25);
+  scene.add(runnerEdge);
+  const runner = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.03, 5.26), m(0x6b2730));
+  runner.position.set(0, 0.025, 9.25);
+  scene.add(runner);
+
   // the screen: the light in the auditorium comes off it
   const sc = document.createElement('canvas');
   sc.width = 128;
