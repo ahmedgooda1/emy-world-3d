@@ -526,14 +526,16 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const panelWood = 0x6b4a2e;
   const brass = { roughness: 0.32, metalness: 0.72 };
   const doorLeaf = new THREE.Group();
-  doorLeaf.position.set(DOOR.x1 - 0.07, 0.02, houseFrontZ - 0.12);
-  doorLeaf.rotation.y = 1.30; // open about 75 degrees, so the courtyard sees its face, not its edge
+  // hinged on the left jamb and swung into the room. Hinged on the right it swung in behind the
+  // wall's right segment and could not be seen from the courtyard at all.
+  doorLeaf.position.set(DOOR.x0 + 0.07, 0.02, houseFrontZ - 0.12);
+  doorLeaf.rotation.y = -1.30; // about 75 degrees open, so the courtyard sees its face
   const slab = box(dlW, dlH, dlT, dlWood, { roughness: 0.74 });
-  slab.position.set(dlW / 2, dlH / 2, 0);
+  slab.position.set(-dlW / 2, dlH / 2, 0);
   doorLeaf.add(slab);
   [
-    [dlW * 0.6, dlH * 0.3, dlW / 2, dlH * 0.3],
-    [dlW * 0.6, dlH * 0.4, dlW / 2, dlH * 0.72],
+    [dlW * 0.6, dlH * 0.3, -dlW / 2, dlH * 0.3],
+    [dlW * 0.6, dlH * 0.4, -dlW / 2, dlH * 0.72],
   ].forEach(([pw, ph, px, py]) => {
     [-1, 1].forEach((sz) => {
       const panel = box(pw, ph, 0.022, panelWood, { roughness: 0.8 });
@@ -543,10 +545,10 @@ export function buildVilla({ group, addCollider, toWorld }) {
   });
   [-1, 1].forEach((sz) => {
     const plate = box(0.1, 0.24, 0.014, 0xb08b3e, brass);
-    plate.position.set(dlW - 0.15, 1.04, sz * (dlT / 2 + 0.012));
+    plate.position.set(-(dlW - 0.15), 1.04, sz * (dlT / 2 + 0.012));
     doorLeaf.add(plate);
     const lever = box(0.13, 0.032, 0.032, 0xb08b3e, brass);
-    lever.position.set(dlW - 0.21, 1.04, sz * (dlT / 2 + 0.042));
+    lever.position.set(-(dlW - 0.21), 1.04, sz * (dlT / 2 + 0.042));
     doorLeaf.add(lever);
   });
   group.add(doorLeaf);
