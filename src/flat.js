@@ -28,7 +28,7 @@ export function buildFlat(place) {
   scene.add(lampLight);
 
   const wall = m(0xe0d6c6);
-  const floorMat = m(0xa87c52);
+  const floorMat = m(0x9c7a58);
   const wood = m(0x8a6440);
   const darkWood = m(0x543c26);
   const white = m(0xf0ece2);
@@ -260,7 +260,11 @@ export function buildFlat(place) {
   pic(W / 2 - 0.18, 2.3, 3.4, -Math.PI / 2, 1.0, 0.8, 0x8a5a4a);
   pic(-W / 2 + 0.18, 2.3, 2.0, Math.PI / 2, 0.9, 0.7, 0x4a6a8a);
 
-  addVestibule(scene, { D, doorW, H: 3.6, floorColor: 0xa87c52 });
+  // a runner from the door to the sofa, so the entry half of the floor is not bare
+  box(-0.4, 0.012, 4.6, 1.5, 0.02, 3.2, m(0x6a5a48));
+  box(-0.4, 0.014, 4.6, 1.2, 0.02, 2.8, m(0x7a6a54));
+
+  addVestibule(scene, { D, doorW, H: 3.6, floorColor: 0x9c7a58 });
 
   const hotspot = new THREE.Group();
   hotspot.position.set(0.2, 0, -D / 2 + 2.6);
