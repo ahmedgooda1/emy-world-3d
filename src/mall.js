@@ -126,6 +126,16 @@ export function buildMall(place) {
     const sill = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 4.0), metal);
     sill.position.set(x - side * 0.15, y0 + 0.06, z);
     scene.add(sill);
+    // the shop behind the glass: a dim back wall, a lit strip and a shelf
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.1, h, 4.0), new THREE.MeshBasicMaterial({ color: 0x2a2520 }));
+    back.position.set(x - side * 2.3, y0 + h / 2, z);
+    scene.add(back);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 3.6), new THREE.MeshBasicMaterial({ color: 0xffe6b4 }));
+    strip.position.set(x - side * 2.2, y0 + h - 0.5, z);
+    scene.add(strip);
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 3.6), m(0x6a6055));
+    shelf.position.set(x - side * 1.9, y0 + 1.0, z);
+    scene.add(shelf);
   };
   [-1, 1].forEach((side) => {
     for (let z = -D / 2 + 3.6; z <= D / 2 - 3.6; z += 4.4) {
@@ -149,23 +159,27 @@ export function buildMall(place) {
     esc.add(step);
   }
   [-1, 1].forEach((s) => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, run), glass);
-    rail.position.set(s * 1.1, UPPER / 2 + 0.6, run / 2);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, run + 0.6), metal);
+    rail.position.set(s * 1.1, UPPER / 2 + 1.0, run / 2);
     rail.rotation.x = -Math.atan2(UPPER, run);
     esc.add(rail);
+    const balustrade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.85, run + 0.6), m(0x3a3a3a));
+    balustrade.position.set(s * 1.12, UPPER / 2 + 0.55, run / 2);
+    balustrade.rotation.x = -Math.atan2(UPPER, run);
+    esc.add(balustrade);
   });
   scene.add(esc);
 
   // planters and a bench in the middle of the ground floor
-  [-6, 0, 6].forEach((z) => {
+  [[-5.2, -6], [5.2, 6], [-5.2, 5], [5.2, -5]].forEach(([px, z]) => {
     const box = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.7, 0.7, 12), m(0xb0a892));
-    box.position.set(0, 0.35, z);
+    box.position.set(px, 0.35, z);
     scene.add(box);
     const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 12), m(0x3f3226));
-    soil.position.set(0, 0.72, z);
+    soil.position.set(px, 0.72, z);
     scene.add(soil);
     const bush = new THREE.Mesh(new THREE.SphereGeometry(0.72, 10, 8), m(0x3f6a3a));
-    bush.position.set(0, 1.15, z);
+    bush.position.set(px, 1.15, z);
     bush.scale.set(1, 0.85, 1);
     scene.add(bush);
   });

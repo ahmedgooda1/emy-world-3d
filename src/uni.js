@@ -84,6 +84,9 @@ export function buildUni(place) {
     line.position.set(-2.6 + i * 1.3, 3.7 - i * 0.42, -D / 2 + 0.44);
     scene.add(line);
   }
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.1, 0.3), woodDark);
+  tray.position.set(0, 1.66, -D / 2 + 0.42);
+  scene.add(tray);
   const lectern = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.6), woodDark);
   lectern.position.set(3.6, 0.4 + 0.55, -D / 2 + 2.4);
   scene.add(lectern);
@@ -104,6 +107,10 @@ export function buildUni(place) {
     const desk = new THREE.Mesh(new THREE.BoxGeometry(W - 3.2, 0.1, 0.62), wood);
     desk.position.set(0, y + 0.72, z - 0.45);
     scene.add(desk);
+    // a front panel under the desk top, so the row reads as a desk and not a rail
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(W - 3.2, 0.5, 0.07), wood);
+    apron.position.set(0, y + 0.44, z - 0.73);
+    scene.add(apron);
     for (let s = -2; s <= 2; s++) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.5), woodDark);
       leg.position.set(s * 2.9, y + 0.36, z - 0.45);
