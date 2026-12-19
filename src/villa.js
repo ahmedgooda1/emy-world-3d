@@ -343,19 +343,19 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const vineLeafA = mat(0x3f6b38, { roughness: 0.9 });
   const vineLeafB = mat(0x4f7a44, { roughness: 0.9 });
   const vineBloom = mat(0xb03a6a, { roughness: 0.85 });
-  for (let i = 0; i < 54; i++) {
-    const t = i / 53;
+  for (let i = 0; i < 76; i++) {
+    const t = i / 75;
     // a wedge that is wide at the ground and thins as it climbs
-    const y = 0.45 + t * 3.6;
+    const y = 0.4 + t * 2.7;
     const spread = 1.25 * (1 - t * 0.72);
     const off = Math.sin(i * 2.3) * spread + Math.sin(i * 0.7) * 0.25;
-    const r = 0.11 + ((i * 7) % 6) * 0.026;
+    const r = 0.062 + ((i * 7) % 6) * 0.015;
     const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 6, 4), i % 2 ? vineLeafA : vineLeafB);
     leaf.position.set(-5.9 + off, y, archFaceZ - 0.14 - ((i * 3) % 5) * 0.055);
     leaf.scale.set(1, 0.8, 0.62);
     group.add(leaf);
-    if (i % 4 === 1) {
-      const bloom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.6, 5, 4), vineBloom);
+    if (i % 5 === 2) {
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.55, 5, 4), vineBloom);
       bloom.position.set(-5.9 + off + 0.1, y + 0.1, archFaceZ - 0.24);
       group.add(bloom);
     }
