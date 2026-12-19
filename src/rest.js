@@ -127,9 +127,14 @@ export function buildRest(place) {
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.07, 0.44), darkWood);
     seat.position.y = 0.45;
     g.add(seat);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.46, 0.06), darkWood);
-    back.position.set(0, 0.7, -0.2);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, 0.06), darkWood);
+    back.position.set(0, 0.88, -0.2);
     g.add(back);
+    for (let i = 0; i < 3; i++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), darkWood);
+      sp.position.set(-0.16 + i * 0.16, 0.66, -0.2);
+      g.add(sp);
+    }
     for (let i = 0; i < 4; i++) {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 6), dark);
       leg.position.set(i < 2 ? -0.17 : 0.17, 0.22, i % 2 ? -0.17 : 0.17);
@@ -142,10 +147,15 @@ export function buildRest(place) {
   const table = (x, z, seats = 2) => {
     // the cloth falls over the table top
     box(x, 0.72, z, 1.3, 0.06, 1.3, cloth);
-    box(x, 0.45, z, 1.16, 0.5, 1.16, cloth);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.7, 8), dark);
-    leg.position.set(x, 0.35, z);
+    box(x, 0.58, z, 1.0, 0.24, 1.0, cloth);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.46, 8), dark);
+    leg.position.set(x, 0.23, z);
     scene.add(leg);
+    [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]].forEach(([dx, dz]) => {
+      const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.46, 6), dark);
+      fl.position.set(x + dx, 0.23, z + dz);
+      scene.add(fl);
+    });
     // a candle and two settings
     const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.18, 8), cloth);
     candle.position.set(x, 0.84, z);
@@ -174,9 +184,8 @@ export function buildRest(place) {
   table(-4.4, -6.4, 2);
   table(-4.4, -1.2, 4);
   table(-4.4, 3.6, 2);
-  table(0.4, -6.2, 2);
-  table(0.4, -1.4, 4);
-  table(0.4, 4.4, 2);
+  table(-1.6, -6.2, 2);
+  table(-1.6, -1.4, 4);
   table(4.4, -5.0, 2);
   table(4.4, 1.0, 4);
   table(4.4, 6.0, 2);
@@ -186,7 +195,7 @@ export function buildRest(place) {
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.4, 4), dark);
     cord.position.set(x, H - 0.7, z);
     scene.add(cord);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.28, 14, 1, true), brass);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.26, 14, 1, true), brass);
     shade.position.set(x, y, z);
     shade.material.side = THREE.DoubleSide;
     scene.add(shade);
@@ -199,7 +208,7 @@ export function buildRest(place) {
       scene.add(l);
     }
   };
-  [[-7.6, -4.2], [-7.6, 0.4], [-7.6, 5.4], [-4.4, -6.4], [-4.4, -1.2], [-4.4, 3.6], [0.4, -6.2], [0.4, -1.4], [0.4, 4.4], [4.4, -5.0], [4.4, 1.0], [4.4, 6.0]].forEach(([x, z], i) => pend(x, z, H - 1.5, i % 2 === 0));
+  [[-7.6, -4.2], [-7.6, 0.4], [-7.6, 5.4], [-4.4, -6.4], [-4.4, -1.2], [-4.4, 3.6], [-1.6, -6.2], [-1.6, -1.4], [4.4, -5.0], [4.4, 1.0], [4.4, 6.0]].forEach(([x, z], i) => pend(x, z, H - 1.5, i % 2 === 0));
   const fill = new THREE.PointLight(0xffe8c4, 0.55, 24, 1.4);
   fill.position.set(0, 3.6, 3.0);
   scene.add(fill);
