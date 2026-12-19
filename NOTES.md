@@ -32,3 +32,8 @@ cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
 - Outside: city blocks on a ground plane far below (raised once so they show over the parapet), lit window bands on the near blocks, the Nile as a ribbon, a horizon band.
 - Verified in two frames at phone size: the deck reads, the city shows over the rail.
 - One-pass items: (1) the view out is still pale and milky - the glass tint plus a pale sky washes the city; strengthen with closer/taller blocks and a warmer horizon band. (2) A hard bright line where the ceiling cylinder meets the glass ring.
+
+## أشرفكو للدهانات (ashrafco)
+- Paint warehouse: five bays of steel shelving stacked with coloured tins (each with a steel lid), a colour-fan wall of swatch cards, a mixing bench with the shaker and a scale, a counter with a till and a fan deck, stacked tins and buckets on the floor, a roller trolley, a ladder, a pallet of boxes, paint splashes on the concrete, strip lights.
+- Second pass: the wall by the door was bare, so a colour-chart board, a brush bin and a roller rack went in, plus a shelf of tins and a stack of buckets on the front wall.
+- One-pass item: the front wall right of the colour board still has a long bare stretch in the corner view; dress it or bring the shelves further along when the building gets its final pass.

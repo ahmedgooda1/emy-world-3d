@@ -13,6 +13,7 @@ import { buildAirport } from './airport.js';
 import { buildTrain } from './train.js';
 import { buildTower } from './tower.js';
 import { buildAshrafco } from './ashrafco.js';
+import { buildCafe } from './cafe.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -169,6 +170,8 @@ export function buildInterior(place) {
   if (place.id === 'tower') return buildTower(place);
   // أشرفكو للدهانات: shelves of tins, the mixing bench, the colour-fan wall
   if (place.id === 'ashrafco') return buildAshrafco(place);
+  // كافيه إيمي: counter, banquette, round tables, pendant lamps
+  if (place.id === 'cafe') return buildCafe(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);
