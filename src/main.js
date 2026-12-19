@@ -255,7 +255,39 @@ function cameraBlocked(p) {
   return false;
 }
 
+// Debug room views: a free camera that ignores the follow rig, so a room can be looked at
+// properly at play distance instead of through a character close-up.
+const VILLA_AT = { x: -14.45, z: -28.2 };
+const ROOM_VIEWS = {
+  living: { pos: [0.2, 1.55, 1.9], target: [0.0, 1.05, -6.2] },
+  living_back: { pos: [5.0, 1.55, -2.4], target: [-2.0, 1.1, -6.6] },
+  bedroom: { pos: [1.6, 1.5, -10.7], target: [-5.2, 1.0, -11.3] },
+  bedroom_back: { pos: [-6.4, 1.55, -13.4], target: [0.6, 1.1, -8.6] },
+  kitchen: { pos: [1.9, 1.55, -7.9], target: [7.4, 0.95, -10.9] },
+  kitchen_back: { pos: [6.2, 1.55, -13.3], target: [2.2, 1.0, -8.2] },
+};
+window.__views = Object.fromEntries(
+  Object.entries(ROOM_VIEWS).map(([k, v]) => [
+    k,
+    { pos: [v.pos[0] + VILLA_AT.x, v.pos[1], v.pos[2] + VILLA_AT.z], target: [v.target[0] + VILLA_AT.x, v.target[1], v.target[2] + VILLA_AT.z] },
+  ])
+);
+window.__setView = (name) => {
+  const v = window.__views[name];
+  if (!v) return 'no view named ' + name + '; have ' + Object.keys(window.__views).join(',');
+  window.__freeCam = v;
+  return name;
+};
+window.__clearView = () => { window.__freeCam = null; return 'follow'; };
+
 function updateCamera(dt) {
+  if (window.__freeCam) {
+    const f = window.__freeCam;
+    camera.position.set(f.pos[0], f.pos[1], f.pos[2]);
+    camera.lookAt(f.target[0], f.target[1], f.target[2]);
+    player.root.visible = true;
+    return;
+  }
   if (camMode === 'first') {
     // eye level, a hand's width forward of the body so the head does not clip the lens
     const eye = player.root.position.clone();

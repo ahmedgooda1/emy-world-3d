@@ -2084,15 +2084,17 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     const m = o.material;
     if (!m || Array.isArray(m) || m.map || m.transparent || m.uniforms) return;
     if (!o.geometry.getAttribute('uv') || !o.geometry.getAttribute('normal')) return;
-    if (!buckets.has(m.uuid)) buckets.set(m.uuid, { mat: m, geos: [] });
+    if (!buckets.has(m.uuid)) buckets.set(m.uuid, { mat: m, geos: [], meshes: [] });
     const g = o.geometry.clone();
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     buckets.get(m.uuid).geos.push(g);
-    drop.push(o);
+    buckets.get(m.uuid).meshes.push(o);
   });
   let merged = 0;
-  buckets.forEach(({ mat: m, geos }) => {
+  buckets.forEach(({ mat: m, geos, meshes }) => {
     if (geos.length < 2) { geos.forEach((g) => g.dispose()); return; }
+    // a bucket that will not merge must keep its original meshes: dropping them here deleted
+    // whole materials' worth of furniture from the house (the kitchen went missing this way)
     const geom = mergeGeometries(geos, false);
     geos.forEach((g) => g.dispose());
     if (!geom) return;
@@ -2100,7 +2102,8 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
-    merged += geos.length;
+    merged += meshes.length;
+    meshes.forEach((o) => drop.push(o));
   });
   drop.forEach((o) => { if (o.parent) o.parent.remove(o); });
   group.userData.mergedFrom = merged;
