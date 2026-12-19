@@ -304,6 +304,65 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   court.receiveShadow = true;
   group.add(court);
 
+  // What the open door looks at. The sightline through the door lands on the gate wall twelve
+  // metres away, and that stretch was bare stone: the doorway read as light with nothing in it.
+  // A blind arch, a bench and a lantern sit in that line, so the opening frames a place.
+  const ARCH_X = -4.35;
+  const archStone = mat(0xbfa780, { roughness: 0.92 });
+  const archDark = mat(0x8f7a58, { roughness: 0.95 });
+  const archFaceZ = streetZ - WALL_T; // 19.6: the courtyard face of the gate wall
+  // the recess: a darker panel set a hair behind the face, so the arch has depth
+  const recess = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.0), archDark);
+  recess.position.set(ARCH_X, 1.05, archFaceZ + 0.02);
+  group.add(recess);
+  [-1, 1].forEach((sx) => {
+    const jamb = box(0.22, 2.15, 0.14, 0xbfa780);
+    jamb.position.set(ARCH_X + sx * 0.96, 1.075, archFaceZ - 0.05);
+    group.add(jamb);
+    const base = box(0.3, 0.22, 0.2, 0xb09a72);
+    base.position.set(ARCH_X + sx * 0.96, 0.11, archFaceZ - 0.08);
+    group.add(base);
+  });
+  const archRing = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.07, 1.07, 0.14, 22, 1, false, 0, Math.PI),
+    archStone
+  );
+  archRing.rotation.x = Math.PI / 2;
+  archRing.position.set(ARCH_X, 2.15, archFaceZ - 0.05);
+  group.add(archRing);
+  const archInner = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.86, 0.86, 0.1, 20, 1, false, 0, Math.PI),
+    archDark
+  );
+  archInner.rotation.x = Math.PI / 2;
+  archInner.position.set(ARCH_X, 2.15, archFaceZ + 0.02);
+  group.add(archInner);
+  // a stone bench under it
+  const benchSeat = box(1.7, 0.09, 0.46, 0xc7b18a);
+  benchSeat.position.set(ARCH_X, 0.45, archFaceZ - 0.62);
+  group.add(benchSeat);
+  [-0.62, 0.62].forEach((dx) => {
+    const leg = box(0.16, 0.42, 0.4, 0xb39d78);
+    leg.position.set(ARCH_X + dx, 0.21, archFaceZ - 0.62);
+    group.add(leg);
+  });
+  // a lantern on the jamb, so the bright rectangle has a warm point in it
+  const lanternArm = box(0.06, 0.06, 0.34, 0x3a3a40);
+  lanternArm.position.set(ARCH_X + 1.12, 2.55, archFaceZ - 0.2);
+  group.add(lanternArm);
+  const lanternBody = box(0.24, 0.34, 0.24, 0x3a3a40);
+  lanternBody.position.set(ARCH_X + 1.12, 2.33, archFaceZ - 0.34);
+  group.add(lanternBody);
+  const lanternGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(0.17, 0.25, 0.17),
+    new THREE.MeshStandardMaterial({ color: 0xffe6b8, emissive: 0xffb968, emissiveIntensity: 1.1, roughness: 0.6 })
+  );
+  lanternGlass.position.set(ARCH_X + 1.12, 2.33, archFaceZ - 0.34);
+  group.add(lanternGlass);
+  const lanternLight = new THREE.PointLight(0xffc286, 4.5, 7, 2);
+  lanternLight.position.set(ARCH_X + 1.12, 2.3, archFaceZ - 0.5);
+  group.add(lanternLight);
+
   // side walls of the plot. The west wall is a proper garden wall: beyond it sits a
   // neighbouring block whose bare side was the blank cream plane filling the left of every
   // courtyard frame. Plaster, a base course and a coping give it a surface of its own.
@@ -893,7 +952,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const transom = box(0.08, 0.07, winW, 0xbfa47c);
   transom.position.set(-ROOM_HALF + 0.265, winY + winH / 2 - 0.22, 1.2);
   group.add(transom);
-  const latch = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.12), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+  const latch = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.12), mat(0xb99a58, { metalness: 0.25, roughness: 0.55 }));
   latch.position.set(-ROOM_HALF + 0.25, winY - 0.1, 1.2);
   group.add(latch);
 
@@ -985,7 +1044,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   sbTop.position.y = 0.99;
   sb.add(sbTop);
   [-1, 1].forEach((sx) => {
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xb99a58, { metalness: 0.25, roughness: 0.55 }));
     knob.position.set(sx * 0.32, 0.6, 0.33);
     sb.add(knob);
   });
@@ -1422,25 +1481,25 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   group.add(sideTable);
 
   // brass lamp beside the sofa
-  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.06, 12), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.06, 12), mat(0xb99a58, { metalness: 0.25, roughness: 0.55 }));
   lampBase.position.set(2.9, 0.24, -4.9);
   group.add(lampBase);
-  const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 8), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+  const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 8), mat(0xb99a58, { metalness: 0.25, roughness: 0.55 }));
   lampPole.position.set(2.9, 1.0, -4.9);
   group.add(lampPole);
   const shadeMat = mat(0xf6e2bc, { side: THREE.DoubleSide, emissive: 0xffb347, emissiveIntensity: 0.28, roughness: 0.95 });
   const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.42, 0.36, 24, 1, true), shadeMat);
   shade.position.set(2.9, 1.85, -4.9);
   group.add(shade);
-  const shadeTop = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.012, 6, 24), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+  const shadeTop = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.012, 6, 24), mat(0xb99a58, { metalness: 0.25, roughness: 0.55 }));
   shadeTop.rotation.x = Math.PI / 2;
   shadeTop.position.set(2.9, 2.03, -4.9);
   group.add(shadeTop);
-  const shadeBottom = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.012, 6, 28), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
+  const shadeBottom = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.012, 6, 28), mat(0xb99a58, { metalness: 0.25, roughness: 0.55 }));
   shadeBottom.rotation.x = Math.PI / 2;
   shadeBottom.position.set(2.9, 1.67, -4.9);
   group.add(shadeBottom);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff3d0, emissive: 0xffcf8a, emissiveIntensity: 1.6 }));
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff3d0, emissive: 0xffcf8a, emissiveIntensity: 0.85 }));
   bulb.position.set(2.9, 1.78, -4.9);
   group.add(bulb);
   const lampLight = new THREE.PointLight(0xffc98a, 9, 9, 2);
@@ -1464,7 +1523,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   group.add(fan);
 
   // a warm ceiling light, so the room reads from the door
-  const roomLight = new THREE.PointLight(0xffdcb0, 12, 16, 2);
+  const roomLight = new THREE.PointLight(0xffdcb0, 20, 10, 2);
   roomLight.position.set(0, ROOM_H - 0.8, 0.5);
   group.add(roomLight);
   const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.14, 12), mat(0x3a3028));
