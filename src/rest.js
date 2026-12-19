@@ -147,7 +147,7 @@ export function buildRest(place) {
   const table = (x, z, seats = 2) => {
     // the cloth falls over the table top
     box(x, 0.72, z, 1.3, 0.06, 1.3, cloth);
-    box(x, 0.58, z, 1.0, 0.24, 1.0, cloth);
+    box(x, 0.58, z, 1.0, 0.24, 1.0, m(0xe2d6bc));
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.46, 8), dark);
     leg.position.set(x, 0.23, z);
     scene.add(leg);
@@ -186,6 +186,7 @@ export function buildRest(place) {
   table(-4.4, 3.6, 2);
   table(-1.6, -6.2, 2);
   table(-1.6, -1.4, 4);
+  table(1.0, 6.2, 2);
   table(-2.5, 2.4, 2);
   table(2.5, 2.4, 2);
   table(-4.4, 7.2, 2);
@@ -193,6 +194,21 @@ export function buildRest(place) {
   table(4.4, -5.0, 2);
   table(4.4, 1.0, 4);
   table(4.4, 6.0, 2);
+
+  // a jug of flowers on the table by the door
+  const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.34, 10), m(0xdfd8c8));
+  jug.position.set(1.0, 0.92, 6.2);
+  scene.add(jug);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 4), m(0x4a7a4a));
+    stem.position.set(1.0 + Math.sin(a) * 0.05, 1.2, 6.2 + Math.cos(a) * 0.05);
+    stem.rotation.z = Math.sin(a) * 0.3;
+    scene.add(stem);
+    const bud = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), m(0xc85a5a));
+    bud.position.set(1.0 + Math.sin(a) * 0.1, 1.36, 6.2 + Math.cos(a) * 0.1);
+    scene.add(bud);
+  }
 
   // ---- pendants over the tables, each with its own warm light
   const pend = (x, z, y = H - 1.5, lit = true) => {
@@ -212,13 +228,16 @@ export function buildRest(place) {
       scene.add(l);
     }
   };
-  [[-7.6, -4.2], [-7.6, 0.4], [-7.6, 5.4], [-4.4, -6.4], [-4.4, -1.2], [-4.4, 3.6], [-1.6, -6.2], [-1.6, -1.4], [-2.5, 2.4], [2.5, 2.4], [-4.4, 7.2], [4.0, 7.4], [4.4, -5.0], [4.4, 1.0], [4.4, 6.0]].forEach(([x, z], i) => pend(x, z, H - 1.5, i % 2 === 0));
+  [[-7.6, -4.2], [-7.6, 0.4], [-7.6, 5.4], [-4.4, -6.4], [-4.4, -1.2], [-4.4, 3.6], [-1.6, -6.2], [-1.6, -1.4], [1.0, 6.2], [-2.5, 2.4], [2.5, 2.4], [-4.4, 7.2], [4.0, 7.4], [4.4, -5.0], [4.4, 1.0], [4.4, 6.0]].forEach(([x, z], i) => pend(x, z, H - 1.5, i % 2 === 0));
   const fill = new THREE.PointLight(0xffe8c4, 0.55, 24, 1.4);
   fill.position.set(0, 3.6, 3.0);
   scene.add(fill);
   const fill2 = new THREE.PointLight(0xffe8c4, 0.5, 22, 1.4);
   fill2.position.set(0, 3.6, -6.0);
   scene.add(fill2);
+  const passLight = new THREE.PointLight(0xffd8a8, 0.6, 12, 1.3);
+  passLight.position.set(-3.0, 2.6, -D / 2 + 1.6);
+  scene.add(passLight);
 
   // ---- wall sconces on the long walls
   [[-W / 2 + 0.3, -1.5, 1], [-W / 2 + 0.3, 7.4, 1], [W / 2 - 0.3, 3.0, -1]].forEach(([x, z, s2]) => {
