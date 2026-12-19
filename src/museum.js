@@ -283,15 +283,17 @@ export function buildMuseum(place) {
   const headPanel = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.62, 0.06), sarcGold);
   headPanel.position.set(0, 1.1, -1.36);
   sarc.add(headPanel);
-  const headFace = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), stoneMid);
-  headFace.position.set(0, 1.12, -1.39);
-  headFace.scale.set(1, 1.25, 0.5);
-  sarc.add(headFace);
   [-1, 1].forEach((sx) => {
-    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.03), m(0x1b1a18));
-    eye.position.set(sx * 0.07, 1.16, -1.42);
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.03), m(0x1b1a18));
+    eye.position.set(sx * 0.08, 1.16, -1.41);
     sarc.add(eye);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 0.03), m(0x24406e));
+    brow.position.set(sx * 0.08, 1.2, -1.41);
+    sarc.add(brow);
   });
+  const headNose = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.1, 0.04), stoneDark);
+  headNose.position.set(0, 1.1, -1.41);
+  sarc.add(headNose);
   scene.add(sarc);
 
   // the mask on its plinth, lit: the room's focal exhibit
@@ -300,44 +302,43 @@ export function buildMuseum(place) {
   const maskBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.1, 12), m(0xd8cdb6));
   maskBase.position.y = 0.55;
   maskGroup.add(maskBase);
-  // the mask itself: a face plate under a striped headdress, so it reads as a mask on a
-  // stand rather than a gold bowl (which is what an inverted half-sphere looked like)
+  // the mask itself: a flat gold face under a striped headdress, so at play distance it
+  // reads as a mask on a stand. Nothing here is a half-sphere: a hollow shell reads as a bowl.
   const gold = m(0xd9a53a, { metalness: 0.75, roughness: 0.3, emissive: 0x4a3208, emissiveIntensity: 0.4 });
   const goldDark = m(0xa87c22, { metalness: 0.7, roughness: 0.4 });
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), gold);
-  face.position.y = 1.62;
-  face.scale.set(1, 1.3, 0.62);
-  maskGroup.add(face);
-  // the headdress: a wide flat shell behind the face, in gold and deep blue stripes
-  const headdress = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), goldDark);
-  headdress.position.set(0, 1.72, -0.12);
-  headdress.scale.set(1.12, 1.15, 0.7);
-  headdress.rotation.x = Math.PI * 0.5;
+  const blue = m(0x24406e, { metalness: 0.25, roughness: 0.65 });
+  // headdress: a flat slab behind the face, striped gold and blue across its front
+  const headdress = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.12), blue);
+  headdress.position.set(0, 1.78, -0.1);
   maskGroup.add(headdress);
-  const stripeMat = m(0x24406e, { metalness: 0.3, roughness: 0.6 });
-  [-0.3, -0.18, -0.06, 0.06, 0.18, 0.3].forEach((dx) => {
-    const st = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.5, 0.1), stripeMat);
-    st.position.set(dx, 1.9, -0.2);
-    st.rotation.z = dx * 0.5;
+  for (let i = 0; i < 5; i++) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.02), goldDark);
+    st.position.set(-0.22 + i * 0.11, 1.78, -0.035);
     maskGroup.add(st);
-  });
-  // eyes and a beard, so the face has a front
+  }
+  // the face: a shallow upright oval, wider at the brow, narrowing to the chin
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.15, 0.5, 12), gold);
+  face.position.set(0, 1.62, 0.06);
+  face.scale.set(1, 1, 0.42);
+  face.rotation.x = Math.PI / 2;
+  maskGroup.add(face);
+  // eyes, brows, nose, mouth, beard: dark marks on the gold, which is what reads at distance
   [-1, 1].forEach((sx) => {
-    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.055, 0.04), m(0x1b1a18));
-    eye.position.set(sx * 0.1, 1.68, 0.19);
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.03), m(0x1b1a18));
+    eye.position.set(sx * 0.085, 1.68, 0.15);
     maskGroup.add(eye);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.03, 0.04), stripeMat);
-    brow.position.set(sx * 0.1, 1.73, 0.19);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.03), blue);
+    brow.position.set(sx * 0.085, 1.725, 0.15);
     maskGroup.add(brow);
   });
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.13, 0.07), goldDark);
-  nose.position.set(0, 1.6, 0.2);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.12, 0.06), goldDark);
+  nose.position.set(0, 1.6, 0.15);
   maskGroup.add(nose);
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.03), m(0x6b4a1e));
-  mouth.position.set(0, 1.51, 0.19);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.025, 0.03), m(0x6b4a1e));
+  mouth.position.set(0, 1.5, 0.14);
   maskGroup.add(mouth);
-  const beard = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.08), stripeMat);
-  beard.position.set(0, 1.4, 0.16);
+  const beard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.06), blue);
+  beard.position.set(0, 1.4, 0.12);
   maskGroup.add(beard);
   scene.add(maskGroup);
 
