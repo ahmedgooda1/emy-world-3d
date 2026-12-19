@@ -806,7 +806,12 @@ function updateStreet(dt) {
     const toGoal = goal.clone().sub(emy.root.position);
     toGoal.y = 0;
     const dist = toGoal.length();
-    if (dist > 0.35) {
+    if (dist > 14) {
+      // she was left behind a wall (a doorway, a teleport): put her back beside him rather
+      // than let her walk into the house from outside for a minute
+      emy.root.position.set(goal.x, player.root.position.y, goal.z);
+      emy.play('idle');
+    } else if (dist > 0.35) {
       const edir = toGoal.normalize();
       const espeed = Math.min(speed * 1.15, 6.2);
       moveCharacter(emy, edir, espeed, dt, world.colliders, world.heightAt);

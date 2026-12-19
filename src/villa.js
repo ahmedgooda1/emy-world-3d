@@ -662,7 +662,24 @@ export function buildVilla({ group, addCollider, toWorld }) {
   group.add(floor);
   // the ceiling stops behind the painted veranda wall: a slab that reaches the wall plane
   // pokes through the painting and reads as a cream bar across the arches from the courtyard
-  const ceil = box(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9, 0xd9c6a4);
+  const ceilTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    const rad = g.createRadialGradient(128, 128, 10, 128, 128, 176);
+    rad.addColorStop(0, '#efe0c2');
+    rad.addColorStop(0.55, '#d9c6a4');
+    rad.addColorStop(1, '#b39a78');
+    g.fillStyle = rad;
+    g.fillRect(0, 0, 256, 256);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const ceil = new THREE.Mesh(
+    new THREE.BoxGeometry(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9),
+    new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.95 })
+  );
   ceil.position.set(0, ROOM_H, (ROOM_FRONT + ROOM_BACK) / 2 - 0.45);
   group.add(ceil);
 
@@ -713,24 +730,81 @@ export function buildVilla({ group, addCollider, toWorld }) {
   sill.position.set(-ROOM_HALF + 0.25, winY - winH / 2 - 0.06, 1.2);
   group.add(sill);
 
-  // the painted living room, hung on the back wall as a picture
-  const livingTex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'art/villa_living.webp');
-  livingTex.colorSpace = THREE.SRGBColorSpace;
-  // a picture on the wall, not a doorway: at 4.2 m it read as a portal into another room
-  const picW = 2.6;
-  const picH = picW / 1.5;
+  // art on the back wall: a golden-hour landscape, painted clean at its display size. The
+  // villa's own living-room plate hung here read as a doorway into a duplicate room.
+  const artTex = (() => {
+    const W = 768;
+    const H = 512;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, H * 0.72);
+    sky.addColorStop(0, '#8c5f74');
+    sky.addColorStop(0.42, '#e08a4e');
+    sky.addColorStop(0.72, '#f6c884');
+    sky.addColorStop(1, '#f3d9a8');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H * 0.72);
+    const sun = g.createRadialGradient(W * 0.68, H * 0.6, 4, W * 0.68, H * 0.6, H * 0.4);
+    sun.addColorStop(0, 'rgba(255,244,208,0.95)');
+    sun.addColorStop(0.25, 'rgba(255,206,130,0.55)');
+    sun.addColorStop(1, 'rgba(255,190,120,0)');
+    g.fillStyle = sun;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(126,86,84,0.55)';
+    g.beginPath();
+    g.moveTo(0, H * 0.7);
+    for (let x = 0; x <= W; x += 24) g.lineTo(x, H * 0.7 - Math.sin(x * 0.006) * 26 - Math.sin(x * 0.017) * 12);
+    g.lineTo(W, H);
+    g.lineTo(0, H);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#6f5a44';
+    g.fillRect(0, H * 0.78, W, H * 0.22);
+    const water = g.createLinearGradient(0, H * 0.78, 0, H);
+    water.addColorStop(0, 'rgba(240,196,132,0.85)');
+    water.addColorStop(1, 'rgba(150,120,96,0.6)');
+    g.fillStyle = water;
+    g.fillRect(0, H * 0.79, W, H * 0.1);
+    [[0.24, 1.0], [0.34, 0.78]].forEach(([fx, sc]) => {
+      const bx = W * fx;
+      const by = H * 0.79;
+      g.strokeStyle = '#4a3524';
+      g.lineWidth = 5 * sc;
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.quadraticCurveTo(bx + 8 * sc, by - 90 * sc, bx + 2 * sc, by - 170 * sc);
+      g.stroke();
+      for (let k = 0; k < 7; k++) {
+        const a2 = -Math.PI * 0.9 + (k / 6) * Math.PI * 1.8;
+        const tx = bx + 2 * sc + Math.cos(a2) * 70 * sc;
+        const ty = by - 170 * sc + Math.sin(a2) * 46 * sc + 26 * sc;
+        g.strokeStyle = '#3f5b3a';
+        g.lineWidth = 3 * sc;
+        g.beginPath();
+        g.moveTo(bx + 2 * sc, by - 170 * sc);
+        g.quadraticCurveTo(bx + Math.cos(a2) * 40 * sc, by - 180 * sc + Math.sin(a2) * 24 * sc, tx, ty);
+        g.stroke();
+      }
+    });
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const picW = 2.9;
+  const picH = (picW * 512) / 768;
   const pic = new THREE.Mesh(
     new THREE.PlaneGeometry(picW, picH),
-    // lit like everything else in the room: an unlit plate on the back wall glows through the
-    // doorway and becomes the brightest object in the courtyard
-    new THREE.MeshStandardMaterial({ map: livingTex, roughness: 0.92, metalness: 0 })
+    new THREE.MeshStandardMaterial({ map: artTex, roughness: 0.9, metalness: 0 })
   );
-  pic.position.set(0, 2.35, ROOM_BACK + 0.2);
+  pic.position.set(0, 2.15, ROOM_BACK + 0.2);
   group.add(pic);
   const frameMat = mat(0x6b4a2e);
-  [[0, picH / 2 + 0.07, picW + 0.3, 0.14], [0, -picH / 2 - 0.07, picW + 0.3, 0.14]].forEach(([x, y, w, h]) => {
+  [[0, picH / 2 + 0.07, picW + 0.3, 0.14], [0, -picH / 2 - 0.07, picW + 0.3, 0.14],
+   [picW / 2 + 0.07, 0, 0.14, picH + 0.28], [-picW / 2 - 0.07, 0, 0.14, picH + 0.28]].forEach(([x, y, w, h]) => {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), frameMat);
-    bar.position.set(x, 2.35 + y, ROOM_BACK + 0.22);
+    bar.position.set(x, 2.15 + y, ROOM_BACK + 0.22);
     group.add(bar);
   });
 
@@ -906,55 +980,6 @@ export function buildVilla({ group, addCollider, toWorld }) {
   roomPot.position.set(-ROOM_HALF + 0.95, 0.51, -ROOM_BACK - 0.9);
   group.add(roomPot);
 
-  // two framed prints on the right-hand wall, painted rather than blank panels
-  const printTex = (variant) => {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 192;
-    const g = c.getContext('2d');
-    const sky = g.createLinearGradient(0, 0, 0, 192);
-    if (variant) {
-      sky.addColorStop(0, '#e8a95c');
-      sky.addColorStop(0.55, '#f2cf9a');
-      sky.addColorStop(1, '#8a6a4a');
-    } else {
-      sky.addColorStop(0, '#7fa9c4');
-      sky.addColorStop(0.6, '#dfe7d8');
-      sky.addColorStop(1, '#6f8a5a');
-    }
-    g.fillStyle = sky;
-    g.fillRect(0, 0, 256, 192);
-    // a low horizon and a couple of silhouettes, enough to read as a picture at phone distance
-    g.fillStyle = variant ? 'rgba(120,84,52,0.85)' : 'rgba(74,104,70,0.9)';
-    g.fillRect(0, 150, 256, 42);
-    g.fillStyle = variant ? '#5a3f26' : '#3f5b3a';
-    g.beginPath();
-    g.moveTo(168, 150);
-    g.lineTo(172, 92);
-    g.lineTo(176, 150);
-    g.closePath();
-    g.fill();
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      g.beginPath();
-      g.ellipse(172 + Math.cos(a) * 14, 92 + Math.sin(a) * 8, 20, 6, a, 0, Math.PI * 2);
-      g.fill();
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  };
-  [[1.6, -1.0], [1.6, 1.0]].forEach(([y, z], i) => {
-    const w = 1.1;
-    const h = 0.85;
-    const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: printTex(i), roughness: 0.92 }));
-    art.rotation.y = -Math.PI / 2;
-    art.position.set(ROOM_HALF - 0.2, y, z);
-    group.add(art);
-    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.06, h + 0.14, w + 0.14), mat(0x5a3f26));
-    fr.position.set(ROOM_HALF - 0.17, y, z);
-    group.add(fr);
-  });
 
   // shelves against the right wall
   const shelf = new THREE.Group();
@@ -992,6 +1017,81 @@ export function buildVilla({ group, addCollider, toWorld }) {
   group.add(desk);
   const pdesk = toWorld(-ROOM_HALF + 1.1, 1.2);
   addCollider(pdesk.x, pdesk.z, 1.3, 2.1);
+
+  // the right half of the room: a bookcase, an armchair turned to the sofa, a side table
+  const caseGroup = new THREE.Group();
+  caseGroup.position.set(ROOM_HALF - 0.42, 0, 1.9);
+  const caseBody = box(0.5, 2.2, 1.7, 0x6b4a2e);
+  caseBody.position.y = 1.1;
+  caseGroup.add(caseBody);
+  const caseBack = box(0.1, 2.0, 1.5, 0x4e3620);
+  caseBack.position.set(-0.22, 1.1, 0);
+  caseGroup.add(caseBack);
+  const bookCols = [0x8a3a4a, 0x2f5a6a, 0xd8b878, 0x4a7a42, 0x7a5636, 0x3a6f8a];
+  for (let sh = 0; sh < 4; sh++) {
+    const shelfY = 0.42 + sh * 0.52;
+    const plank = box(0.46, 0.05, 1.6, 0x7d5a38);
+    plank.position.set(0, shelfY, 0);
+    caseGroup.add(plank);
+    let bz = -0.66;
+    let k = 0;
+    while (bz < 0.6) {
+      const bh = 0.26 + ((sh * 7 + k * 3) % 5) * 0.03;
+      const bw = 0.06 + ((sh + k) % 3) * 0.02;
+      const bk = box(0.3, bh, bw, bookCols[(sh * 3 + k) % bookCols.length]);
+      bk.position.set(0.02, shelfY + 0.03 + bh / 2, bz + bw / 2);
+      caseGroup.add(bk);
+      bz += bw + 0.02;
+      k += 1;
+    }
+  }
+  group.add(caseGroup);
+  const pcase = toWorld(ROOM_HALF - 0.42, 1.9);
+  addCollider(pcase.x, pcase.z, 0.6, 1.8);
+
+  const chair = new THREE.Group();
+  chair.position.set(3.5, 0, -1.4);
+  chair.rotation.y = -1.9;
+  const chairSeat = box(0.95, 0.42, 0.9, 0x2f5a6a);
+  chairSeat.position.y = 0.46;
+  chair.add(chairSeat);
+  const chairBack = box(0.95, 0.85, 0.22, 0x2f5a6a);
+  chairBack.position.set(0, 0.92, -0.36);
+  chairBack.rotation.x = -0.1;
+  chair.add(chairBack);
+  [-1, 1].forEach((sx) => {
+    const ca = box(0.18, 0.3, 0.9, 0x2f5a6a);
+    ca.position.set(sx * 0.47, 0.66, 0);
+    chair.add(ca);
+  });
+  [[-0.38, -0.32], [0.38, -0.32], [-0.38, 0.32], [0.38, 0.32]].forEach(([dx, dz]) => {
+    const cl = box(0.09, 0.26, 0.09, 0x5a3f26);
+    cl.position.set(dx, 0.13, dz);
+    chair.add(cl);
+  });
+  const throwPil = box(0.4, 0.4, 0.14, 0xd8b878);
+  throwPil.position.set(0.1, 0.78, -0.18);
+  throwPil.rotation.z = 0.16;
+  chair.add(throwPil);
+  group.add(chair);
+  const pchair = toWorld(3.5, -1.4);
+  addCollider(pchair.x, pchair.z, 1.0, 1.0);
+
+  const sideTable = new THREE.Group();
+  sideTable.position.set(3.6, 0, -2.6);
+  const stTop = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 16), mat(0x7d5a38));
+  stTop.position.y = 0.56;
+  sideTable.add(stTop);
+  const stStem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.56, 10), mat(0x5a3f26));
+  stStem.position.y = 0.28;
+  sideTable.add(stStem);
+  const stBase = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.05, 12), mat(0x5a3f26));
+  stBase.position.y = 0.03;
+  sideTable.add(stBase);
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.11, 10), mat(0xe8ddc8));
+  mug.position.set(0.12, 0.65, 0.05);
+  sideTable.add(mug);
+  group.add(sideTable);
 
   // brass lamp beside the sofa
   const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.06, 12), mat(0xc9a45c, { metalness: 0.7, roughness: 0.35 }));
