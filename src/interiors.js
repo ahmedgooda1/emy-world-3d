@@ -275,11 +275,8 @@ export function buildInterior(place) {
   // shows the real sign over the entrance: two signs in one doorway. it is gone.
   // scene.add(nameSign);
 
-  // exit marker on the floor
-  const exitPad = new THREE.Mesh(new THREE.CircleGeometry(1.2, 20), m(0x6fa8d6, { emissive: 0x1c3348 }));
-  exitPad.rotation.x = -Math.PI / 2;
-  exitPad.position.set(0, 0.02, D / 2 - 1.8);
-  scene.add(exitPad);
+  // the pale blue disc that used to sit on the floor here was a floating marker with no job:
+  // the door and the اخرج button are the exit. it read as a UI shape lying on the deck, so it is gone.
 
   if (variant === 'auditorium') {
     if (!place.interior) {
