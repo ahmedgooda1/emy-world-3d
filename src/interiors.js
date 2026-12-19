@@ -11,6 +11,7 @@ import { buildParty } from './party.js';
 import { buildStation } from './station.js';
 import { buildAirport } from './airport.js';
 import { buildTrain } from './train.js';
+import { buildTower } from './tower.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -163,6 +164,8 @@ export function buildInterior(place) {
   if (place.id === 'airport') return buildAirport(place);
   // محطة مصر: a train shed with a train standing at the platform
   if (place.id === 'train') return buildTrain(place);
+  // برج القاهرة: the observation deck, glass all round, the city below
+  if (place.id === 'tower') return buildTower(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);

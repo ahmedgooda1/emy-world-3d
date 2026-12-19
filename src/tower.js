@@ -1,0 +1,197 @@
+import * as THREE from 'three';
+import { addVestibule } from './vestibule.js';
+
+// ---------------------------------------------------------------- برج القاهرة
+// The observation deck at the top of the tower: a round deck ringed with glass, a central core
+// with the lift, a railing and benches, a telescope, and the city laid out below the glass.
+
+const W = 26;
+const D = 26;
+const H = 6.5;
+const R = 11.4;
+
+function m(color, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.05, ...extra });
+}
+
+export function buildTower(place) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd8c8b0);
+  scene.fog = new THREE.Fog(0xd8c8b0, 60, 150);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+  scene.add(new THREE.HemisphereLight(0xfff0dc, 0x9a9488, 0.8));
+  const sun = new THREE.DirectionalLight(0xffe9c4, 0.85);
+  sun.position.set(-12, 10, 14);
+  scene.add(sun);
+
+  const floorMat = m(0x8a7a62);
+  const pale = m(0xd8cdb8);
+  const dark = m(0x33363b);
+  const brass = m(0xb08a3a, { metalness: 0.6, roughness: 0.4 });
+  const steel = m(0x9aa0a6, { metalness: 0.5, roughness: 0.4 });
+
+  const box = (x, y, z, w, h, d, mat) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    return mesh;
+  };
+
+  // ---- the deck floor: a round floor, a ring of glass, a parapet
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.6, R + 0.6, 0.3, 40), floorMat);
+  floor.position.y = -0.15;
+  scene.add(floor);
+  const ceiling = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.6, R + 0.6, 0.4, 40), pale);
+  ceiling.position.y = H;
+  scene.add(ceiling);
+  // the parapet round the glass, and the mullions between the panes
+  const parapet = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.05, 40, 1, true), m(0xcabfa8));
+  parapet.position.y = 0.52;
+  scene.add(parapet);
+  const glass = new THREE.Mesh(
+    new THREE.CylinderGeometry(R, R, H - 1.05, 40, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xcfd8d4, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+  );
+  glass.position.y = 1.05 + (H - 1.05) / 2;
+  scene.add(glass);
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.14, H - 1.05, 0.14), pale);
+    mull.position.set(Math.sin(a) * R, 1.05 + (H - 1.05) / 2, Math.cos(a) * R);
+    mull.rotation.y = a;
+    scene.add(mull);
+  }
+  // the handrail on top of the parapet
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(R - 0.05, 0.06, 6, 44), brass);
+  rail.rotation.x = Math.PI / 2;
+  rail.position.y = 1.08;
+  scene.add(rail);
+
+  // ---- the central core: the lift shaft, with a lit band and two lift doors
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, H, 28), m(0xb8ad98));
+  core.position.y = H / 2;
+  scene.add(core);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(4.26, 4.26, 0.5, 28), new THREE.MeshBasicMaterial({ color: 0xf4e6c8 }));
+  band.position.y = 4.6;
+  scene.add(band);
+  [0, Math.PI].forEach((a) => {
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.4, 0.16), brass);
+    door.position.set(Math.sin(a) * 4.25, 1.2, Math.cos(a) * 4.25);
+    door.rotation.y = a;
+    scene.add(door);
+    const split = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.4, 0.2), dark);
+    split.position.set(Math.sin(a) * 4.3, 1.2, Math.cos(a) * 4.3);
+    split.rotation.y = a;
+    scene.add(split);
+  });
+  // the lift indicator over each door
+  [0, Math.PI].forEach((a) => {
+    const ind = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.26, 0.1), new THREE.MeshBasicMaterial({ color: 0xffb04a }));
+    ind.position.set(Math.sin(a) * 4.28, 2.65, Math.cos(a) * 4.28);
+    ind.rotation.y = a;
+    scene.add(ind);
+  });
+
+  // ---- benches round the core, facing out
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.5;
+    const bx = Math.sin(a) * 6.0;
+    const bz = Math.cos(a) * 6.0;
+    const seat = box(bx, 0.46, bz, 2.2, 0.14, 0.62, m(0x8a6a4a));
+    seat.rotation.y = a;
+    const back = box(bx - Math.sin(a) * 0.3, 0.78, bz - Math.cos(a) * 0.3, 2.2, 0.5, 0.1, m(0x8a6a4a));
+    back.rotation.y = a;
+  }
+
+  // ---- a coin telescope on the rail, and a kiosk with postcards
+  const teleBase = box(4.2, 0.9, -7.6, 0.5, 1.8, 0.5, steel);
+  teleBase.rotation.y = 0.6;
+  const tele = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 1.3, 12), brass);
+  tele.rotation.z = 1.1;
+  tele.position.set(4.2, 1.95, -7.6);
+  scene.add(tele);
+  box(-6.4, 0.55, -5.2, 2.6, 1.1, 1.1, m(0xc8bda6));
+  box(-6.4, 1.18, -5.2, 2.8, 0.1, 1.3, pale);
+  for (let i = 0; i < 5; i++) {
+    box(-7.4 + i * 0.5, 1.3, -5.2, 0.3, 0.24, 0.06, m([0xd8c8a8, 0xb04a3a, 0x3a6ab0][i % 3]));
+  }
+  box(-6.4, 2.5, -5.2, 2.6, 0.1, 0.9, m(0xb04a3a));
+  [-7.4, -5.4].forEach((x) => box(x, 1.85, -5.2, 0.08, 1.3, 0.08, steel));
+
+  // ---- downlights in the ceiling
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const l = new THREE.Mesh(new THREE.CircleGeometry(0.26, 12), new THREE.MeshBasicMaterial({ color: 0xfff2d4 }));
+    l.rotation.x = Math.PI / 2;
+    l.position.set(Math.sin(a) * 8.6, H - 0.22, Math.cos(a) * 8.6);
+    scene.add(l);
+  }
+  const deckLight = new THREE.PointLight(0xfff0d2, 0.55, 26, 1.6);
+  deckLight.position.set(0, 4.4, 6.5);
+  scene.add(deckLight);
+
+  // ---- the city below the glass: blocks on a ground plane far down, and the Nile
+  const ground = new THREE.Mesh(new THREE.CylinderGeometry(90, 90, 0.4, 30), m(0xa89c84));
+  ground.position.y = -22;
+  scene.add(ground);
+  const cityMat = [0xb8a894, 0xa89880, 0xc4b49c, 0x9c8c78];
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  for (let i = 0; i < 44; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = 20 + rnd() * 55;
+    const h = 3 + rnd() * 12;
+    const w = 3 + rnd() * 5;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), m(cityMat[i % 4]));
+    b.position.set(Math.sin(a) * r, -22 + h / 2, Math.cos(a) * r);
+    scene.add(b);
+  }
+  // the Nile: a wide ribbon of water away to one side
+  const nile = new THREE.Mesh(new THREE.BoxGeometry(34, 0.2, 9), new THREE.MeshBasicMaterial({ color: 0x4a7a8a }));
+  nile.position.set(-14, -21.7, -46);
+  nile.rotation.y = 0.4;
+  scene.add(nile);
+  // a far skyline band, so the horizon is not an empty edge
+  const horizon = new THREE.Mesh(new THREE.CylinderGeometry(88, 88, 26, 30, 1, true), new THREE.MeshBasicMaterial({ color: 0xd8c8b0, side: THREE.BackSide }));
+  horizon.position.y = -9;
+  scene.add(horizon);
+
+  // ---- the door in the glass ring, and the vestibule outside it
+  const doorW = 3.2;
+  box(0, H / 2, R - 0.1, doorW + 1.4, H, 0.4, m(0xcabfa8));
+  box(0, 2.4, R + 0.06, doorW, 3.4, 0.12, m(0x8a7a62));
+  box(0, 2.4, R + 0.13, doorW - 0.4, 2.6, 0.08, new THREE.MeshBasicMaterial({ color: 0xe8dcc4 }));
+
+  addVestibule(scene, { D: R * 2, doorW, H: 5.4 });
+
+  const hotspot = new THREE.Group();
+  hotspot.position.set(0, 0, -8.2);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.5, 1.85, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  hotspot.add(ring);
+  scene.add(hotspot);
+
+  const bounds = { minX: -R + 0.9, maxX: R - 0.9, minZ: -R + 0.9, maxZ: R - 0.9 };
+  let t = 0;
+  const update = (dt) => {
+    t += dt;
+    ring.scale.setScalar(1 + Math.sin(t * 2.4) * 0.05);
+  };
+
+  return {
+    scene,
+    bounds,
+    camDist: 12,
+    hotspot: { x: 0, z: -8.2, r: 2.4 },
+    door: { x: 0, z: R - 1.6, r: 1.8 },
+    update,
+  };
+}
