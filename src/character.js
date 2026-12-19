@@ -170,13 +170,20 @@ export function createCharacter(opts = {}) {
   // hair: a mass with a silhouette, front left open below the fringe
   const FRONT = Math.PI / 2;
   const gap = 1.5;
+  // the cap stops above the brow: a full half-sphere came down over the eyes and made
+  // the face a blank oval
   const crown = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.04, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.50),
+    new THREE.SphereGeometry(R * 1.04, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.34),
     hairMat,
   );
   crown.position.y = CY + 0.002;
   crown.scale.set(0.94, 1.06, 0.97);
   head.add(crown);
+  // a fringe across the hairline, sitting on the skull rather than floating above it
+  const fringe = new THREE.Mesh(new THREE.SphereGeometry(R * 0.80, 24, 14), hairMat);
+  fringe.position.set(0, CY + 0.040, 0.014);
+  fringe.scale.set(1.10, 0.34, 1.02);
+  head.add(fringe);
   const backHair = new THREE.Mesh(
     new THREE.SphereGeometry(R * 1.05, 28, 20, FRONT + gap / 2, Math.PI * 2 - gap, Math.PI * 0.24, Math.PI * 0.62),
     hairMat,
@@ -212,13 +219,22 @@ export function createCharacter(opts = {}) {
 
   }
 
-  // face: two dark eyes and nothing else. At street distance anything more reads as
-  // a mask, and a player only ever sees him from behind.
+  // face: eyes with brows, a small nose and a mouth. Kept shallow so it does not read as
+  // a mask from across the street, but present, because a close frame showed a blank oval.
   const eyeMat = std(0x241a14, { roughness: 0.35 });
+  const browMat = std(0x3a2418, { roughness: 0.5 });
+  const lipMat = std(0x9c5348, { roughness: 0.6 });
   for (const sgn of [1, -1]) {
-    const eye = addMesh(head, new THREE.SphereGeometry(0.0105, 10, 8), eyeMat, CY + 0.010, 0.026 * sgn, R * 0.90);
+    const eye = addMesh(head, new THREE.SphereGeometry(0.0105, 12, 10), eyeMat, CY + 0.008, 0.026 * sgn, R * 0.925);
     eye.scale.set(1, 1.06, 0.55);
+    const brow = addMesh(head, new THREE.SphereGeometry(0.0115, 10, 8), browMat, CY + 0.028, 0.027 * sgn, R * 0.915);
+    brow.scale.set(1.05, 0.20, 0.32);
+    brow.rotation.z = -0.12 * sgn;
   }
+  const nose = addMesh(head, new THREE.SphereGeometry(0.0085, 10, 8), skinMat, CY - 0.008, 0, R * 0.945);
+  nose.scale.set(0.75, 0.95, 0.75);
+  const mouth = addMesh(head, new THREE.SphereGeometry(0.011, 12, 8), lipMat, CY - 0.030, 0, R * 0.905);
+  mouth.scale.set(1.25, 0.26, 0.35);
 
   // arms, hanging with a slight bend at the elbow
   function arm(side) {
