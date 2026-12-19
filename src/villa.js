@@ -570,11 +570,13 @@ export function buildVilla({ group, addCollider, toWorld }) {
   group.add(floor);
   // the ceiling stops behind the painted veranda wall: a slab that reaches the wall plane
   // pokes through the painting and reads as a cream bar across the arches from the courtyard
-  const ceil = box(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9, 0xf0e6d0);
+  const ceil = box(ROOM_HALF * 2 + 0.4, 0.24, ROOM_FRONT - ROOM_BACK - 0.9, 0xe4d4b4);
   ceil.position.set(0, ROOM_H, (ROOM_FRONT + ROOM_BACK) / 2 - 0.45);
   group.add(ceil);
 
-  const wallCol = 0xece0c6;
+  // the room's walls were near-white and read as a pale slab in the doorway; a warm sand
+  // plaster sits behind the painted veranda instead of jumping out of it
+  const wallCol = 0xd8c09c;
   const wallDepth = ROOM_FRONT - ROOM_BACK;
   const midZ = (ROOM_FRONT + ROOM_BACK) / 2;
 
@@ -601,7 +603,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
   win.position.set(-ROOM_HALF + 0.2, winY, 1.2);
   group.add(win);
   [-1, 1].forEach((sz) => {
-    const mull = box(0.1, winH, 0.1, 0xf2e8d2);
+    const mull = box(0.1, winH, 0.1, 0xbfa47c);
     mull.position.set(-ROOM_HALF + 0.22, winY, 1.2 + sz * winW / 2);
     group.add(mull);
   });
