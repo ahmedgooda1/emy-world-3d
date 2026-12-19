@@ -365,3 +365,11 @@ html, body {
   font-weight: 700;
 }
 .talk-choice.primary { background: rgba(255, 217, 138, 0.85); color: #2b1b3a; }
+
+/* while someone is talking the action and exit buttons would sit under the panel: get them out
+   of the way, they have nothing to do until the conversation ends */
+body.talking #actionBtn,
+body.talking #exitBtn {
+  opacity: 0;
+  pointer-events: none;
+}

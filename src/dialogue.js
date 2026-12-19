@@ -43,6 +43,7 @@ export function open({ name, role, line, choices }) {
     choicesEl.appendChild(b);
   });
   root.classList.remove('hidden');
+  document.body.classList.add('talking');
   onEscape = () => close();
   window.addEventListener('keydown', escKey);
 }
@@ -67,6 +68,7 @@ export function say(line, choices) {
 export function close() {
   if (!root) return;
   root.classList.add('hidden');
+  document.body.classList.remove('talking');
   window.removeEventListener('keydown', escKey);
   onEscape = null;
 }
