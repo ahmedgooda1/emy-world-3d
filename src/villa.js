@@ -308,8 +308,8 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   // metres away, and that stretch was bare stone: the doorway read as light with nothing in it.
   // A blind arch, a bench and a lantern sit in that line, so the opening frames a place.
   const ARCH_X = -4.35;
-  const archStone = mat(0xbfa780, { roughness: 0.92 });
-  const archDark = mat(0x8f7a58, { roughness: 0.95 });
+  const archStone = mat(0xd6c19a, { roughness: 0.9 });
+  const archDark = mat(0x6d5a3e, { roughness: 0.96 });
   const archFaceZ = streetZ - WALL_T; // 19.6: the courtyard face of the gate wall
   // the recess: a darker panel set a hair behind the face, so the arch has depth
   const recess = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.0), archDark);
@@ -1523,7 +1523,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   group.add(fan);
 
   // a warm ceiling light, so the room reads from the door
-  const roomLight = new THREE.PointLight(0xffdcb0, 20, 10, 2);
+  const roomLight = new THREE.PointLight(0xffdcb0, 19, 13, 2);
   roomLight.position.set(0, ROOM_H - 0.8, 0.5);
   group.add(roomLight);
   const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.14, 12), mat(0x3a3028));
