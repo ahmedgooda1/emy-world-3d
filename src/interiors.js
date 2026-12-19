@@ -3,6 +3,7 @@ import { signTexture } from './signs.js';
 import { buildMuseum } from './museum.js';
 import { addVestibule } from './vestibule.js';
 import { buildMosque } from './mosque.js';
+import { buildPyramids } from './pyramids.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -139,6 +140,8 @@ export function buildInterior(place) {
   if (place.id === 'gem') return buildMuseum(place);
   // the mosque is a prayer hall now: carpet, arcade of arches, mihrab, minbar, lanterns
   if (place.id === 'mosque') return buildMosque(place);
+  // the pyramid is a real burial gallery: corbelled ceiling, reliefs, braziers, sarcophagus
+  if (place.id === 'pyramids') return buildPyramids(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);

@@ -1,0 +1,213 @@
+import * as THREE from 'three';
+import { addVestibule } from './vestibule.js';
+
+// ---------------------------------------------------------------- the pyramid
+// Inside the pyramid: a long gallery of corbelled stone, wall reliefs, braziers, a shaft of
+// daylight from a gap high in the ceiling, and the burial chamber at the far end with the
+// sarcophagus on its platform.
+
+const W = 15;
+const D = 28;
+const H = 10;
+
+function m(color, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0.02, ...extra });
+}
+
+let blockTex = null;
+function blocks() {
+  if (blockTex) return blockTex;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c9b48c';
+  g.fillRect(0, 0, 512, 512);
+  const rows = 8;
+  const rowH = 512 / rows;
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * 64;
+    for (let q = -1; q < 5; q++) {
+      const x = q * 128 + offset;
+      const shade = 196 + ((r * 7 + q * 13) % 4) * 12;
+      g.fillStyle = `rgb(${shade},${shade - 22},${shade - 62})`;
+      g.fillRect(x + 3, r * rowH + 3, 122, rowH - 6);
+      g.fillStyle = 'rgba(255,246,220,0.10)';
+      g.fillRect(x + 3, r * rowH + 3, 122, 5);
+    }
+    g.fillStyle = 'rgba(120,98,66,0.35)';
+    g.fillRect(0, r * rowH, 512, 3);
+  }
+  blockTex = new THREE.CanvasTexture(c);
+  blockTex.colorSpace = THREE.SRGBColorSpace;
+  blockTex.wrapS = blockTex.wrapT = THREE.RepeatWrapping;
+  blockTex.repeat.set(3, 2);
+  return blockTex;
+}
+
+export function buildPyramids(place) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1d150e);
+  scene.fog = new THREE.Fog(0x1d150e, 34, 62);
+
+  scene.add(new THREE.AmbientLight(0xffe3b8, 0.5));
+  const hemi = new THREE.HemisphereLight(0xffe0b0, 0x4a3620, 0.45);
+  scene.add(hemi);
+
+  const wallMat = new THREE.MeshStandardMaterial({ map: blocks(), roughness: 0.95 });
+  const sand = m(0xb39a6e);
+  const sandDark = m(0x8d7850);
+  const granite = m(0x4a4038);
+
+  // floor: big sandstone flags
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), sand);
+  floor.position.y = -0.1;
+  scene.add(floor);
+  for (let i = 0; i < 7; i++) {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(W, 0.02, 0.06), sandDark);
+    line.position.set(0, 0.01, -D / 2 + 2 + i * 4);
+    scene.add(line);
+  }
+
+  // walls
+  const wall = (x, y, z, w, h, d) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+  };
+  wall(0, H / 2, -D / 2, W, H, 0.6);
+  wall(-W / 2, H / 2, 0, 0.6, H, D);
+  wall(W / 2, H / 2, 0, 0.6, H, D);
+  const doorW = 3.2;
+  [-1, 1].forEach((s) => {
+    wall((s * (W / 2 + doorW / 2)) / 2, H / 2, D / 2, W / 2 - doorW / 2, H, 0.6);
+  });
+  wall(0, H - 0.6, D / 2, doorW, 1.2, 0.6);
+
+  // the corbelled ceiling: each course steps in, which is what makes a pyramid inside
+  for (let i = 0; i < 5; i++) {
+    const inset = i * 0.75;
+    [-1, 1].forEach((s) => {
+      const course = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, D - 0.6), sandDark);
+      course.position.set(s * (W / 2 - 0.4 - inset), H - 0.35 - i * 0.7, 0);
+      scene.add(course);
+    });
+  }
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(W - 7.5, 0.5, D - 0.6), sandDark);
+  cap.position.set(0, H - 3.7, 0);
+  scene.add(cap);
+
+  // a shaft of daylight through a gap high in the ceiling, the light you notice first
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.1, 1.9, H, 16, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xffe9c0,
+      transparent: true,
+      opacity: 0.16,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  shaft.position.set(0, H / 2, -2.5);
+  scene.add(shaft);
+  const sun = new THREE.SpotLight(0xfff0d0, 2.2, 26, 0.55, 0.6, 1.2);
+  sun.position.set(0, H - 0.4, -2.5);
+  sun.target.position.set(0, 0, -2.5);
+  scene.add(sun, sun.target);
+
+  // braziers down the gallery
+  const flameMat = new THREE.MeshStandardMaterial({
+    color: 0xffb457,
+    emissive: 0xff8c2a,
+    emissiveIntensity: 1.4,
+    roughness: 0.6,
+  });
+  const flames = [];
+  [-8, 0, 8].forEach((z) => {
+    [-1, 1].forEach((s) => {
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.2, 0.34, 10), m(0x6b5232, { metalness: 0.4 }));
+      bowl.position.set(s * 5.4, 1.1, z);
+      scene.add(bowl);
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 1.0, 8), m(0x5a4528));
+      stand.position.set(s * 5.4, 0.5, z);
+      scene.add(stand);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 8), flameMat.clone());
+      flame.position.set(s * 5.4, 1.5, z);
+      scene.add(flame);
+      flames.push(flame);
+    });
+  });
+
+  // wall reliefs: raised panels with rows of carved marks
+  [-1, 1].forEach((s) => {
+    [-6, 2].forEach((z) => {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.4, 4.2), sand);
+      panel.position.set(s * (W / 2 - 0.36), 3.2, z);
+      scene.add(panel);
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 7; col++) {
+          const glyph = new THREE.Mesh(
+            new THREE.BoxGeometry(0.06, 0.16 + ((row + col) % 3) * 0.06, 0.3),
+            sandDark
+          );
+          glyph.position.set(s * (W / 2 - 0.42), 2.4 + row * 0.62, z - 1.6 + col * 0.54);
+          scene.add(glyph);
+        }
+      }
+    });
+  });
+
+  // the burial chamber: a platform and the granite sarcophagus on it
+  const platform = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.35, 6.4), sandDark);
+  platform.position.set(0, 0.17, -10.2);
+  scene.add(platform);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.05, 2.9), granite);
+  chest.position.set(0, 0.9, -10.2);
+  scene.add(chest);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.16, 3.02), m(0x3b332c));
+  lid.position.set(0, 1.5, -10.2);
+  scene.add(lid);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.08, 2.96), m(0x5d5145));
+  rim.position.set(0, 1.42, -10.2);
+  scene.add(rim);
+  // two alabaster jars beside it
+  [-2.0, 2.0].forEach((x) => {
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.7, 10), m(0xd8cdb4));
+    jar.position.set(x, 0.35 + 0.35, -9.4);
+    scene.add(jar);
+  });
+
+  // the way out
+  addVestibule(scene, { D, doorW, H: 7 });
+
+  const hotspot = new THREE.Group();
+  hotspot.position.set(0, 0, -6.6);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.5, 1.85, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  hotspot.add(ring);
+  scene.add(hotspot);
+
+  const bounds = { minX: -W / 2 + 0.9, maxX: W / 2 - 0.9, minZ: -D / 2 + 0.9, maxZ: D / 2 - 0.9 };
+  let t = 0;
+  const update = (dt) => {
+    t += dt;
+    ring.scale.setScalar(1 + Math.sin(t * 2.6) * 0.05);
+    flames.forEach((f, i) => {
+      f.scale.set(1, 1 + Math.sin(t * 6 + i) * 0.12, 1);
+      f.material.emissiveIntensity = 1.2 + Math.sin(t * 7 + i * 2) * 0.25;
+    });
+  };
+
+  return {
+    scene,
+    bounds,
+    camDist: 10.5,
+    hotspot: { x: 0, z: -6.6, r: 2.4 },
+    door: { x: 0, z: D / 2 - 1.6, r: 1.8 },
+    update,
+  };
+}
