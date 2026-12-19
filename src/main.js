@@ -318,27 +318,28 @@ function nextRingTexture() {
   c.width = c.height = 128;
   const g = c.getContext('2d');
   const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0.0, 'rgba(255,206,120,0)');
-  grd.addColorStop(0.70, 'rgba(255,206,120,0)');
-  grd.addColorStop(0.82, 'rgba(255,206,120,0.9)');
-  grd.addColorStop(0.92, 'rgba(255,206,120,0.22)');
-  grd.addColorStop(1.0, 'rgba(255,206,120,0)');
+  grd.addColorStop(0.0, 'rgba(255,166,58,0)');
+  grd.addColorStop(0.74, 'rgba(255,166,58,0)');
+  grd.addColorStop(0.83, 'rgba(255,166,58,0.95)');
+  grd.addColorStop(0.90, 'rgba(255,150,44,0.45)');
+  grd.addColorStop(0.96, 'rgba(255,150,44,0.10)');
+  grd.addColorStop(1.0, 'rgba(255,150,44,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
 const nextMarker = new THREE.Group();
 const markerRing = new THREE.Mesh(
-  new THREE.PlaneGeometry(3.6, 3.6),
+  new THREE.PlaneGeometry(3.0, 3.0),
   new THREE.MeshBasicMaterial({
     map: nextRingTexture(),
     transparent: true,
-    opacity: 0.6,
+    opacity: 0.75,
     depthWrite: false,
   })
 );
 markerRing.rotation.x = -Math.PI / 2;
-markerRing.position.y = 0.04;
+markerRing.position.y = 0.03;
 const markerBeam = new THREE.Mesh(
   new THREE.CylinderGeometry(0.8, 0.8, 8, 14, 1, true),
   new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
@@ -1371,7 +1372,8 @@ function updateStreet(dt) {
   const next = nextStop();
   if (next) {
     const spot = world.places.get(next.id);
-    nextMarker.position.set(spot.entrance.x, 0.12, spot.entrance.z);
+    // sit the ring on whatever surface the stop is on, so a kerb does not slice the arc in half
+    nextMarker.position.set(spot.entrance.x, world.heightAt(spot.entrance.x, spot.entrance.z) + 0.02, spot.entrance.z);
     markerBeam.material.opacity = 0.1 + Math.sin(walked * 1.6) * 0.03;
     markerRing.material.opacity = 0.5 + Math.sin(walked * 1.6) * 0.1;
     nextMarker.visible = true;
