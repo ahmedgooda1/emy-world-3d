@@ -56,6 +56,11 @@ html, body {
   backdrop-filter: blur(6px);
 }
 
+.found-chip {
+  border-color: rgba(140, 225, 255, 0.75);
+  box-shadow: 0 0 12px rgba(90, 200, 255, 0.35);
+}
+
 #sideBtns {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 56px);

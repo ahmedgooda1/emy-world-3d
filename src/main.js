@@ -4,6 +4,7 @@ import { PLACES, TOUR, COPY, byId } from './data/places.js';
 import { buildWorld } from './world.js';
 import { createCharacter } from './character.js';
 import { buildInterior } from './interiors.js';
+import { createCollectibles, TOTAL as FOUND_TOTAL } from './collectibles.js';
 
 await document.fonts.load('700 64px Tajawal').catch(() => {});
 
@@ -11,7 +12,7 @@ const el = (id) => document.getElementById(id);
 const SAVE_KEY = 'emyworld3d.save.v1';
 const AR_NUM = (n) => Number(n).toLocaleString('ar-EG', { useGrouping: false });
 
-const state = { coins: 0, love: 0, stopsDone: 0, visited: [], inside: null, introSeen: false };
+const state = { coins: 0, love: 0, stopsDone: 0, visited: [], found: [], inside: null, introSeen: false };
 // nothing is written until the run has a state worth keeping, so a background tab
 // loading the page can never wipe an existing save
 let hydrated = false;
@@ -135,6 +136,21 @@ scene.add(skyline);
 
 const world = buildWorld(scene);
 
+// ---------------------------------------------------------------- the twelve
+const collectibles = createCollectibles({
+  onPick: (def, count) => {
+    state.found.push(def.id);
+    refreshHud();
+    saveGame();
+    toast(`وجدت ${def.name} — ${AR_NUM(count)} من ${AR_NUM(FOUND_TOTAL)}`, 3000);
+  },
+  onAllFound: () => {
+    state.unlockedRide = true;
+    saveGame();
+    toast('لقيت التلاتة عشر كلهم! الفلوكة بقت مستنياك عند المرسى', 5200);
+  },
+});
+
 function shadeAll(root, { cast = true } = {}) {
   root.traverse((o) => {
     if (!o.isMesh || o.name === 'ground') return;
@@ -147,6 +163,7 @@ function shadeAll(root, { cast = true } = {}) {
 }
 shadeAll(scene);
 await Promise.race([world.ready, new Promise((res) => setTimeout(res, 5000))]);
+collectibles.addStreet(scene, world);
 
 // ---------------------------------------------------------------- characters
 const player = createCharacter({
@@ -414,6 +431,7 @@ function refreshHud() {
   el('stops').textContent = `محطة ${AR_NUM(state.stopsDone)} / ١٣`;
   const tier = state.love >= 15 ? 3 : state.love >= 10 ? 2 : state.love >= 5 ? 1 : 0;
   el('love').textContent = `القرب: ${COPY.loveTiers[tier]}`;
+  el('found').textContent = `${AR_NUM(state.found.length)} / ${AR_NUM(FOUND_TOTAL)}`;
 }
 
 function setAction(label, onClick) {
@@ -440,6 +458,7 @@ function saveGame() {
         love: state.love,
         stopsDone: state.stopsDone,
         visited: state.visited,
+        found: state.found,
         x: player.root.position.x,
         z: player.root.position.z,
         inside: state.inside,
@@ -470,6 +489,8 @@ function applySave(d) {
   state.love = d.love || 0;
   state.stopsDone = d.stopsDone || 0;
   state.visited = Array.isArray(d.visited) ? d.visited.slice() : [];
+  state.found = Array.isArray(d.found) ? d.found.slice() : [];
+  collectibles.setFound(state.found);
   state.introSeen = !!d.introSeen;
   if (d.cam) setCamMode(d.cam, true);
   if (typeof d.x === 'number' && typeof d.z === 'number') {
@@ -486,6 +507,8 @@ function resetProgress() {
   state.love = 0;
   state.stopsDone = 0;
   state.visited = [];
+  state.found = [];
+  collectibles.setFound([]);
   player.root.position.copy(startPos);
   emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
   camTarget.set(startPos.x, 1.2, startPos.z);
@@ -614,7 +637,11 @@ function facePlace(spot, px, pz) {
 function enterPlace(id, silent = false) {
   const p = byId(id);
   if (!p) return;
-  if (!interiorCache.has(id)) interiorCache.set(id, buildInterior(p));
+  if (!interiorCache.has(id)) {
+    const built = buildInterior(p);
+    collectibles.addInterior(id, built);
+    interiorCache.set(id, built);
+  }
   const room = interiorCache.get(id);
   activeInterior = room;
   mode = 'interior';
@@ -808,6 +835,7 @@ function updateStreet(dt) {
     setAction(null);
   }
 
+  collectibles.update(dt, player.root.position, scene);
   world.update(dt);
 }
 
@@ -866,6 +894,7 @@ function updateInterior(dt) {
     setAction(COPY.exit, () => exitInterior(false));
   }
 
+  collectibles.update(dt, player.root.position, activeInterior.scene);
   activeInterior.update(dt);
 }
 
@@ -956,7 +985,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene, input, enterPlace, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
+window.__dbg = { player, emy, cam, camera, scene, input, enterPlace, collectibles, state, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
