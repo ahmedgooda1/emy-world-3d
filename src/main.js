@@ -267,6 +267,8 @@ const ROOM_VIEWS = {
   kitchen_back: { pos: [6.2, 1.55, -13.3], target: [2.2, 1.0, -8.2] },
   bathroom: { pos: [-0.6, 1.55, -11.1], target: [-1.7, 1.05, -8.2] },
   bathroom_in: { pos: [0.3, 1.5, -9.4], target: [-2.3, 1.15, -8.0] },
+  hall: { pos: [-4.35, 1.6, 7.0], target: [-2.4, 1.2, 0.6] },
+  hall_back: { pos: [-2.0, 1.6, 2.6], target: [-5.4, 1.45, 7.7] },
   stairs: { pos: [3.0, 1.7, -0.2], target: [7.3, 3.2, -6.2] },
   emy_room: { pos: [7.0, 5.15, -7.8], target: [2.5, 4.9, -12.2] },
   emy_room_back: { pos: [2.0, 5.15, -13.2], target: [7.0, 5.0, -8.0] },
