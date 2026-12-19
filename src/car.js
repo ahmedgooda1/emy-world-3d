@@ -18,11 +18,11 @@ function mat(color, extra = {}) {
 
 export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }) {
   const root = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.6, 3.7), mat(color));
-  body.position.y = 0.66;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.62, 3.7), mat(color));
+  body.position.y = 0.72;
   root.add(body);
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.22, 3.5), mat(0x24202a, { roughness: 0.8 }));
-  lower.position.y = 0.36;
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.24, 3.5), mat(0x24202a, { roughness: 0.8 }));
+  lower.position.y = 0.42;
   root.add(lower);
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.56, 1.7), mat(0x2b1b3a, { roughness: 0.3, metalness: 0.4 }));
   cabin.position.set(0, 1.2, -0.15);
@@ -32,13 +32,13 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
   screen.position.set(0, 1.2, 0.72);
   root.add(screen);
 
-  const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12);
+  const wheelGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.26, 14);
   const wheelMat = mat(0x191820, { roughness: 0.9 });
   const wheels = [];
-  [[0.84, 1.18], [-0.84, 1.18], [0.84, -1.18], [-0.84, -1.18]].forEach(([wx, wz]) => {
+  [[0.92, 1.18], [-0.92, 1.18], [0.92, -1.18], [-0.92, -1.18]].forEach(([wx, wz]) => {
     const w = new THREE.Mesh(wheelGeo, wheelMat);
     w.rotation.z = Math.PI / 2;
-    w.position.set(wx, 0.34, wz);
+    w.position.set(wx, 0.37, wz);
     root.add(w);
     wheels.push(w);
   });
@@ -46,13 +46,13 @@ export function createCar({ scene, x = 0, z = 0, heading = 0, color = 0xbf3b34 }
   const headMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
   [-0.58, 0.58].forEach((hx) => {
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.06), headMat);
-    lamp.position.set(hx, 0.72, 1.86);
+    lamp.position.set(hx, 0.78, 1.86);
     root.add(lamp);
   });
   const tailMat = new THREE.MeshBasicMaterial({ color: 0x8a1a1a });
   [-0.6, 0.6].forEach((hx) => {
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.06), tailMat);
-    lamp.position.set(hx, 0.74, -1.86);
+    lamp.position.set(hx, 0.8, -1.86);
     root.add(lamp);
   });
 
