@@ -241,7 +241,7 @@ export function createCharacter(opts = {}) {
   const irisMat = std(0x4a2f1c, { roughness: 0.22 });
   const pupilMat = std(0x1a0f08, { roughness: 0.18 });
   const glintMat = std(0xfffdf8, { roughness: 0.08 });
-  const browMat = std(0x3a2418, { roughness: 0.5 });
+  const browMat = std(0x2b1a10, { roughness: 0.5 });
   const lipMat = std(new THREE.Color(skin).multiplyScalar(0.90).getHex(), { roughness: 0.6 });
   const lipDark = std(new THREE.Color(skin).multiplyScalar(0.62).getHex(), { roughness: 0.65 });
   const skinShadow = std(new THREE.Color(skin).multiplyScalar(0.84).getHex(), { roughness: 0.8 });
@@ -251,15 +251,17 @@ export function createCharacter(opts = {}) {
   for (const sgn of [1, -1]) {
     const ex = EYE_X * sgn;
     const ez = faceZ(EYE_X, EYE_Y) - 0.0075;
-    const socket = addMesh(head, new THREE.SphereGeometry(0.0165, 14, 10), skinShadow, EYE_Y + 0.001, ex, ez - 0.006);
+    const socket = addMesh(head, new THREE.SphereGeometry(0.0185, 14, 10), skinShadow, EYE_Y + 0.001, ex, ez - 0.006);
     socket.scale.set(1.05, 0.86, 0.50);
-    const ball = addMesh(head, new THREE.SphereGeometry(0.0124, 16, 12), scleraMat, EYE_Y, ex, ez);
+    // the eyes are sized to read from four metres away: at a phone's field of view the old
+    // ones were under two pixels and the face came out blank
+    const ball = addMesh(head, new THREE.SphereGeometry(0.0155, 16, 12), scleraMat, EYE_Y, ex, ez);
     ball.scale.set(1.0, 0.86, 0.56);
-    const iris = addMesh(head, new THREE.SphereGeometry(0.0071, 14, 12), irisMat, EYE_Y - 0.0004, ex, ez + 0.0060);
-    iris.scale.set(1, 1, 0.42);
-    const pupil = addMesh(head, new THREE.SphereGeometry(0.0035, 12, 10), pupilMat, EYE_Y - 0.0004, ex, ez + 0.0076);
-    pupil.scale.set(1, 1, 0.40);
-    const glint = addMesh(head, new THREE.SphereGeometry(0.0017, 8, 8), glintMat, EYE_Y + 0.0034, ex - 0.0026, ez + 0.0086);
+    const iris = addMesh(head, new THREE.SphereGeometry(0.0090, 14, 12), irisMat, EYE_Y - 0.0004, ex, ez + 0.0145);
+    iris.scale.set(1, 1, 0.35);
+    const pupil = addMesh(head, new THREE.SphereGeometry(0.0050, 12, 10), pupilMat, EYE_Y - 0.0004, ex, ez + 0.0170);
+    pupil.scale.set(1, 1, 0.30);
+    const glint = addMesh(head, new THREE.SphereGeometry(0.0022, 8, 8), glintMat, EYE_Y + 0.0040, ex - 0.0030, ez + 0.0182);
     glint.scale.set(1, 1, 0.6);
     const lid = addMesh(
       head,
@@ -273,7 +275,10 @@ export function createCharacter(opts = {}) {
     lid.rotation.x = -0.44;
     const shade = addMesh(head, new THREE.SphereGeometry(0.0135, 12, 10), skinShadow, EYE_Y + 0.0135, ex, ez + 0.002);
     shade.scale.set(1.15, 0.34, 0.42);
-    const brow = addMesh(head, new THREE.TorusGeometry(0.0104, 0.0015, 5, 12, Math.PI * 0.62), browMat, EYE_Y + 0.0158, ex, ez + 0.0015);
+    // a lash line over the eye, so the eye has a top edge and does not read as a pale disc
+    const lash = addMesh(head, new THREE.TorusGeometry(0.0138, 0.0019, 5, 14, Math.PI * 0.95), browMat, EYE_Y + 0.0092, ex, ez + 0.0062);
+    lash.rotation.z = Math.PI * 0.04;
+    const brow = addMesh(head, new THREE.TorusGeometry(0.0114, 0.0024, 5, 12, Math.PI * 0.62), browMat, EYE_Y + 0.0182, ex, ez + 0.0015);
     brow.scale.set(1.25, 1.0, 0.55);
     brow.rotation.z = Math.PI * 0.19;
   }
@@ -289,10 +294,10 @@ export function createCharacter(opts = {}) {
   const mouthY = CY - 0.036;
   const mouthZ = faceZ(0, mouthY) - 0.001;
   const upLip = addMesh(head, new THREE.SphereGeometry(0.0105, 14, 12), lipMat, mouthY + 0.0020, 0, mouthZ + 0.001);
-  upLip.scale.set(1.10, 0.15, 0.28);
+  upLip.scale.set(1.22, 0.19, 0.28);
   const loLip = addMesh(head, new THREE.SphereGeometry(0.0105, 14, 12), lipMat, mouthY - 0.0022, 0, mouthZ + 0.0015);
-  loLip.scale.set(0.95, 0.18, 0.30);
-  const seam = addMesh(head, new THREE.BoxGeometry(0.0180, 0.0014, 0.004), lipDark, mouthY, 0, mouthZ + 0.0026);
+  loLip.scale.set(1.06, 0.22, 0.30);
+  const seam = addMesh(head, new THREE.BoxGeometry(0.0212, 0.0019, 0.004), lipDark, mouthY, 0, mouthZ + 0.0026);
   for (const sgn of [1, -1]) {
     const corner = addMesh(head, new THREE.SphereGeometry(0.0032, 8, 8), lipDark, mouthY + 0.0016, 0.0118 * sgn, mouthZ + 0.0015);
     corner.scale.set(1, 0.7, 0.6);

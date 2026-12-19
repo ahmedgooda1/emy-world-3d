@@ -1567,20 +1567,44 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   lampLight.position.set(2.9, 1.8, -4.9);
   group.add(lampLight);
 
-  // ceiling fan
+  // ceiling fan. Hung high and small it read as one dark plank sliding out of the ceiling, so
+  // it hangs lower now with a downrod into the plaster, a motor body, four blades on irons and
+  // a light kit under the motor.
   const fan = new THREE.Group();
-  fan.position.set(0, ROOM_H - 0.35, -1.6);
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 6), mat(0x3a3028));
+  const fanY = ROOM_H - 0.62;
+  fan.position.set(0, fanY, -1.6);
+  const fanMetal = 0x3a3028;
+  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.07, 12), mat(fanMetal));
+  canopy.position.y = ROOM_H - 0.16 - fanY;
+  fan.add(canopy);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.42, 8), mat(fanMetal));
+  rod.position.y = ROOM_H - 0.36 - fanY;
   fan.add(rod);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 10), mat(0x3a3028));
-  hub.position.y = -0.24;
-  fan.add(hub);
-  for (let i = 0; i < 3; i++) {
-    const blade = box(1.1, 0.03, 0.24, 0x6b4a2e);
-    blade.position.set(Math.cos((i / 3) * Math.PI * 2) * 0.62, -0.24, Math.sin((i / 3) * Math.PI * 2) * 0.62);
-    blade.rotation.y = -(i / 3) * Math.PI * 2;
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.115, 0.2, 16), mat(fanMetal));
+  motor.position.y = 0;
+  fan.add(motor);
+  const motorCap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.06, 14), mat(fanMetal));
+  motorCap.position.y = -0.13;
+  fan.add(motorCap);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const iron = box(0.24, 0.022, 0.05, 0x4a3a2c);
+    iron.position.set(Math.cos(a) * 0.2, -0.04, Math.sin(a) * 0.2);
+    iron.rotation.y = -a;
+    fan.add(iron);
+    const blade = box(0.86, 0.024, 0.2, 0x7a5636);
+    blade.position.set(Math.cos(a) * 0.66, -0.04, Math.sin(a) * 0.66);
+    blade.rotation.y = -a;
+    blade.rotation.z = 0.08;
     fan.add(blade);
   }
+  const globe = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 14, 10),
+    new THREE.MeshStandardMaterial({ color: 0xfff2d2, emissive: 0xffca86, emissiveIntensity: 0.55, roughness: 0.5 })
+  );
+  globe.position.y = -0.2;
+  globe.scale.set(1, 0.8, 1);
+  fan.add(globe);
   group.add(fan);
 
   // a warm ceiling light, so the room reads from the door
