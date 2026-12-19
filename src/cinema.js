@@ -18,12 +18,12 @@ export function buildCinema(place) {
   scene.background = new THREE.Color(0x1c1a19);
   scene.fog = new THREE.Fog(0x1c1a19, 30, 52);
 
-  scene.add(new THREE.AmbientLight(0xfff0dc, 0.55));
-  scene.add(new THREE.HemisphereLight(0x9fb6c8, 0x2a2420, 0.35));
+  scene.add(new THREE.AmbientLight(0xfff0dc, 1.05));
+  scene.add(new THREE.HemisphereLight(0xbccddc, 0x3a302a, 0.55));
 
-  const floorMat = m(0x2f2b27);
-  const wallMat = m(0x3a3530);
-  const panelMat = m(0x4a4239);
+  const floorMat = m(0x3a352f);
+  const wallMat = m(0x4a443c);
+  const panelMat = m(0x5a5044);
   const dark = m(0x1a1817);
 
   const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), floorMat);
@@ -48,9 +48,34 @@ export function buildCinema(place) {
   box(0, H, 0, W, 0.3, D, m(0x24211f));
 
   // the screen: the light in the auditorium comes off it
+  const sc = document.createElement('canvas');
+  sc.width = 128;
+  sc.height = 72;
+  const sg = sc.getContext('2d');
+  const grad = sg.createLinearGradient(0, 0, 0, 72);
+  grad.addColorStop(0, '#3d5a72');
+  grad.addColorStop(0.55, '#8fa6b4');
+  grad.addColorStop(1, '#d8c9a8');
+  sg.fillStyle = grad;
+  sg.fillRect(0, 0, 128, 72);
+  sg.fillStyle = 'rgba(30,40,50,0.55)';
+  sg.beginPath();
+  sg.moveTo(0, 72);
+  sg.lineTo(38, 30);
+  sg.lineTo(74, 58);
+  sg.lineTo(128, 20);
+  sg.lineTo(128, 72);
+  sg.closePath();
+  sg.fill();
+  sg.fillStyle = 'rgba(255,244,220,0.85)';
+  sg.beginPath();
+  sg.arc(96, 22, 7, 0, Math.PI * 2);
+  sg.fill();
+  const screenTex = new THREE.CanvasTexture(sc);
+  screenTex.colorSpace = THREE.SRGBColorSpace;
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(10.4, 5.4),
-    new THREE.MeshBasicMaterial({ color: 0xdfe8ee })
+    new THREE.MeshBasicMaterial({ map: screenTex })
   );
   screen.position.set(0, 3.5, -D / 2 + 0.55);
   scene.add(screen);
@@ -63,7 +88,7 @@ export function buildCinema(place) {
   // curtains either side of the screen
   [-1, 1].forEach((s) => {
     for (let i = 0; i < 4; i++) {
-      const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 6.4, 8), m(0x5a1f26));
+      const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 6.4, 8), m(0x7a2a34));
       fold.position.set(s * (5.4 + i * 0.42), 3.4, -D / 2 + 0.75);
       scene.add(fold);
     }
@@ -80,11 +105,14 @@ export function buildCinema(place) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, y + 0.4, rowDepth), floorMat);
     step.position.set(0, (y + 0.4) / 2 - 0.2, z);
     scene.add(step);
+    const nosing = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.05, 0.1), new THREE.MeshBasicMaterial({ color: 0x6a5a44 }));
+    nosing.position.set(0, y + 0.2, z - rowDepth / 2 + 0.06);
+    scene.add(nosing);
   }
 
   // the seats: instanced, so 90 seats cost three draw calls
   const cols = 10;
-  const seatMat = m(0x6a2530, { roughness: 0.95 });
+  const seatMat = m(0x8a2f3a, { roughness: 0.95 });
   const seatGeo = new THREE.BoxGeometry(0.58, 0.14, 0.5);
   const backGeo = new THREE.BoxGeometry(0.58, 0.62, 0.12);
   const headGeo = new THREE.BoxGeometry(0.5, 0.18, 0.1);
@@ -97,7 +125,7 @@ export function buildCinema(place) {
     const y = r * rise;
     const z = z0 + r * rowDepth + 0.35;
     for (let c = 0; c < cols; c++) {
-      const x = (c - (cols - 1) / 2) * 0.78;
+      const x = (c - (cols - 1) / 2) * 0.86;
       mat4.makeTranslation(x, y + 0.55, z);
       seats.setMatrixAt(n, mat4);
       mat4.makeTranslation(x, y + 0.9, z + 0.26);
