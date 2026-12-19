@@ -174,17 +174,52 @@ export function buildAirport(place) {
   });
   box(-2.4, boardY + 1.15, -2.0, 0.06, 0.5, 0.06, metal);
   box(2.4, boardY + 1.15, -2.0, 0.06, 0.5, 0.06, metal);
+  // a lit sign over the check-in row, so the wall above the desks is not blank
+  const sc2 = document.createElement('canvas');
+  sc2.width = 512;
+  sc2.height = 128;
+  const sg2 = sc2.getContext('2d');
+  sg2.fillStyle = '#1f4a6a';
+  sg2.fillRect(0, 0, 512, 128);
+  sg2.fillStyle = '#f4efe2';
+  sg2.font = 'bold 54px sans-serif';
+  sg2.textAlign = 'center';
+  sg2.textBaseline = 'middle';
+  sg2.fillText('تسجيل المغادرة', 256, 48);
+  sg2.font = 'bold 26px sans-serif';
+  sg2.fillText('CHECK-IN', 256, 96);
+  const sTex2 = new THREE.CanvasTexture(sc2);
+  sTex2.colorSpace = THREE.SRGBColorSpace;
+  const checkSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.2, 1.8),
+    new THREE.MeshBasicMaterial({ map: sTex2 })
+  );
+  checkSign.position.set(0, 3.6, -D / 2 + 0.24);
+  scene.add(checkSign);
 
-  // seating: two blocks of benches, with a gap down the middle
+  // seating: two blocks of benches either side of the walkway, brought in close to the middle so
+  // they read from the door
   [-1, 1].forEach((s) => {
     for (let r = 0; r < 3; r++) {
-      const z = 2.0 + r * 2.2;
+      const z = 1.6 + r * 1.9;
       for (let c = 0; c < 4; c++) {
-        const x = s * (2.2 + c * 0.62);
-        box(x, 0.45, z, 0.56, 0.1, 1.7, m(0x3a4a5a));
-        box(x, 0.72, z - 0.75, 0.56, 0.5, 0.1, m(0x3a4a5a));
+        const x = s * (1.5 + c * 0.62);
+        box(x, 0.45, z, 0.56, 0.1, 1.6, m(0x3a4a5a));
+        box(x, 0.72, z - 0.7, 0.56, 0.5, 0.1, m(0x3a4a5a));
       }
     }
+  });
+  // luggage trolleys in the walkway, so the middle of the hall is not bare floor
+  [[-0.9, 4.6], [0.9, 1.4]].forEach(([tx, tz]) => {
+    box(tx, 0.28, tz, 0.6, 0.06, 0.95, m(0x8a9096));
+    box(tx, 0.9, tz - 0.4, 0.55, 0.7, 0.35, m(0x6a5a48));
+    box(tx, 0.9, tz + 0.1, 0.5, 0.5, 0.3, m(0x8a3a34));
+    [[-0.25, -0.4], [0.25, -0.4], [-0.25, 0.4], [0.25, 0.4]].forEach(([ox, oz]) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 8), dark);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(tx + ox, 0.09, tz + oz);
+      scene.add(w);
+    });
   });
 
   // stanchions and belts guiding the queue

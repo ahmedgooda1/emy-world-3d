@@ -287,15 +287,7 @@ export function buildMall(place) {
     water.position.set(0, y + h / 2 + 0.01, -D / 2 + 3.6);
     scene.add(water);
   });
-  // banners hung down the atrium, so the middle of the hall has depth overhead
-  [[-4.5, 0x8a3b34], [-9.5, 0x2f5a6a]].forEach(([z, col]) => {
-    const ban = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.5, 0.06), m(col));
-    ban.position.set(0, 7.9, z);
-    scene.add(ban);
-    const rod = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.07, 0.07), metal);
-    rod.position.set(0, 8.72, z);
-    scene.add(rod);
-  });
+  // no hanging banners: at play distance they read as slabs floating in the air
 
   addVestibule(scene, { D, doorW, H: 7 });
 

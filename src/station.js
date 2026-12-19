@@ -142,6 +142,44 @@ export function buildStation(place) {
   box(W / 2 - 1.75, 3.0, -D / 2 + 2.0, 0.12, 0.9, 1.3, new THREE.MeshBasicMaterial({ color: 0xe8e4da }));
   box(-W / 2 + 1.2, 0.8, 2.6, 0.8, 1.6, 0.7, m(0x4a5a6a));
 
+  // the back wall is the shop: a glazed front with a lit interior, a red fascia and a sign, so the
+  // view from the door lands on something instead of a blank slab
+  const shopWallZ = -D / 2 + 0.3;
+  box(0, 1.6, shopWallZ + 0.06, 7.6, 3.2, 0.12, new THREE.MeshBasicMaterial({ color: 0xbcd0d8 }));
+  for (let i = 0; i < 5; i++) {
+    box(-3.4 + i * 1.7, 1.6, shopWallZ + 0.14, 0.12, 3.2, 0.08, white);
+  }
+  box(0, 1.15, shopWallZ + 0.16, 1.1, 2.3, 0.08, m(0x2f3438));
+  box(0, 3.5, shopWallZ + 0.2, 8.0, 0.9, 0.24, red);
+  const sc = document.createElement('canvas');
+  sc.width = 512;
+  sc.height = 64;
+  const sg = sc.getContext('2d');
+  sg.fillStyle = '#b03a34';
+  sg.fillRect(0, 0, 512, 64);
+  sg.fillStyle = '#fdf6e6';
+  sg.font = 'bold 40px sans-serif';
+  sg.textAlign = 'center';
+  sg.textBaseline = 'middle';
+  sg.fillText('إيمي ماركت', 256, 34);
+  const sTex = new THREE.CanvasTexture(sc);
+  sTex.colorSpace = THREE.SRGBColorSpace;
+  const fascia = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 0.8), new THREE.MeshBasicMaterial({ map: sTex }));
+  fascia.position.set(0, 3.5, shopWallZ + 0.33);
+  scene.add(fascia);
+  const shopLight = new THREE.PointLight(0xfff4dc, 0.8, 16, 1.4);
+  shopLight.position.set(0, 2.4, shopWallZ + 2.2);
+  scene.add(shopLight);
+  // bollards along the front edge, so the near ground has scale
+  [-8.4, -5.6, 5.6, 8.4].forEach((x) => {
+    const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.95, 10), white);
+    bol.position.set(x, 0.48, 7.4);
+    scene.add(bol);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 10), red);
+    cap.position.set(x, 0.97, 7.4);
+    scene.add(cap);
+  });
+
   addVestibule(scene, { D, doorW, H: 6.5 });
 
   const hotspot = new THREE.Group();
