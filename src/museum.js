@@ -419,7 +419,7 @@ export function buildMuseum(place) {
   const update = (dt) => {
     t += dt;
     ring.scale.setScalar(1 + Math.sin(t * 3) * 0.04);
-    mask.rotation.y = Math.sin(t * 0.6) * 0.15;
+    maskGroup.rotation.y = Math.sin(t * 0.6) * 0.18;
   };
 
   return {
