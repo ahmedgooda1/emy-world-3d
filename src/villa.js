@@ -38,14 +38,14 @@ function paving() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#b9a684';
+  g.fillStyle = '#a8916f';
   g.fillRect(0, 0, 256, 256);
   for (let r = 0; r < 4; r++) {
     for (let q = 0; q < 4; q++) {
       const off = (r % 2) * 32;
       const x = q * 64 + off - 32;
       const y = r * 64;
-      const shade = 176 + ((r * 7 + q * 5) % 4) * 9;
+      const shade = 158 + ((r * 7 + q * 5) % 4) * 9;
       g.fillStyle = `rgb(${shade},${shade - 18},${shade - 52})`;
       g.fillRect(x + 2, y + 2, 60, 60);
       g.fillStyle = 'rgba(104,86,62,0.55)';
@@ -270,7 +270,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
     clipBias: 0.004,
     textureWidth: 384,
     textureHeight: 384,
-    color: 0x5d8f9c,
+    color: 0x3d6b76,
   });
   water.rotation.x = -Math.PI / 2;
   water.position.y = 0.26;
@@ -278,7 +278,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
 
   const rippleLayer = new THREE.Mesh(
     new THREE.PlaneGeometry(WATER_W, WATER_D),
-    new THREE.MeshBasicMaterial({ map: waterRipples(), transparent: true, opacity: 0.26, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: waterRipples(), transparent: true, opacity: 0.34, depthWrite: false })
   );
   rippleLayer.rotation.x = -Math.PI / 2;
   rippleLayer.position.y = 0.272;
@@ -288,7 +288,7 @@ export function buildVilla({ group, addCollider, toWorld }) {
     const t = performance.now();
     rippleMap.offset.x = (t * 0.000045) % 1;
     rippleMap.offset.y = (t * 0.000028) % 1;
-    rippleLayer.material.opacity = 0.2 + Math.sin(t * 0.0007) * 0.07;
+    rippleLayer.material.opacity = 0.3 + Math.sin(t * 0.0007) * 0.08;
     requestAnimationFrame(drift);
   };
   requestAnimationFrame(drift);
@@ -347,6 +347,51 @@ export function buildVilla({ group, addCollider, toWorld }) {
     bush.castShadow = true;
     group.add(bush);
   });
+
+  // planting, so the courtyard has its own depth and not just painted plants on the wall
+  const potMat = mat(0xa8674a);
+  const leafMat2 = mat(0x4f7a44);
+  const bloomMat = mat(0xa8355e);
+  const plantPot = (x, z, scale = 1) => {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * scale, 0.3 * scale, 0.72 * scale, 12), potMat);
+    pot.position.y = 0.36 * scale;
+    pot.castShadow = true;
+    g.add(pot);
+    for (let i = 0; i < 5; i++) {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.34 * scale, 8, 6), leafMat2);
+      const a = (i / 5) * Math.PI * 2;
+      leaf.position.set(Math.cos(a) * 0.22 * scale, (0.86 + (i % 2) * 0.18) * scale, Math.sin(a) * 0.22 * scale);
+      leaf.scale.set(1, 0.8, 1);
+      leaf.castShadow = true;
+      g.add(leaf);
+    }
+    const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.26 * scale, 8, 6), bloomMat);
+    bloom.position.y = 1.12 * scale;
+    g.add(bloom);
+    group.add(g);
+    const w = toWorld(x, z);
+    addCollider(w.x, w.z, 0.9 * scale, 0.9 * scale);
+  };
+  [[-6.4, 18.3, 1], [-6.7, 15.6, 0.85], [-6.4, 12.9, 1.1], [6.2, 18.2, 0.9], [6.5, 12.4, 1]].forEach(([x, z, sc]) => plantPot(x, z, sc));
+
+  // a lemon tree by the house, so the frame has something between the pool and the wall
+  const lemon = new THREE.Group();
+  lemon.position.set(-7.0, 0, 10.4);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.6, 8), mat(0x7d5a3a));
+  trunk.position.y = 1.3;
+  trunk.castShadow = true;
+  lemon.add(trunk);
+  [[0, 2.9, 0, 1.5], [-0.7, 2.5, 0.3, 1.0], [0.7, 2.6, -0.3, 1.05], [0.2, 3.3, 0.5, 0.9]].forEach(([x, y, z, r]) => {
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat(0x466f3c));
+    canopy.position.set(x, y, z);
+    canopy.castShadow = true;
+    lemon.add(canopy);
+  });
+  group.add(lemon);
+  const lw = toWorld(-7.0, 10.4);
+  addCollider(lw.x, lw.z, 1.0, 1.0);
 
   // two loungers by the pool
   [[3.4, 15.2], [3.4, 13.3]].forEach(([x, z]) => {
@@ -523,7 +568,9 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const picH = picW / 1.5;
   const pic = new THREE.Mesh(
     new THREE.PlaneGeometry(picW, picH),
-    new THREE.MeshBasicMaterial({ map: livingTex, toneMapped: false })
+    // lit like everything else in the room: an unlit plate on the back wall glows through the
+    // doorway and becomes the brightest object in the courtyard
+    new THREE.MeshStandardMaterial({ map: livingTex, roughness: 0.92, metalness: 0 })
   );
   pic.position.set(0, 2.2, ROOM_BACK + 0.2);
   group.add(pic);
