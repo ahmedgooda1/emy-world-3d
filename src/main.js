@@ -181,7 +181,7 @@ const player = createCharacter({
   hair: 0x4a3020,
   top: 0x7fa8d8,
   lower: 0x3e4c6b,
-  shoe: 0xe8e2d4,
+  shoe: 0x5f4430, // dark enough to read against the pale courtyard paving
 });
 
 const emy = createCharacter({
