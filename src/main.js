@@ -831,6 +831,16 @@ function updateStreet(dt) {
   } else {
     player.play('idle');
     emy.play('idle');
+    // standing still: if she was left on the other side of a wall, bring her in beside him
+    // rather than leave him alone in a room with her stuck outside
+    const gap = emy.root.position.distanceTo(player.root.position);
+    if (gap > 8) {
+      const bx = -Math.sin(player.root.rotation.y) * 1.6;
+      const bz = -Math.cos(player.root.rotation.y) * 1.6;
+      emy.root.position.set(player.root.position.x + bx, player.root.position.y, player.root.position.z + bz);
+      emy.root.rotation.y = player.root.rotation.y;
+      emy.play('idle');
+    }
     emyLineTimer = 0;
   }
 

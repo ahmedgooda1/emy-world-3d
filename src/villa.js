@@ -641,16 +641,17 @@ export function buildVilla({ group, addCollider, toWorld }) {
         for (let x = 0; x <= 512; x += 32) g.lineTo(x, yy + Math.sin(x * 0.014 + r * 2) * 1.6);
         g.stroke();
       }
-      // board end joints, staggered row to row
+      // one end joint per board, staggered row to row, so boards read ~3 m long
       g.fillStyle = 'rgba(58,36,20,0.5)';
-      for (let j = 0; j < 3; j++) g.fillRect(((j * 0.37 + r * 0.21) % 1) * 512, r * bh, 2, bh);
+      g.fillRect(((r * 0.29) % 1) * 512, r * bh, 2, bh);
       g.fillStyle = 'rgba(52,32,18,0.45)';
       g.fillRect(0, r * bh, 512, 2);
     }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(2.2, 2.6);
+    // 1.4 m of boards per tile across, 3 m along: a board is ~18 cm wide, not a plank
+    t.repeat.set((ROOM_HALF * 2) / 1.4, (ROOM_FRONT - ROOM_BACK) / 3);
     return t;
   })();
   const floor = new THREE.Mesh(
@@ -695,7 +696,13 @@ export function buildVilla({ group, addCollider, toWorld }) {
   roomWallTex.needsUpdate = true;
   roomWallTex.wrapS = roomWallTex.wrapT = THREE.RepeatWrapping;
   roomWallTex.repeat.set(1.1, 0.9);
-  const roomWallMat = new THREE.MeshStandardMaterial({ map: roomWallTex, color: 0xffffff, roughness: 0.95 });
+  const roomWallMat = new THREE.MeshStandardMaterial({
+    map: roomWallTex,
+    bumpMap: roomWallTex,
+    bumpScale: 0.045,
+    color: 0xffffff,
+    roughness: 0.95,
+  });
 
   // side and back walls
   [-1, 1].forEach((sx) => {
@@ -1022,23 +1029,24 @@ export function buildVilla({ group, addCollider, toWorld }) {
   const caseGroup = new THREE.Group();
   caseGroup.position.set(ROOM_HALF - 0.42, 0, 1.9);
   // an open case: a solid body buried the books inside it and left a dark slab on the wall
-  const caseBack = box(0.08, 2.2, 1.7, 0x4e3620);
+  const caseWood = 0xa8834f;
+  const caseBack = box(0.08, 2.2, 1.7, 0x6b4f30);
   caseBack.position.set(-0.21, 1.1, 0);
   caseGroup.add(caseBack);
   [-1, 1].forEach((sz) => {
-    const side = box(0.5, 2.2, 0.06, 0x6b4a2e);
+    const side = box(0.5, 2.2, 0.06, caseWood);
     side.position.set(0, 1.1, sz * 0.82);
     caseGroup.add(side);
   });
   [0.04, 2.16].forEach((y) => {
-    const cap = box(0.5, 0.08, 1.7, 0x6b4a2e);
+    const cap = box(0.5, 0.08, 1.7, caseWood);
     cap.position.set(0, y, 0);
     caseGroup.add(cap);
   });
   const bookCols = [0x8a3a4a, 0x2f5a6a, 0xd8b878, 0x4a7a42, 0x7a5636, 0x3a6f8a];
   for (let sh = 0; sh < 4; sh++) {
     const shelfY = 0.42 + sh * 0.52;
-    const plank = box(0.46, 0.05, 1.6, 0x7d5a38);
+    const plank = box(0.46, 0.05, 1.6, 0x8f6c42);
     plank.position.set(0, shelfY, 0);
     caseGroup.add(plank);
     let bz = -0.66;
@@ -1056,6 +1064,14 @@ export function buildVilla({ group, addCollider, toWorld }) {
   group.add(caseGroup);
   const pcase = toWorld(ROOM_HALF - 0.42, 1.9);
   addCollider(pcase.x, pcase.z, 0.6, 1.8);
+
+  // something beside the bookcase so it is not a lone box on a wall
+  const sidePlant = palmAt(ROOM_HALF - 0.7, 3.2, 1.5);
+  sidePlant.position.set(ROOM_HALF - 0.7, 0.2, 3.2);
+  group.add(sidePlant);
+  const sidePot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 12), mat(0xa8674a));
+  sidePot.position.set(ROOM_HALF - 0.7, 0.45, 3.2);
+  group.add(sidePot);
 
   const chair = new THREE.Group();
   chair.position.set(3.5, 0, -1.4);
