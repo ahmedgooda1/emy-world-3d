@@ -6,6 +6,7 @@ import { buildMosque } from './mosque.js';
 import { buildPyramids } from './pyramids.js';
 import { buildUni } from './uni.js';
 import { buildMall } from './mall.js';
+import { buildCinema } from './cinema.js';
 
 const VARIANTS = {
   cinema: 'auditorium',
@@ -148,6 +149,8 @@ export function buildInterior(place) {
   if (place.id === 'uni') return buildUni(place);
   // the mall is a two-level concourse under a glass roof
   if (place.id === 'mall') return buildMall(place);
+  // the cinema is one raked auditorium facing a big screen
+  if (place.id === 'cinema') return buildCinema(place);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x241826);
   scene.fog = new THREE.Fog(0x241826, 26, 48);

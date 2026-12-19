@@ -1,0 +1,168 @@
+import * as THREE from 'three';
+import { addVestibule } from './vestibule.js';
+
+// ---------------------------------------------------------------- the cinema
+// One auditorium: a big screen with a curtain either side, a raked bank of red seats on a stepped
+// floor, dark panelled side walls, and a ceiling of small downlights.
+
+const W = 16;
+const D = 24;
+const H = 9;
+
+function m(color, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.02, ...extra });
+}
+
+export function buildCinema(place) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1c1a19);
+  scene.fog = new THREE.Fog(0x1c1a19, 30, 52);
+
+  scene.add(new THREE.AmbientLight(0xfff0dc, 0.55));
+  scene.add(new THREE.HemisphereLight(0x9fb6c8, 0x2a2420, 0.35));
+
+  const floorMat = m(0x2f2b27);
+  const wallMat = m(0x3a3530);
+  const panelMat = m(0x4a4239);
+  const dark = m(0x1a1817);
+
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.2, D), floorMat);
+  floor.position.y = -0.1;
+  scene.add(floor);
+
+  const box = (x, y, z, w, h, d, mat) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    return mesh;
+  };
+
+  box(0, H / 2, -D / 2, W, H, 0.4, wallMat);
+  box(-W / 2, H / 2, 0, 0.4, H, D, wallMat);
+  box(W / 2, H / 2, 0, 0.4, H, D, wallMat);
+  const doorW = 3.0;
+  [-1, 1].forEach((s) => {
+    box((s * (W / 2 + doorW / 2)) / 2, H / 2, D / 2, W / 2 - doorW / 2, H, 0.4, wallMat);
+  });
+  box(0, H - 0.5, D / 2, doorW, 1.0, 0.4, wallMat);
+  box(0, H, 0, W, 0.3, D, m(0x24211f));
+
+  // the screen: the light in the auditorium comes off it
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(10.4, 5.4),
+    new THREE.MeshBasicMaterial({ color: 0xdfe8ee })
+  );
+  screen.position.set(0, 3.5, -D / 2 + 0.55);
+  scene.add(screen);
+  box(0, 3.5, -D / 2 + 0.42, 11.2, 6.2, 0.2, dark);
+  box(0, 0.55, -D / 2 + 0.5, 11.2, 0.9, 0.6, dark);
+  const glow = new THREE.PointLight(0xbfd8ea, 1.5, 30, 1.6);
+  glow.position.set(0, 3.6, -D / 2 + 2.2);
+  scene.add(glow);
+
+  // curtains either side of the screen
+  [-1, 1].forEach((s) => {
+    for (let i = 0; i < 4; i++) {
+      const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 6.4, 8), m(0x5a1f26));
+      fold.position.set(s * (5.4 + i * 0.42), 3.4, -D / 2 + 0.75);
+      scene.add(fold);
+    }
+  });
+
+  // the raked floor: nine tiers stepping up away from the screen
+  const rows = 9;
+  const rowDepth = 1.9;
+  const rise = 0.3;
+  const z0 = -D / 2 + 6.2;
+  for (let r = 0; r < rows; r++) {
+    const y = r * rise;
+    const z = z0 + r * rowDepth;
+    const step = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, y + 0.4, rowDepth), floorMat);
+    step.position.set(0, (y + 0.4) / 2 - 0.2, z);
+    scene.add(step);
+  }
+
+  // the seats: instanced, so 90 seats cost three draw calls
+  const cols = 10;
+  const seatMat = m(0x6a2530, { roughness: 0.95 });
+  const seatGeo = new THREE.BoxGeometry(0.58, 0.14, 0.5);
+  const backGeo = new THREE.BoxGeometry(0.58, 0.62, 0.12);
+  const headGeo = new THREE.BoxGeometry(0.5, 0.18, 0.1);
+  const seats = new THREE.InstancedMesh(seatGeo, seatMat, rows * cols);
+  const backs = new THREE.InstancedMesh(backGeo, seatMat, rows * cols);
+  const heads = new THREE.InstancedMesh(headGeo, seatMat, rows * cols);
+  const mat4 = new THREE.Matrix4();
+  let n = 0;
+  for (let r = 0; r < rows; r++) {
+    const y = r * rise;
+    const z = z0 + r * rowDepth + 0.35;
+    for (let c = 0; c < cols; c++) {
+      const x = (c - (cols - 1) / 2) * 0.78;
+      mat4.makeTranslation(x, y + 0.55, z);
+      seats.setMatrixAt(n, mat4);
+      mat4.makeTranslation(x, y + 0.9, z + 0.26);
+      backs.setMatrixAt(n, mat4);
+      mat4.makeTranslation(x, y + 1.24, z + 0.28);
+      heads.setMatrixAt(n, mat4);
+      n++;
+    }
+  }
+  [seats, backs, heads].forEach((mesh) => {
+    mesh.instanceMatrix.needsUpdate = true;
+    scene.add(mesh);
+  });
+
+  // side walls: acoustic panels between pilasters
+  [-1, 1].forEach((s) => {
+    for (let i = 0; i < 7; i++) {
+      const z = -D / 2 + 2.4 + i * 3.1;
+      box(s * (W / 2 - 0.35), 3.4, z, 0.3, 4.4, 2.2, panelMat);
+    }
+    for (let i = 0; i < 8; i++) {
+      const z = -D / 2 + 1.6 + i * 3.0;
+      box(s * (W / 2 - 0.2), 3.4, z, 0.18, 6.4, 0.3, dark);
+    }
+  });
+
+  // ceiling downlights
+  [-6, 0, 6].forEach((z) => {
+    [-3.4, 3.4].forEach((x) => {
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.28, 12), new THREE.MeshBasicMaterial({ color: 0xffe9c0 }));
+      disc.rotation.x = Math.PI / 2;
+      disc.position.set(x, H - 0.18, z);
+      scene.add(disc);
+    });
+    const lamp = new THREE.PointLight(0xffdcae, 0.5, 18, 1.6);
+    lamp.position.set(0, H - 0.8, z);
+    scene.add(lamp);
+  });
+
+  addVestibule(scene, { D, doorW, H: 6.5 });
+
+  const hotspot = new THREE.Group();
+  hotspot.position.set(0, 0, z0 - 1.7);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.5, 1.85, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  hotspot.add(ring);
+  scene.add(hotspot);
+
+  const bounds = { minX: -W / 2 + 0.9, maxX: W / 2 - 0.9, minZ: -D / 2 + 0.9, maxZ: D / 2 - 0.9 };
+  let t = 0;
+  const update = (dt) => {
+    t += dt;
+    ring.scale.setScalar(1 + Math.sin(t * 2.2) * 0.05);
+  };
+
+  return {
+    scene,
+    bounds,
+    camDist: 12,
+    hotspot: { x: 0, z: z0 - 1.7, r: 2.4 },
+    door: { x: 0, z: D / 2 - 1.6, r: 1.8 },
+    update,
+  };
+}

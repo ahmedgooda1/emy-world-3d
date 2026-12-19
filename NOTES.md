@@ -1,0 +1,16 @@
+
+## 2026-12-19 17:34 — uni + mall verified (bundle S0dp2ck5, gh-pages 56e0f8a)
+DONE and looked at:
+- uni (`src/uni.js`): tier boxes now rise from the floor (no scale hack), five separate desk
+  units per row with aprons and legs, chair seat+back+post, chalk tray under the board.
+  Frames 152945 (front: board + desk row) and 152950 (back: rows stepping up to the door) both read
+  as a lecture hall. Still crude: desk wood very dark, wall above the door bare.
+- mall (`src/mall.js`): side walls are pillars + lintels; each gap is a recessed shop bay 2.2 m deep
+  with lit ceiling strip, shelves, coloured goods, glass front with mullions, door, sign band.
+  Upper gallery + railing + skylight ribs + escalator + planters/benches off the centre line.
+  Frames 153429 (concourse, shops right) and 153434 (across the atrium, both levels of bays).
+  NOT verified in this build: the escalator (behind the camera in both frames) — check it next.
+  Sign bands read as thin strips at an angle; may need to be taller or proud of the fascia.
+
+ORDER: pyramids, uni, mall done. Next: cinema, party, station, airport, train, tower, ashrafco,
+cafe, rest, dorm, flat, bday, wed, zoo, park, nile.
