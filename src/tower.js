@@ -208,7 +208,8 @@ export function buildTower(place) {
     scene,
     bounds,
     camDist: 12,
-    spawn: { x: 0, z: 8.6, yaw: 0 },
+    // stand at the glass on the east side, facing out: at z=+8.6 she faced the door wall
+    spawn: { x: 8.6, z: 0, yaw: Math.PI / 2 },
     hotspot: { x: 0, z: -8.2, r: 2.4 },
     door: { x: 0, z: R - 1.6, r: 1.8 },
     update,
