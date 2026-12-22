@@ -927,6 +927,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
       par(0.18, RD, HOUSE_HALF + 0.6, houseFrontZ + 0.2 - RD / 2);
       par(0.18, RD, -(HOUSE_HALF + 0.6), houseFrontZ + 0.2 - RD / 2);
       par(HOUSE_HALF * 2 + 1.2, 0.18, 0, houseFrontZ + 0.2 - RD);
+      // the roof edge stops the player at roof height only: the same boxes at ground level would
+      // wall off the courtyard and the door
+      const rp = (lx, lz, lw, ld) => colliderLocal(lx, lz, lw, ld, RY1 - 0.6, RY1 + 1.2);
+      rp((-(HOUSE_HALF + 0.6) + RX0) / 2, houseFrontZ + 0.2, RX0 + HOUSE_HALF + 0.6, 0.24);
+      rp((RX1 + HOUSE_HALF + 0.6) / 2, houseFrontZ + 0.2, HOUSE_HALF + 0.6 - RX1, 0.24);
+      rp(HOUSE_HALF + 0.6, houseFrontZ + 0.2 - RD / 2, 0.24, RD);
+      rp(-(HOUSE_HALF + 0.6), houseFrontZ + 0.2 - RD / 2, 0.24, RD);
+      rp(0, houseFrontZ + 0.2 - RD, HOUSE_HALF * 2 + 1.2, 0.24);
       // the flight's balustrade only exists above the courtyard, so it does not wall off the door
       colliderLocal((RX0 + RX1) / 2, RZ1 - 0.09, RX1 - RX0, 0.24, RY0 - 0.4, RY1 + 1.2);
       addWalkableRamp(toWorld, RX0, RX1, RZ0, RZ1, RY0, RY1, 'x');
