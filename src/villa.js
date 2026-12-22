@@ -613,11 +613,11 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   });
 
   // ---------------------------------------------------------------- the courtyard stair
-  // A real stone flight up the east side of the courtyard, clear of the pool, to a first-floor
-  // balcony on the front of the house. The treads are stone and the flight is registered as a
-  // ramp with the world, so the player climbs it instead of walking through it.
+  // A real stone flight up the west side of the courtyard to a first-floor balcony on the front
+  // of the house. The treads are stone and the flight is registered with the world as a ramp, so
+  // the player climbs it instead of walking through it.
   {
-    const SX0 = 6.4, SX1 = 7.8;      // east of the pool rim, clear of the palms
+    const SX0 = -7.8, SX1 = -6.4;    // west side, clear of the pool and the path
     const SZ_LO = 15.1;              // bottom, out in the courtyard
     const SZ_HI = 10.2;              // top, against the house front
     const SY = 3.9;                  // first floor
@@ -632,19 +632,19 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
       const nose = box(SX1 - SX0 + 0.06, 0.06, tread + 0.06, 0xd2c09c);
       nose.position.set((SX0 + SX1) / 2, top + 0.03, z);
       group.add(nose);
-      // a solid stone balustrade on the pool side, stepping with the flight
+      // a solid stone balustrade on the open side, stepping with the flight
       const b = box(0.2, 0.98, tread + 0.02, 0xc9b48c);
-      b.position.set(SX0 - 0.1, top + 0.49, z);
+      b.position.set(SX1 + 0.1, top + 0.49, z);
       group.add(b);
     }
     const railLen = Math.hypot(SZ_LO - SZ_HI, SY);
     const capRail = box(0.26, 0.08, railLen, 0xe2d3b0);
-    capRail.position.set(SX0 - 0.1, SY / 2 + 1.0, (SZ_LO + SZ_HI) / 2);
+    capRail.position.set(SX1 + 0.1, SY / 2 + 1.0, (SZ_LO + SZ_HI) / 2);
     capRail.rotation.x = Math.atan2(SY, SZ_LO - SZ_HI);
     group.add(capRail);
 
     // the first-floor balcony: a real deck on the front of the house, on two stone columns
-    const TX0 = 6.2, TX1 = 8.9, TZ0 = 8.4, TZ1 = SZ_HI;
+    const TX0 = -8.9, TX1 = -6.2, TZ0 = 8.4, TZ1 = SZ_HI;
     const deck = box(TX1 - TX0, 0.24, TZ1 - TZ0, 0xbfae8e);
     deck.position.set((TX0 + TX1) / 2, SY - 0.12, (TZ0 + TZ1) / 2);
     group.add(deck);
@@ -661,29 +661,29 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
       c.position.set(x, SY + 0.955, z);
       group.add(c);
     };
-    parapet(0.18, TZ1 - TZ0, TX0 + 0.09, (TZ0 + TZ1) / 2);
-    parapet(TX1 - SX1, 0.18, (SX1 + TX1) / 2, TZ1 - 0.09);
-    parapet(0.18, TZ1 - TZ0, TX1 - 0.09, (TZ0 + TZ1) / 2);
-    parapet(SX0 - TX0, 0.18, (TX0 + SX0) / 2, TZ0 + 0.09);
+    parapet(0.18, TZ1 - TZ0, TX0 + 0.09, (TZ0 + TZ1) / 2);      // west edge
+    parapet(0.18, TZ1 - TZ0, TX1 - 0.09, (TZ0 + TZ1) / 2);      // east edge
+    parapet(SX0 - TX0, 0.18, (TX0 + SX0) / 2, TZ1 - 0.09);       // north, west of the stair mouth
+    parapet(TX1 - SX1, 0.18, (SX1 + TX1) / 2, TZ1 - 0.09);       // north, east of it
     // a door on the first floor, so the balcony goes somewhere
     const doorRecess = box(1.4, 2.2, 0.16, 0x3a2c1e);
-    doorRecess.position.set(7.5, SY + 1.1, houseFrontZ + 0.06);
+    doorRecess.position.set(-7.5, SY + 1.1, houseFrontZ + 0.06);
     group.add(doorRecess);
     const doorFrame = box(1.62, 2.34, 0.12, 0xe2d3b0);
-    doorFrame.position.set(7.5, SY + 1.17, houseFrontZ + 0.02);
+    doorFrame.position.set(-7.5, SY + 1.17, houseFrontZ + 0.02);
     group.add(doorFrame);
 
-    // only the pool side of the flight is a wall; the footprint stays walkable, because
+    // only the open side of the flight is a wall; the footprint stays walkable, because
     // heightAt() is what puts the player on the treads
-    const a = toWorld(SX0 - 0.22, SZ_HI), b = toWorld(SX0, SZ_LO);
+    const a = toWorld(SX1 + 0.22, SZ_HI), b = toWorld(SX1, SZ_LO);
     addCollider((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(b.x - a.x) + 0.22, Math.abs(b.z - a.z) + 0.22);
     // the balcony parapets only exist at first-floor height
     const pw = toWorld(TX0 + 0.09, (TZ0 + TZ1) / 2);
     addCollider(pw.x, pw.z, 0.24, TZ1 - TZ0, SY - 0.6, SY + 1.5);
     const pe = toWorld(TX1 - 0.09, (TZ0 + TZ1) / 2);
     addCollider(pe.x, pe.z, 0.24, TZ1 - TZ0, SY - 0.6, SY + 1.5);
-    const pn = toWorld((SX1 + TX1) / 2, TZ1 - 0.09);
-    addCollider(pn.x, pn.z, TX1 - SX1, 0.24, SY - 0.6, SY + 1.5);
+    const pn = toWorld((TX0 + SX0) / 2, TZ1 - 0.09);
+    addCollider(pn.x, pn.z, SX0 - TX0, 0.24, SY - 0.6, SY + 1.5);
 
     // the surfaces the player walks on: the flight, and the balcony it opens onto
     addWalkableRamp(toWorld, SX0, SX1, SZ_HI, SZ_LO, SY, 0.06, 'z');
