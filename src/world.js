@@ -270,10 +270,12 @@ export function buildWorld(scene) {
       minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z),
       h: Math.max(yA, yB),
     };
-    // which world end is the low end
+    // the flight can be rotated with its place, so the world axis is whichever one it actually
+    // runs along; the low end is the one at the smaller coordinate on that axis
+    const ax = Math.abs(b.x - a.x) >= Math.abs(b.z - a.z) ? 'x' : 'z';
     let y0 = yA, y1 = yB;
-    if (axis === 'z' ? b.z < a.z : b.x < a.x) { y0 = yB; y1 = yA; }
-    w.ramp = { axis, y0, y1 };
+    if (ax === 'z' ? b.z < a.z : b.x < a.x) { y0 = yB; y1 = yA; }
+    w.ramp = { axis: ax, y0, y1 };
     walkables.push(w);
   };
 
