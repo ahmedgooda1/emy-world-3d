@@ -575,14 +575,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
       boot.position.set(lx, 0.07, 0.05);
       guard.add(boot);
     });
-    const tunic = box(0.46, 0.72, 0.28, navy);
+    const tunic = box(0.46, 0.72, 0.28, 0x27324a);
     tunic.position.y = 1.22;
     guard.add(tunic);
     const belt = box(0.48, 0.09, 0.3, 0x14161c);
     belt.position.y = 0.9;
     guard.add(belt);
     [-0.29, 0.29].forEach((ax) => {
-      const arm = box(0.13, 0.66, 0.16, navy);
+      const arm = box(0.13, 0.66, 0.16, 0x27324a);
       arm.position.set(ax, 1.2, 0);
       guard.add(arm);
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), skin);
