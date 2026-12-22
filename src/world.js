@@ -700,7 +700,7 @@ export function buildWorld(scene) {
       addCollider(gate.position.x, gate.position.z, Math.abs(Math.sin(facing)) > 0.5 ? pd : pw, Math.abs(Math.sin(facing)) > 0.5 ? pw : pd);
     }
 
-    if (!facadeTex) {
+    if (!facadeTex && !openPlot) {
       // sign on the front face (the painted plates already carry their name)
       // a shop nameplate, not a billboard: a 6.5 m plate filled the phone screen at street level
       const signW = Math.min(w * 0.2, 2.6);
@@ -1465,16 +1465,16 @@ export function buildWorld(scene) {
       wdg.castShadow = true;
       scene.add(wdg);
     }
-    const gateSign = signPanel('حديقة الملاهي', 4.6, 1.15, { bg: '#2B1B3A', fg: '#E2B25F', border: '#E2B25F' });
+    const gateSign = signPanel('حديقة الملاهي', 3.9, 1.0, { bg: '#2B1B3A', fg: '#E2B25F', border: '#E2B25F' });
     gateSign.position.set(frontX + 0.35, 4.75, 0);
     gateSign.rotation.y = Math.PI / 2;
     scene.add(gateSign);
-    const signBack = box(0.14, 1.35, 4.8, PALETTE.ink);
+    const signBack = box(0.14, 1.2, 4.1, PALETTE.ink);
     signBack.position.set(frontX + 0.22, 4.75, 0);
     scene.add(signBack);
     [-1, 1].forEach((sz) => {
       const post = box(0.16, 1.4, 0.16, PALETTE.ink);
-      post.position.set(frontX + 0.3, 4.1, sz * 2.1);
+      post.position.set(frontX + 0.3, 4.1, sz * 1.8);
       scene.add(post);
     });
 
@@ -1508,8 +1508,8 @@ export function buildWorld(scene) {
     // the ferris wheel: a real wheel standing on the lawn, its rim above the wall so it reads
     // from the pavement, the way a fair reads from the street
     {
-      const wx = -70.0;
-      const wz = 0;
+      const wx = -70.5;
+      const wz = -10.5;
       const hubY = 6.6;
       const R = 5.0;
       const steel = mat(0xd3d8dd);
@@ -1563,8 +1563,8 @@ export function buildWorld(scene) {
 
     // the carousel: a round platform, a striped canopy, poles and horses, turning slowly
     {
-      const cxr = -64.6;
-      const czr = -11.2;
+      const cxr = -66.0;
+      const czr = 0.0;
       const base = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.4, 24), mat(0xcdb894));
       base.position.set(cxr, 0.34, czr);
       base.receiveShadow = true;
