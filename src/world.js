@@ -1304,64 +1304,104 @@ export function buildWorld(scene) {
     const upperH = nUp * tileH;
     const bhUse = bandH + upperH;
     const plateW = bandH * PLATE_ASPECT;
-    const plain = mat(0x9a7f5c);
-    const faces = [{ i: 0, w: bd }, { i: 1, w: bd }, { i: 4, w: bw }, { i: 5, w: bw }];
-    const bandMats = [plain, plain, plain, plain, plain, plain];
-    const upperMats = [plain, plain, plain, plain, plain, plain];
-    faces.forEach((f) => {
-      bandMats[f.i] = new THREE.MeshBasicMaterial({ color: tone, toneMapped: false });
-      upperMats[f.i] = new THREE.MeshBasicMaterial({ color: tone, toneMapped: false });
-    });
-    const band = new THREE.Mesh(new THREE.BoxGeometry(bw, bandH, bd), bandMats);
+    const wallTone = mat(tone);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(bw, bandH, bd), wallTone);
     band.position.y = bandH / 2;
+    band.castShadow = true;
+    band.receiveShadow = true;
     g.add(band);
     if (upperH > 0.4) {
-      const upper = new THREE.Mesh(new THREE.BoxGeometry(bw, upperH, bd), upperMats);
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(bw, upperH, bd), wallTone);
       upper.position.y = bandH + upperH / 2;
+      upper.castShadow = true;
+      upper.receiveShadow = true;
       g.add(upper);
     }
-    // The painted shopfront band used to be one painting tiled across the whole block, which at
-    // walking distance read as the same shop cloned three times down the street. Now each bay
-    // gets its own painting out of a small rotating set, so a long block reads as a row of shops.
-    const pool = [];
-    for (let k = 0; k < 4; k++) pool.push(PLATED[(((seed + k * 3) % PLATED.length) + PLATED.length) % PLATED.length]);
-    const dressFace = (faceIdx, faceW, place) => {
-      const count = Math.max(1, Math.round(faceW / plateW));
-      const bay = faceW / count;
-      for (let i = 0; i < count; i++) {
-        const pl2 = pool[(i + faceIdx) % pool.length];
-        const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(bay - 0.04, bandH), m);
-        place(mesh, i, count, bay);
-        g.add(mesh);
-        loadPlateOnce(import.meta.env.BASE_URL + pl2.facade, (tx) => {
-          m.map = croppedFrom(tx, 1, 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM, PLATE_CROP_BOTTOM);
-          m.needsUpdate = true;
-        });
-      }
+
+    // the fronts are built, not painted: a glazed shopfront with a frame and an awning at street
+    // level, and a grid of recessed windows with stone surrounds, sills and shutters above, on
+    // all four faces. Merged per colour, so a whole block still costs a couple of draw calls.
+    const bins = new Map();
+    const put = (geo, color) => {
+      if (!bins.has(color)) bins.set(color, []);
+      bins.get(color).push(geo);
     };
-    dressFace(4, bw, (mesh, i, count, bay) => {
-      mesh.position.set(-bw / 2 + bay * (i + 0.5), bandH / 2, bd / 2 + 0.014);
+    const STONE = 0xe4d2ae;
+    const STONE_D = 0xd8c49c;
+    const GLASS = 0x2b3742;
+    const SHUT = [0x3f6b58, 0x2f5d7a, 0x6d4b2f, 0x8a4a3a];
+    const faceList = [
+      { w: bw, nx: 0, nz: 1 },
+      { w: bw, nx: 0, nz: -1 },
+      { w: bd, nx: 1, nz: 0 },
+      { w: bd, nx: -1, nz: 0 },
+    ];
+    faceList.forEach((f, fi) => {
+      const half = f.w / 2;
+      const nx = f.nx;
+      const nz = f.nz;
+      const at = (u, y, off) => [
+        nx !== 0 ? nx * (bw / 2 + off) : u,
+        y,
+        nz !== 0 ? nz * (bd / 2 + off) : u,
+      ];
+      const bays = Math.max(1, Math.round(f.w / 3.4));
+      const step = f.w / bays;
+      for (let bi = 0; bi < bays; bi += 1) {
+        const u = -half + step * (bi + 0.5);
+        const sd2 = seed + fi * 7 + bi * 3;
+        const gw = step - 0.8;
+        const [gx, gy, gz] = at(u, 1.35, 0.02);
+        const glassGeo = new THREE.BoxGeometry(nx !== 0 ? 0.12 : gw, 2.1, nz !== 0 ? 0.12 : gw);
+        glassGeo.translate(gx, gy, gz);
+        put(glassGeo, GLASS);
+        const [fx2, fy2, fz2] = at(u, 2.45, 0.05);
+        const frameGeo = new THREE.BoxGeometry(nx !== 0 ? 0.2 : gw + 0.34, 0.24, nz !== 0 ? 0.2 : gw + 0.34);
+        frameGeo.translate(fx2, fy2, fz2);
+        put(frameGeo, 0x6b4526);
+        if (sd2 % 2 === 0) {
+          const [ax, ay, az] = at(u, 2.9, 0.55);
+          const aw = new THREE.BoxGeometry(nx !== 0 ? 1.15 : gw + 0.5, 0.1, nz !== 0 ? 1.15 : gw + 0.5);
+          aw.translate(ax, ay, az);
+          put(aw, fi % 2 ? 0x9a5a4a : 0x3f6b58);
+        }
+        for (let y = 4.3; y + 1.0 < bhUse; y += 3.0) {
+          const [wx, wy, wz] = at(u, y, 0.05);
+          const rev = new THREE.BoxGeometry(nx !== 0 ? 0.1 : 1.05, 1.5, nz !== 0 ? 0.1 : 1.05);
+          rev.translate(wx, wy, wz);
+          put(rev, 0x1d1712);
+          const [lx2, ly2, lz2] = at(u, y + 0.86, 0.1);
+          const sur = new THREE.BoxGeometry(nx !== 0 ? 0.14 : 1.4, 0.16, nz !== 0 ? 0.14 : 1.4);
+          sur.translate(lx2, ly2, lz2);
+          put(sur, STONE);
+          const [sx2, sy2, sz2] = at(u, y - 0.82, 0.12);
+          const sil = new THREE.BoxGeometry(nx !== 0 ? 0.36 : 1.5, 0.12, nz !== 0 ? 0.36 : 1.5);
+          sil.translate(sx2, sy2, sz2);
+          put(sil, STONE_D);
+          if ((sd2 + Math.round(y)) % 3 !== 0) {
+            const col = SHUT[(sd2 + Math.round(y)) % SHUT.length];
+            [-1, 1].forEach((sd) => {
+              const [ux, uy, uz] = at(u + sd * 0.78, y, 0.08);
+              const sh = new THREE.BoxGeometry(nx !== 0 ? 0.08 : 0.44, 1.46, nz !== 0 ? 0.08 : 0.44);
+              sh.translate(ux, uy, uz);
+              put(sh, col);
+            });
+          }
+        }
+      }
+      const [cx2, cy2, cz2] = at(0, bhUse - 0.2, 0.07);
+      const cor = new THREE.BoxGeometry(nx !== 0 ? 0.34 : f.w + 0.24, 0.3, nz !== 0 ? 0.34 : f.w + 0.24);
+      cor.translate(cx2, cy2, cz2);
+      put(cor, 0xf0e2c2);
     });
-    dressFace(5, bw, (mesh, i, count, bay) => {
-      mesh.position.set(-bw / 2 + bay * (i + 0.5), bandH / 2, -bd / 2 - 0.014);
-      mesh.rotation.y = Math.PI;
-    });
-    dressFace(0, bd, (mesh, i, count, bay) => {
-      mesh.position.set(bw / 2 + 0.014, bandH / 2, -bd / 2 + bay * (i + 0.5));
-      mesh.rotation.y = Math.PI / 2;
-    });
-    dressFace(1, bd, (mesh, i, count, bay) => {
-      mesh.position.set(-bw / 2 - 0.014, bandH / 2, -bd / 2 + bay * (i + 0.5));
-      mesh.rotation.y = -Math.PI / 2;
-    });
-    loadPlateOnce(tileUrl, (tx) => {
-      faces.forEach((f) => {
-        const m = upperMats[f.i];
-        m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / (tileH * 0.8))), nUp, 0);
-        m.needsUpdate = true;
-      });
-    });
+    for (const [color, geos] of bins) {
+      const merged = mergeGeometries(geos, false);
+      if (!merged) continue;
+      const m = new THREE.Mesh(merged, mat(color));
+      m.castShadow = true;
+      m.receiveShadow = true;
+      g.add(m);
+    }
     const cap = box(bw + 0.4, 0.42, bd + 0.4, 0xa8917a);
     cap.position.set(fcx, bhUse + 0.21, fcz);
     scene.add(cap);
