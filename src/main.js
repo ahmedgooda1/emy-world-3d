@@ -501,8 +501,13 @@ function updateCamera(dt) {
   player.root.visible = true;
   // a room the player has walked into: the camera has to stay inside it, or it backs out
   // through the wall and looks at the house from the street
+  // only a room he is actually inside counts: the villa's footprint also holds the first-floor
+  // balcony and the roof, and clamping the camera to a 3.9 m ceiling up there put the lens inside
+  // the house looking at a blank wall
   const room = (world.interiors || []).find(
-    (r) => camTarget.x > r.minX && camTarget.x < r.maxX && camTarget.z > r.minZ && camTarget.z < r.maxZ
+    (r) =>
+      camTarget.x > r.minX && camTarget.x < r.maxX && camTarget.z > r.minZ && camTarget.z < r.maxZ &&
+      camTarget.y < (r.ceilY || 4) - 0.4
   );
   // inside a room the pull-back is short whatever the street list says: the tower is not in
   // world.interiors, so it took the full 12 m and parked the lens in the entrance vestibule,
