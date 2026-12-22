@@ -1327,9 +1327,6 @@ export function buildWorld(scene) {
     g.position.set(fcx, 0.12, fcz);
     g.rotation.y = facing;
     scene.add(g);
-    const pl = PLATED[((seed * 5) % PLATED.length + PLATED.length) % PLATED.length];
-    const plateUrl = import.meta.env.BASE_URL + pl.facade;
-    const tileUrl = import.meta.env.BASE_URL + 'art/storeys/' + STOREY_TILE[pl.id] + '.webp';
     const TONE_SKEW = [0xffffff, 0xf6ecdc, 0xeadcc6, 0xfdf4e6, 0xefe1cd, 0xf2e4d2];
     const tone = TONE_SKEW[((seed * 3) % TONE_SKEW.length + TONE_SKEW.length) % TONE_SKEW.length];
     const bh = 8 + ((seed * 5) % 9) + (seed % 4) * 2;
@@ -1386,10 +1383,23 @@ export function buildWorld(scene) {
         const u = -half + step * (bi + 0.5);
         const sd2 = seed + fi * 7 + bi * 3;
         const gw = step - 0.8;
-        const [gx, gy, gz] = at(u, 1.35, 0.02);
-        const glassGeo = new THREE.BoxGeometry(nx !== 0 ? 0.12 : gw, 2.1, nz !== 0 ? 0.12 : gw);
+        // the shop window is a hole in the wall, cut back 0.3 m, with the jambs and the soffit
+        // showing the wall's thickness - the same language as the named fronts
+        const SREC = 0.3;
+        const [gx, gy, gz] = at(u, 1.35, -SREC);
+        const glassGeo = new THREE.BoxGeometry(nx !== 0 ? 0.1 : gw, 2.1, nz !== 0 ? 0.1 : gw);
         glassGeo.translate(gx, gy, gz);
         put(glassGeo, GLASS);
+        [-1, 1].forEach((sd) => {
+          const [jx, jy, jz] = at(u + sd * (gw / 2 + 0.07), 1.35, -SREC / 2);
+          const j = new THREE.BoxGeometry(nx !== 0 ? SREC : 0.16, 2.34, nz !== 0 ? SREC : 0.16);
+          j.translate(jx, jy, jz);
+          put(j, STONE);
+        });
+        const [ox2, oy2, oz2] = at(u, 2.46, -SREC / 2);
+        const soffit = new THREE.BoxGeometry(nx !== 0 ? SREC : gw + 0.32, 0.16, nz !== 0 ? SREC : gw + 0.32);
+        soffit.translate(ox2, oy2, oz2);
+        put(soffit, STONE);
         const [fx2, fy2, fz2] = at(u, 2.45, 0.05);
         const frameGeo = new THREE.BoxGeometry(nx !== 0 ? 0.2 : gw + 0.34, 0.24, nz !== 0 ? 0.2 : gw + 0.34);
         frameGeo.translate(fx2, fy2, fz2);
@@ -1401,10 +1411,17 @@ export function buildWorld(scene) {
           put(aw, fi % 2 ? 0x9a5a4a : 0x3f6b58);
         }
         for (let y = 4.3; y + 1.0 < bhUse; y += 3.0) {
-          const [wx, wy, wz] = at(u, y, 0.05);
+          const WREC = 0.22;
+          const [wx, wy, wz] = at(u, y, -WREC);
           const rev = new THREE.BoxGeometry(nx !== 0 ? 0.1 : 1.05, 1.5, nz !== 0 ? 0.1 : 1.05);
           rev.translate(wx, wy, wz);
           put(rev, 0x1d1712);
+          [-1, 1].forEach((sd) => {
+            const [jx, jy, jz] = at(u + sd * 0.58, y, -WREC / 2);
+            const j = new THREE.BoxGeometry(nx !== 0 ? WREC : 0.14, 1.56, nz !== 0 ? WREC : 0.14);
+            j.translate(jx, jy, jz);
+            put(j, STONE);
+          });
           const [lx2, ly2, lz2] = at(u, y + 0.86, 0.1);
           const sur = new THREE.BoxGeometry(nx !== 0 ? 0.14 : 1.4, 0.16, nz !== 0 ? 0.14 : 1.4);
           sur.translate(lx2, ly2, lz2);
@@ -1437,9 +1454,31 @@ export function buildWorld(scene) {
       m.receiveShadow = true;
       g.add(m);
     }
-    const cap = box(bw + 0.4, 0.42, bd + 0.4, 0xa8917a);
-    cap.position.set(fcx, bhUse + 0.21, fcz);
-    scene.add(cap);
+    // the roof edge is a wall standing on the slab with a coping over it, so the top of the
+    // building has thickness you can see from the street
+    const parH = 0.5 + (seed % 3) * 0.12;
+    const parMat = mat(0xcbb794);
+    const capMat2 = mat(0xa8917a);
+    [
+      [bw + 0.2, 0.34, 0, (bd + 0.2) / 2 - 0.17],
+      [bw + 0.2, 0.34, 0, -(bd + 0.2) / 2 + 0.17],
+    ].forEach(([pw, pd, px2, pz2]) => {
+      const wallSeg = box(pw, parH, pd, 0xcbb794);
+      wallSeg.position.set(fcx + px2, bhUse + parH / 2, fcz + pz2);
+      scene.add(wallSeg);
+      const cop = box(pw + 0.24, 0.14, pd + 0.18, 0xa8917a);
+      cop.position.set(fcx + px2, bhUse + parH + 0.07, fcz + pz2);
+      scene.add(cop);
+    });
+    [-1, 1].forEach((sx) => {
+      const wallSeg = box(0.34, parH, bd + 0.2, 0xcbb794);
+      wallSeg.position.set(fcx + sx * ((bw + 0.2) / 2 - 0.17), bhUse + parH / 2, fcz);
+      scene.add(wallSeg);
+      const cop = box(0.52, 0.14, bd + 0.44, 0xa8917a);
+      cop.position.set(fcx + sx * ((bw + 0.2) / 2 - 0.17), bhUse + parH + 0.07, fcz);
+      scene.add(cop);
+    });
+    void parMat; void capMat2;
     addCollider(fcx, fcz, bw, bd);
   }
 
