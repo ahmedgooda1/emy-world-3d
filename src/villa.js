@@ -884,6 +884,55 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     colliderLocal((-HOUSE_HALF + DOOR.x0) / 2, z - t / 2, DOOR.x0 + HOUSE_HALF, t + 0.2);
     colliderLocal((DOOR.x1 + HOUSE_HALF) / 2, z - t / 2, HOUSE_HALF - DOOR.x1, t + 0.2);
 
+    // -------------------------------------------------------------- the roof stair
+    // A second flight off the first-floor balcony, across the house front and up to the roof.
+    // It is registered as a ramp too: the player climbs from 3.9 to the roof deck at 9.15.
+    {
+      const RZ0 = 8.2, RZ1 = 9.6;        // the flight runs in front of the house wall
+      const RX0 = -6.2, RX1 = 1.8;       // from the balcony to the far side of the door
+      const RY0 = 3.9, RY1 = H + 0.02;
+      const RSTEPS = 21;
+      const rtread = (RX1 - RX0) / RSTEPS;
+      for (let i = 0; i < RSTEPS; i++) {
+        const top = RY0 + ((i + 1) / RSTEPS) * (RY1 - RY0);
+        const x = RX0 + (i + 0.5) * rtread;
+        const t = box(rtread + 0.02, 0.34, RZ1 - RZ0, 0xbfae8e);
+        t.position.set(x, top - 0.17, (RZ0 + RZ1) / 2);
+        group.add(t);
+        const b = box(rtread + 0.02, 0.95, 0.18, 0xc9b48c);
+        b.position.set(x, top + 0.475, RZ1 - 0.09);
+        group.add(b);
+      }
+      // a sloped soffit under the treads, so the flight reads as stone and not as floating steps
+      const rrun = Math.hypot(RX1 - RX0, RY1 - RY0);
+      const sof = box(rrun, 0.2, RZ1 - RZ0, 0xbfae8e);
+      sof.position.set((RX0 + RX1) / 2, (RY0 + RY1) / 2 - 0.3, (RZ0 + RZ1) / 2);
+      sof.rotation.z = Math.atan2(RY1 - RY0, RX1 - RX0);
+      group.add(sof);
+      // the roof deck over the house, with a parapet that leaves the stair mouth open
+      const RD = 13.2;
+      const deck = box(HOUSE_HALF * 2 + 1.2, 0.24, RD + 0.4, 0xbfae8e);
+      deck.position.set(0, RY1 - 0.12, houseFrontZ + 0.2 - RD / 2);
+      group.add(deck);
+      const par = (w, d, x, z) => {
+        const q = box(w, 0.8, d, 0xd9c9a6);
+        q.position.set(x, RY1 + 0.4, z);
+        group.add(q);
+        const c = box(w + 0.08, 0.09, d + 0.08, 0xe2d3b0);
+        c.position.set(x, RY1 + 0.845, z);
+        group.add(c);
+      };
+      par(RX0 - (-(HOUSE_HALF + 0.6)), 0.18, (-(HOUSE_HALF + 0.6) + RX0) / 2, houseFrontZ + 0.2);
+      par(HOUSE_HALF + 0.6 - RX1, 0.18, (RX1 + HOUSE_HALF + 0.6) / 2, houseFrontZ + 0.2);
+      par(0.18, RD, HOUSE_HALF + 0.6, houseFrontZ + 0.2 - RD / 2);
+      par(0.18, RD, -(HOUSE_HALF + 0.6), houseFrontZ + 0.2 - RD / 2);
+      par(HOUSE_HALF * 2 + 1.2, 0.18, 0, houseFrontZ + 0.2 - RD);
+      // the flight's balustrade only exists above the courtyard, so it does not wall off the door
+      colliderLocal((RX0 + RX1) / 2, RZ1 - 0.09, RX1 - RX0, 0.24, RY0 - 0.4, RY1 + 1.2);
+      addWalkableRamp(toWorld, RX0, RX1, RZ0, RZ1, RY0, RY1, 'x');
+      addWalkableFloor(toWorld, -(HOUSE_HALF + 0.6), HOUSE_HALF + 0.6, houseFrontZ + 0.2 - RD, houseFrontZ + 0.2, RY1);
+    }
+
     // the door: jambs, lintel and a stone step, on the opening the rooms already use
     const doorCx = (DOOR.x0 + DOOR.x1) / 2;
     [-1, 1].forEach((sd) => {
