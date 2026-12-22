@@ -1119,6 +1119,61 @@ function endRide() {
   saveGame();
 }
 
+// ---------------------------------------------------------------- park rides
+// The wheel and the carousel are real rides: walk up to the boarding point, get on, and the
+// machine carries him round with the camera stuck to the seat, so it reads as riding it and not
+// as watching it. The ride parks itself before letting him off.
+let parkRide = null;
+const rideSeatPos = new THREE.Vector3();
+
+function nearRide() {
+  const list = world.rides || [];
+  let best = null;
+  let bd = 3.0;
+  for (const r of list) {
+    const d = Math.hypot(r.board.x - player.root.position.x, r.board.z - player.root.position.z);
+    if (d < bd) { bd = d; best = r; }
+  }
+  return best;
+}
+
+function boardRide(r) {
+  if (parkRide || !r) return;
+  if (mode === 'interior') exitInterior(true);
+  r.prepare();
+  parkRide = r;
+  player.play('idle');
+  setAction('انزل', () => {
+    if (!parkRide) return;
+    parkRide.stopping = true;
+    setAction(null);
+  });
+  toast(r.id === 'wheel' ? 'العجلة طلعت بيك — بص على المدينة من فوق' : 'الكاروسيل لفي بيك', 2800);
+}
+
+function updateParkRide() {
+  const r = parkRide;
+  if (!r) return;
+  r.seat.getWorldPosition(rideSeatPos);
+  player.root.position.set(rideSeatPos.x, rideSeatPos.y + (r.seatY || 0), rideSeatPos.z);
+  player.root.rotation.y = r.faceYaw(rideSeatPos.x, rideSeatPos.z);
+  player.play('idle');
+  camTarget.set(rideSeatPos.x, rideSeatPos.y + 1.0, rideSeatPos.z);
+  if (!r.arrived) return;
+  // the ride has stopped with him back at the bottom: put him on the ground beside it
+  r.arrived = false;
+  parkRide = null;
+  const b = r.board;
+  const gy = world.heightAt(b.x, b.z, 0.4);
+  player.root.position.set(b.x, gy, b.z);
+  player.root.rotation.y = Math.atan2((r.centre ? r.centre.x : b.x - 1) - b.x, (r.centre ? r.centre.z : b.z) - b.z);
+  emy.root.position.set(b.x + 1.2, world.heightAt(b.x + 1.2, b.z + 0.9, 0.4), b.z + 0.9);
+  camTarget.set(b.x, gy + 1.1, b.z);
+  setAction(null);
+  toast('نزلت — اركب تاني لو عايز تلف مرة كمان', 2600);
+  saveGame();
+}
+
 function setCamMode(next, silent) {
   camMode = next === 'first' ? 'first' : 'third';
   player.root.visible = camMode === 'third';
@@ -1536,6 +1591,13 @@ function updateStreet(dt) {
     world.update(dt);
     return;
   }
+  const rideHere = nearRide();
+  if (rideHere) {
+    setAction(`اركب ${rideHere.name}`, () => boardRide(rideHere));
+    collectibles.update(dt, player.root.position, scene);
+    world.update(dt);
+    return;
+  }
   if (nearest) {
     if (best < 9) visitStop(nearest.place);
     // the villa is walked into through its own gate and door, so it offers no enter button
@@ -1644,6 +1706,7 @@ let started = false;
 
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  if (world.rides) for (const r of world.rides) r.tick(dt);
   if (ride.active) {
     const st = ride.update(dt, player.root, emy.root);
     camTarget.lerp(
@@ -1653,6 +1716,8 @@ function tick() {
     player.play('idle');
     emy.play('idle');
     if (st && st.done) endRide();
+  } else if (parkRide) {
+    updateParkRide();
   } else if (mode === 'street') updateStreet(dt);
   else updateInterior(dt);
   if (forcePyaw !== null) player.root.rotation.y = forcePyaw;
@@ -1668,6 +1733,13 @@ function tick() {
   dayNight.update(dt);
   world.setNight(dayNight.night);
   updateCamera(dt);
+  if (parkRide) {
+    // the camera is bolted to the seat: it climbs with him on the wheel and swings round with
+    // him on the carousel, and it never gets shoved in by the ride's own structure
+    const pp2 = player.root.position;
+    camera.position.set(pp2.x + 3.1, pp2.y + 1.7, pp2.z + 3.1);
+    camera.lookAt(pp2.x, pp2.y + 0.7, pp2.z);
+  }
   player.mixer.update(dt);
   emy.mixer.update(dt);
 

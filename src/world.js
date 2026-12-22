@@ -1493,6 +1493,7 @@ export function buildWorld(scene) {
 
   // the fair: a walled plot with a real open gate, and the rides standing behind it where the
   // street can see them. There is no painting anywhere on this front.
+  const rides = [];
   {
     const frontX = -58.2; // the gate line, at the back of the pavement
     const gateHalf = 4.4;
@@ -1615,6 +1616,7 @@ export function buildWorld(scene) {
       const spokeGeo = new THREE.BoxGeometry(0.08, R, 0.08);
       spokeGeo.translate(0, R / 2, 0);
       const gondolaColours = [0xd8556a, 0x2f7fb5, 0xe2a33c, 0x4f9b6a];
+      const gondolas = [];
       for (let i = 0; i < 16; i += 1) {
         const a = (i * Math.PI * 2) / 16;
         for (const sx of [-0.55, 0.55]) {
@@ -1628,6 +1630,7 @@ export function buildWorld(scene) {
         const gond = box(0.8, 0.75, 0.62, gondolaColours[i % 4]);
         gond.position.set(0, gy - 0.55, gz);
         wheel.add(gond);
+        gondolas.push(gond);
         const bar = box(0.9, 0.07, 0.07, steel);
         bar.position.set(0, gy - 0.15, gz);
         wheel.add(bar);
@@ -1650,9 +1653,70 @@ export function buildWorld(scene) {
         }
       }
       addCollider(wx, wz, 4.4, 5.4);
+      // the wheel turns now: it is one of the two rides a player can actually get on, so its
+      // parts must stay out of the static merge or the whole thing would be welded in place
+      wheel.traverse((o) => { o.userData.dynamic = true; });
+      const RIDE_SPACING = (Math.PI * 2) / 16;
+      rides.push({
+        id: 'wheel',
+        name: 'العجلة',
+        board: new THREE.Vector3(wx + 3.6, 0, wz + 0.4),
+        hub: new THREE.Vector3(wx, hubY, wz),
+        group: wheel,
+        gondolas,
+        seat: gondolas[0],
+        seatIndex: 0,
+        seatY: 0.26,
+        angle: Math.PI,
+        speed: 0.40,
+        spin: 0,
+        active: false,
+        stopping: false,
+        arrived: false,
+        prepare() {
+          // the car he gets into is whichever one is at the bottom right now
+          const k = Math.round((Math.PI - this.angle) / RIDE_SPACING);
+          this.seatIndex = ((k % 16) + 16) % 16;
+          this.seat = this.gondolas[this.seatIndex];
+          const base = Math.PI - this.seatIndex * RIDE_SPACING;
+          const turns = Math.ceil((this.angle - base + 0.6) / (Math.PI * 2));
+          this.parkAngle = base + turns * Math.PI * 2;
+          this.active = true;
+          this.stopping = false;
+          this.arrived = false;
+        },
+        tick(dt) {
+          const want = this.active && !this.stopping ? 1 : 0;
+          this.spin += (want - this.spin) * Math.min(1, dt * (want ? 1.4 : 2.4));
+          if (this.spin < 0.004 && !this.active) this.spin = 0;
+          let step = dt * this.speed * this.spin;
+          if (this.stopping && step > 0) {
+            const left = this.parkAngle - this.angle;
+            if (left <= step || left < 0.004) {
+              this.angle = this.parkAngle;
+              this.spin = 0;
+              this.stopping = false;
+              this.active = false;
+              this.arrived = true;
+              step = 0;
+            }
+          }
+          this.angle += step;
+          wheel.rotation.x = this.angle;
+          for (const g of this.gondolas) g.rotation.x = -this.angle;
+          wheel.updateMatrixWorld(true);
+        },
+        faceYaw(px, pz) {
+          return Math.atan2(this.hub.x - px, this.hub.z - pz);
+        },
+      });
     }
 
-    // the carousel: a round platform, a striped canopy, poles and horses, turning slowly
+    // the carousel: a round platform, a striped canopy, poles and horses, and it turns - the
+    // whole fairground rotates about its own centre, so a player standing on the deck goes round
+    // with it instead of watching it spin under his feet
+    const carousel = new THREE.Group();
+    const carouselSeat = new THREE.Object3D();
     {
       const cxr = -69.0;
       const czr = 1.5;
@@ -1660,38 +1724,82 @@ export function buildWorld(scene) {
       base.position.set(cxr, 0.34, czr);
       base.receiveShadow = true;
       scene.add(base);
+      carousel.position.set(cxr, 0, czr);
+      scene.add(carousel);
       const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.12, 24), mat(0x8d5f4a));
-      deck.position.set(cxr, 0.58, czr);
-      scene.add(deck);
+      deck.position.set(0, 0.58, 0);
+      carousel.add(deck);
       const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.6, 10), mat(0xe2c88a));
-      mast.position.set(cxr, 2.4, czr);
-      scene.add(mast);
+      mast.position.set(0, 2.4, 0);
+      carousel.add(mast);
       const canopy = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.6, 20), mat(0xc0443f));
-      canopy.position.set(cxr, 4.5, czr);
+      canopy.position.set(0, 4.5, 0);
       canopy.castShadow = true;
-      scene.add(canopy);
+      carousel.add(canopy);
       const trim = new THREE.Mesh(new THREE.TorusGeometry(3.26, 0.1, 6, 24), mat(0xe2b25f));
       trim.rotation.x = Math.PI / 2;
-      trim.position.set(cxr, 3.72, czr);
-      scene.add(trim);
+      trim.position.set(0, 3.72, 0);
+      carousel.add(trim);
       const finial = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), mat(0xe2b25f));
-      finial.position.set(cxr, 5.6, czr);
-      scene.add(finial);
+      finial.position.set(0, 5.6, 0);
+      carousel.add(finial);
       for (let i = 0; i < 8; i += 1) {
         const a = (i * Math.PI * 2) / 8;
-        const px = cxr + Math.cos(a) * 2.35;
-        const pz = czr + Math.sin(a) * 2.35;
+        const px = Math.cos(a) * 2.35;
+        const pz = Math.sin(a) * 2.35;
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.2, 8), mat(0xe2c88a));
         pole.position.set(px, 2.2, pz);
-        scene.add(pole);
+        carousel.add(pole);
         if (i % 2 === 0) {
           const horse = box(0.9, 0.62, 0.4, i % 4 === 0 ? 0xf1e6cf : 0x8d5f4a);
           horse.position.set(px, 1.45, pz);
           horse.rotation.y = -a;
-          scene.add(horse);
+          carousel.add(horse);
         }
       }
+      // where a rider stands: on the deck, inside the poles, clear of the horses
+      carouselSeat.position.set(1.75, 0.64, 0);
+      carousel.add(carouselSeat);
       addCollider(cxr, czr, 6.2, 6.2);
+      carousel.traverse((o) => { o.userData.dynamic = true; });
+      rides.push({
+        id: 'carousel',
+        name: 'الكاروسيل',
+        board: new THREE.Vector3(cxr + 3.9, 0, czr + 0.6),
+        centre: new THREE.Vector3(cxr, 0, czr),
+        group: carousel,
+        seat: carouselSeat,
+        seatY: 0.02,
+        angle: 0,
+        speed: 0.55,
+        spin: 0,
+        active: false,
+        stopping: false,
+        arrived: false,
+        prepare() {
+          this.active = true;
+          this.stopping = false;
+          this.arrived = false;
+        },
+        tick(dt) {
+          const want = this.active && !this.stopping ? 1 : 0;
+          this.spin += (want - this.spin) * Math.min(1, dt * (want ? 1.4 : 2.2));
+          if (this.spin < 0.004 && !this.active) this.spin = 0;
+          this.angle += dt * this.speed * this.spin;
+          if (this.stopping && this.spin < 0.02) {
+            this.spin = 0;
+            this.stopping = false;
+            this.active = false;
+            this.arrived = true;
+          }
+          carousel.rotation.y = this.angle;
+          carousel.updateMatrixWorld(true);
+        },
+        faceYaw(px, pz) {
+          const phi = Math.atan2(pz - this.centre.z, px - this.centre.x);
+          return Math.atan2(-Math.sin(phi), Math.cos(phi));
+        },
+      });
     }
 
     // a row of stalls along the lawn, striped canopies and a lit counter
@@ -2016,5 +2124,5 @@ export function buildWorld(scene) {
     });
   } catch (e) { /* headless build: no window */ }
 
-  return { colliders, walkables, places, interiors, heightAt, update, ready, setNight };
+  return { colliders, walkables, places, interiors, heightAt, update, ready, setNight, rides };
 }
