@@ -407,7 +407,7 @@ export function buildWorld(scene) {
 
     // the fair is a walled plot with an open gate, not a 34 m wall across the street: it is
     // built by the fair block below, so it gets no generic body and no plot-wide collider
-    const openPlot = p.id === 'park';
+    const openPlot = p.id === 'park' || p.id === 'villa';
 
     if (h > 0 && !openPlot) {
       if (facadeTex) {
