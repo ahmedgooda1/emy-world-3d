@@ -139,7 +139,7 @@ export function buildTower(place) {
   // the city sits 2.6 m below the deck, not 10: at 10 the parapet hid every roof and the
   // whole view was the flat horizon band
   const ground = new THREE.Mesh(new THREE.CylinderGeometry(320, 320, 0.4, 30), m(0x9a9a86));
-  ground.position.y = -40;
+  ground.position.y = -18;
   scene.add(ground);
   const cityMat = [0x9a8d78, 0x8a7a66, 0xa89a86, 0x7a6f5e];
   let seed = 7;
@@ -149,25 +149,25 @@ export function buildTower(place) {
   };
   for (let i = 0; i < 70; i++) {
     const a = rnd() * Math.PI * 2;
-    const r = 30 + rnd() * 110;
-    const h = 8 + rnd() * 22;
+    const r = 26 + rnd() * 105;
+    const h = 10 + rnd() * 26;
     const w = 4 + rnd() * 9;
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), m(cityMat[i % 4]));
-    b.position.set(Math.sin(a) * r, -40 + h / 2, Math.cos(a) * r);
+    b.position.set(Math.sin(a) * r, -18 + h / 2, Math.cos(a) * r);
     scene.add(b);
     if (r < 90) {
       const win = new THREE.Mesh(
         new THREE.BoxGeometry(w * 0.7, h * 0.55, 0.1),
         new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xf2d8a0 : 0x4a5a66 })
       );
-      win.position.set(Math.sin(a) * (r - w / 2 - 0.06), -40 + h / 2, Math.cos(a) * (r - w / 2 - 0.06));
+      win.position.set(Math.sin(a) * (r - w / 2 - 0.06), -18 + h / 2, Math.cos(a) * (r - w / 2 - 0.06));
       win.rotation.y = a;
       scene.add(win);
     }
   }
   // the Nile: a wide ribbon of water away to one side
   const nile = new THREE.Mesh(new THREE.BoxGeometry(150, 0.2, 26), new THREE.MeshBasicMaterial({ color: 0x4a7a8a }));
-  nile.position.set(-60, -39.7, -110);
+  nile.position.set(-60, -17.7, -110);
   nile.rotation.y = 0.4;
   scene.add(nile);
   // a far skyline band, so the horizon is not an empty edge
