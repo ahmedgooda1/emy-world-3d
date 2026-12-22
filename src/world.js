@@ -362,7 +362,7 @@ export function buildWorld(scene) {
     padTex.repeat.set(padW / 2, padD / 4); // one slab about a metre across
     const pad = new THREE.Mesh(
       new THREE.BoxGeometry(padW, 0.12, padD),
-      new THREE.MeshStandardMaterial({ color: 0xcbb392, map: padTex, roughness: 1 })
+      new THREE.MeshStandardMaterial({ color: 0xc2ac8a, map: padTex, roughness: 1 })
     );
     pad.position.set(cx, 0.06, cz);
     pad.rotation.y = facing;
@@ -373,7 +373,7 @@ export function buildWorld(scene) {
     walkables.push({ minX: cx - padX / 2, maxX: cx + padX / 2, minZ: cz - padZ / 2, maxZ: cz + padZ / 2, h: 0.12 });
 
     // kerb edge
-    const kerb = new THREE.Mesh(new THREE.BoxGeometry(padW + 0.4, 0.18, padD + 0.4), mat(0xc4ae86));
+    const kerb = new THREE.Mesh(new THREE.BoxGeometry(padW + 0.4, 0.18, padD + 0.4), mat(0xb8a47c));
     kerb.position.set(cx, 0.09, cz);
     kerb.rotation.y = facing;
     kerb.renderOrder = -1;
@@ -432,6 +432,15 @@ export function buildWorld(scene) {
         );
         plate.position.set(0, plateH / 2, d / 2 + 0.01);
         group.add(plate);
+
+        // the wall meets the pavement in a shadow, not in a line: a soft dark band along the
+        // base of the front, which is what stops a painted plate reading as pasted on the ground
+        const contact = new THREE.Mesh(
+          new THREE.PlaneGeometry(plateW, 0.34),
+          new THREE.MeshBasicMaterial({ color: 0x2a2018, transparent: true, opacity: 0.24, depthWrite: false, toneMapped: false })
+        );
+        contact.position.set(0, 0.17, d / 2 + 0.022);
+        group.add(contact);
 
         // a stone quoin at each corner only, the way a real front returns into its neighbour
         [-1, 1].forEach((sx) => {
