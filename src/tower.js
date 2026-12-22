@@ -202,7 +202,7 @@ export function buildTower(place) {
     scene,
     bounds,
     camDist: 12,
-    spawn: { x: 0, z: 6.6 },
+    spawn: { x: 0, z: 8.4, yaw: 0 },
     hotspot: { x: 0, z: -8.2, r: 2.4 },
     door: { x: 0, z: R - 1.6, r: 1.8 },
     update,

@@ -1014,12 +1014,14 @@ function enterPlace(id, silent = false) {
   // some rooms have a solid middle (the tower's lift core), so the spawn point comes from the
   // room when it has one: standing at (0,0,1.6) put her inside the core, looking at its wall
   const sp = room.spawn || { x: 0, z: 1.6 };
+  const face = sp.yaw === undefined ? Math.PI : sp.yaw;
   player.root.position.set(sp.x, 0, sp.z);
-  player.root.rotation.y = Math.PI;
+  player.root.rotation.y = face;
   emy.root.position.set(sp.x + 1.7, 0, sp.z + 1.1);
   camTarget.set(sp.x, 1.25, sp.z);
   cam.dist = room.camDist || 11;
-  cam.yaw = 0;
+  // the camera sits behind her: opposite the way she faces
+  cam.yaw = face + Math.PI;
   // a flatter look into the room: at 0.33 the bottom half of the phone screen was bare floor
   cam.pitch = 0.19;
   el('exitBtn').classList.remove('hidden');
