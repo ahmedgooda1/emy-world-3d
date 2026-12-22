@@ -158,6 +158,26 @@ scene.add(skyline);
 
 const world = buildWorld(scene);
 
+// Grazing angles: a painted facade plate is the largest texture in the game and the one the
+// player walks along, and at the default anisotropy of 4 it smears into a flat wash a few metres
+// down a wall. Every map gets the renderer's maximum instead.
+{
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  scene.traverse((o) => {
+    if (!o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const mm of mats) {
+      for (const key of ['map', 'emissiveMap', 'bumpMap', 'roughnessMap']) {
+        const t = mm && mm[key];
+        if (t && t.anisotropy !== maxAniso) {
+          t.anisotropy = maxAniso;
+          t.needsUpdate = true;
+        }
+      }
+    }
+  });
+}
+
 // the car: on the road, where the avenue starts, so the player walks past it on the way in
 const car = createCar({ scene, x: 0, z: 2.6, heading: -Math.PI / 2 });
 
