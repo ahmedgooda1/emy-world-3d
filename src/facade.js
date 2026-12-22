@@ -122,8 +122,62 @@ export function buildCairoFacade(group, opts) {
     }
   }
 
+  // ---------------------------------------------------------------- cafe frontage
+  // A cafe is the one front he stands at and looks into, so it is built at shop scale: a glazed
+  // frontage with real mullions and a transom, a recessed entrance you can see the thickness of,
+  // a fascia carrying the name, and an awning on brackets standing off the wall.
+  if (kind === 'cafe') {
+    const gw = Math.min(w - 1.0, 13);
+    const y0 = 0.36, y1 = 2.98;
+    const gh = y1 - y0;
+    // the glazing sits 0.3 m back inside the opening
+    bx(gw, gh, 0.08, 0x1d2a33, 0, (y0 + y1) / 2, zf - 0.3);
+    // stone jambs at both ends, as deep as the reveal
+    bx(0.24, gh + 0.34, 0.34, STONE, -gw / 2 - 0.12, (y0 + y1) / 2 + 0.1, zf - 0.15);
+    bx(0.24, gh + 0.34, 0.34, STONE, gw / 2 + 0.12, (y0 + y1) / 2 + 0.1, zf - 0.15);
+    // head and a stone band over the whole opening
+    bx(gw + 0.5, 0.2, 0.36, STONE, 0, y1 + 0.2, zf - 0.14);
+    // mullions every 1.15 m, and a transom across at 2.3 m: this is what makes it read as a
+    // shopfront and not as one sheet of glass
+    const bays = Math.max(2, Math.round(gw / 1.15));
+    for (let m = 1; m < bays; m += 1) {
+      const mx = -gw / 2 + (gw / bays) * m;
+      bx(0.1, gh, 0.2, 0x3a2c1e, mx, (y0 + y1) / 2, zf - 0.24);
+    }
+    bx(gw, 0.11, 0.2, 0x3a2c1e, 0, 2.3, zf - 0.24);
+    // the stall riser under the glass
+    bx(gw, 0.36, 0.24, STONE_D, 0, y0 / 2, zf - 0.2);
+    // the door bay: an opening cut 0.44 m back with a leaf inside it, on the door side
+    const dx = doorX;
+    const dw = 1.05, dh = 2.42;
+    bx(dw + 0.06, dh + 0.06, 0.1, 0x140f0b, dx, dh / 2 + 0.1, zf - 0.44);
+    bx(0.14, dh + 0.3, 0.44, STONE, dx - dw / 2 - 0.07, (dh + 0.3) / 2 + 0.1, zf - 0.22);
+    bx(0.14, dh + 0.3, 0.44, STONE, dx + dw / 2 + 0.07, (dh + 0.3) / 2 + 0.1, zf - 0.22);
+    bx(dw + 0.28, 0.16, 0.44, STONE, dx, dh + 0.24, zf - 0.22);
+    bx(dw, dh, 0.09, 0x4a3324, dx, dh / 2 + 0.1, zf - 0.38);
+    bx(dw * 0.34, dh - 0.3, 0.05, 0x2f2118, dx, dh / 2 + 0.1, zf - 0.33);
+    bx(dw + 0.5, 0.14, 0.5, STONE_D, dx, 0.1, zf + 0.1);
+    // the fascia: a real band standing off the wall, with a shadow gap under it
+    bx(gw + 0.8, 0.62, 0.34, 0x2b1b3a, 0, 3.62, zf + 0.12);
+    bx(gw + 0.7, 0.08, 0.26, 0x0f0a14, 0, 3.28, zf + 0.1);
+    // the awning, carried off the wall on brackets: a sloping canopy with a valance
+    const aw = Math.min(gw + 1.2, 13.5);
+    const awn = new THREE.BoxGeometry(aw, 0.1, 2.1);
+    awn.rotateX(-0.16);
+    awn.translate(0, 3.02, zf + 1.02);
+    push(awn, 0x9a5a4a);
+    bx(aw, 0.28, 0.08, 0xe8d9bc, 0, 2.86, zf + 2.02);
+    [-1, 1].forEach((sx) => {
+      bx(0.07, 0.07, 1.9, 0x3a2c1e, sx * (aw / 2 - 0.25), 3.02, zf + 1.0);
+      const br = new THREE.BoxGeometry(0.07, 0.9, 0.07);
+      br.rotateX(0.72);
+      br.translate(sx * (aw / 2 - 0.25), 3.42, zf + 0.5);
+      push(br, 0x3a2c1e);
+    });
+  }
+
   // ---------------------------------------------------------------- shopfront
-  if (shop) {
+  if (shop && kind !== 'cafe') {
     const sw = Math.min(w * 0.72, 9);
     bx(sw, 2.0, 0.12, 0x1f2a33, 0, 1.35, zf - 0.08);
     bx(sw + 0.4, 0.24, 0.34, WOOD, 0, 2.5, zf + 0.04);
