@@ -1565,23 +1565,23 @@ export function buildWorld(scene) {
 
     // the carousel: a round platform, a striped canopy, poles and horses, turning slowly
     {
-      const cxr = -66.0;
-      const czr = 0.0;
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.4, 24), mat(0xcdb894));
+      const cxr = -69.0;
+      const czr = 1.5;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.1, 0.4, 24), mat(0xcdb894));
       base.position.set(cxr, 0.34, czr);
       base.receiveShadow = true;
       scene.add(base);
-      const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.12, 24), mat(0x8d5f4a));
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.12, 24), mat(0x8d5f4a));
       deck.position.set(cxr, 0.58, czr);
       scene.add(deck);
       const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.6, 10), mat(0xe2c88a));
       mast.position.set(cxr, 2.4, czr);
       scene.add(mast);
-      const canopy = new THREE.Mesh(new THREE.ConeGeometry(3.8, 1.7, 20), mat(0xc0443f));
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.6, 20), mat(0xc0443f));
       canopy.position.set(cxr, 4.5, czr);
       canopy.castShadow = true;
       scene.add(canopy);
-      const trim = new THREE.Mesh(new THREE.TorusGeometry(3.66, 0.11, 6, 24), mat(0xe2b25f));
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(3.26, 0.1, 6, 24), mat(0xe2b25f));
       trim.rotation.x = Math.PI / 2;
       trim.position.set(cxr, 3.72, czr);
       scene.add(trim);
@@ -1602,7 +1602,7 @@ export function buildWorld(scene) {
           scene.add(horse);
         }
       }
-      addCollider(cxr, czr, 7.0, 7.0);
+      addCollider(cxr, czr, 6.2, 6.2);
     }
 
     // a row of stalls along the lawn, striped canopies and a lit counter
