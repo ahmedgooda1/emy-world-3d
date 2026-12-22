@@ -286,7 +286,10 @@ export function buildWorld(scene) {
   addFrontage('h', HZ[1], 1, VX[1] + CORNER, VX[2] - CORNER, ['station']);
   addFrontage('h', HZ[2], -1, VX[0] + CORNER, VX[1] - CORNER, ['wed']);
   addFrontage('h', HZ[2], -1, VX[1] + CORNER, VX[2] - CORNER, ['zoo']);
-  addFrontage('v', VX[0], 1, HZ[0] + CORNER, HZ[1] - CORNER, ['villa']);
+  // the villa gets its own ground: the plot needs 36 m of depth for the gate, the courtyard, the
+  // pool and the house, and no block inside the grid has that much clear behind its street. It
+  // stands on the west side of the same street, south of the fairground, walled in on its own.
+  addFrontage('v', VX[0], -1, HZ[0] + CORNER, -18, ['villa']);
   addFrontage('v', VX[0], 1, HZ[1] + CORNER, HZ[2] - CORNER, ['tower']);
   // the west edge is the fairground, on its own long frontage
   addFrontage('v', VX[0], -1, -EDGE_Z + 24, EDGE_Z - 24, ['park']);
