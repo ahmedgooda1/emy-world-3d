@@ -17,7 +17,9 @@ function m(color, extra = {}) {
 export function buildTower(place) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xd8c8b0);
-  scene.fog = new THREE.Fog(0xd8c8b0, 60, 150);
+  // the city sits up to 90 m out: fog at 60-150 washed it into the sky colour, so the deck's
+  // whole view was a flat beige band above the parapet
+  scene.fog = new THREE.Fog(0xd8c8b0, 120, 420);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.9));
   scene.add(new THREE.HemisphereLight(0xfff0dc, 0x9a9488, 0.8));
