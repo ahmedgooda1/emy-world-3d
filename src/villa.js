@@ -1025,6 +1025,12 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
       land.position.set(2.5, RY1 - 0.12, (houseFrontZ - 0.1 + RZ1) / 2);
       group.add(land);
       addWalkableFloor(toWorld, 1.6, 3.4, houseFrontZ - 0.1, RZ1, RY1);
+      // a rail on the open side of the landing, or the last step off the flight can put him over
+      // the edge instead of on the roof
+      const lrail = box(0.18, 0.9, RZ1 - houseFrontZ + 0.4, 0xd9c9a6);
+      lrail.position.set(3.4, RY1 + 0.45, (houseFrontZ - 0.1 + RZ1) / 2);
+      group.add(lrail);
+      colliderLocal(3.4, (houseFrontZ - 0.1 + RZ1) / 2, 0.22, RZ1 - houseFrontZ + 0.4, RY1 - 0.6, RY1 + 1.2);
       // the flight's balustrade only exists above the courtyard, so it does not wall off the door
       colliderLocal((RX0 + RX1) / 2, RZ1 - 0.09, RX1 - RX0, 0.24, RY0 - 0.4, RY1 + 1.2);
       addWalkableRamp(toWorld, RX0, RX1, RZ0, RZ1, RY0, RY1, 'x');
