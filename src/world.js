@@ -1541,6 +1541,113 @@ export function buildWorld(scene) {
       ));
     }
   }
+  // ---- the open plots are planted, not just grassed: palms, leafy trees, beds behind a low
+  // hedge, a bench, the odd small garden with a path. Every plot's geometry lands in one bin per
+  // colour and is merged once below, so all the planting on the map costs a handful of draw calls.
+  const plantBins = new Map();
+  const pg = (geo, color) => {
+    if (!plantBins.has(color)) plantBins.set(color, []);
+    plantBins.get(color).push(geo);
+  };
+  const pbox = (w, h, d, color, x, y, z, m) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    g.translate(x, y, z);
+    g.applyMatrix4(m);
+    pg(g, color);
+  };
+  const pcyl = (rt, rb, h, seg, color, x, y, z, m) => {
+    const g = new THREE.CylinderGeometry(rt, rb, h, seg);
+    g.translate(x, y, z);
+    g.applyMatrix4(m);
+    pg(g, color);
+  };
+  const plotMat = (cx, cz, facing) =>
+    new THREE.Matrix4().makeRotationY(facing).setPosition(cx, 0.13, cz);
+  const plantPalm = (m, x, z, h, s) => {
+    pcyl(0.17, 0.3, h, 6, 0x9a7550, x, h / 2, z, m);
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI * 2 + s * 0.37;
+      const f = new THREE.ConeGeometry(0.4, 2.4, 4);
+      f.rotateZ(Math.PI * 0.42);
+      f.rotateY(a);
+      f.translate(x + Math.cos(a) * 0.85, h - 0.15, z + Math.sin(a) * 0.85);
+      f.applyMatrix4(m);
+      pg(f, 0x5f8a45);
+    }
+  };
+  const plantTree = (m, x, z, h, s) => {
+    pcyl(0.16, 0.26, h * 0.58, 6, 0x6b4f34, x, h * 0.29, z, m);
+    const tone = [0x4f7a3a, 0x5c8a42, 0x466f34][((s % 3) + 3) % 3];
+    const n = 2 + (((s % 2) + 2) % 2);
+    for (let i = 0; i < n; i += 1) {
+      const r = 1.1 + ((s + i) % 3) * 0.22;
+      const b = new THREE.IcosahedronGeometry(r, 0);
+      b.translate(x + (i === 1 ? 0.55 : 0) - (i === 2 ? 0.5 : 0), h * 0.62 + i * 0.5, z + (i === 2 ? 0.45 : 0));
+      b.applyMatrix4(m);
+      pg(b, tone);
+    }
+  };
+  const plantBush = (m, x, z, s) => {
+    const r = 0.34 + ((s % 3) + 3) % 3 * 0.1;
+    const b = new THREE.IcosahedronGeometry(r, 0);
+    b.translate(x, r * 0.8, z);
+    b.applyMatrix4(m);
+    pg(b, 0x54763a);
+  };
+  const plantBench = (m, x, z) => {
+    pbox(1.7, 0.09, 0.44, 0x8a6a42, x, 0.46, z, m);
+    pbox(1.7, 0.32, 0.08, 0x8a6a42, x, 0.66, z - 0.2, m);
+    [-0.68, 0.68].forEach((o) => pbox(0.09, 0.46, 0.4, 0x3a3026, x + o, 0.23, z, m));
+  };
+  const plantPlot = (cx, cz, facing, len, dep, seed) => {
+    const m = plotMat(cx, cz, facing);
+    const hw = len / 2;
+    const hd = dep / 2;
+    // the plot is turf, so it never reads as bare ground
+    pbox(len, 0.07, dep, 0x6f7c46, 0, 0.0, 0, m);
+    const v = ((seed % 6) + 6) % 6;
+    if (v === 0) {
+      plantPalm(m, -hw * 0.55, -hd * 0.3, 5.0 + (seed % 3) * 0.5, seed);
+      plantPalm(m, 0.1, -hd * 0.45, 4.6 + (seed % 2) * 0.6, seed + 1);
+      plantPalm(m, hw * 0.6, -hd * 0.25, 5.4, seed + 2);
+      plantBush(m, -hw * 0.2, hd * 0.5, seed);
+      plantBush(m, hw * 0.25, hd * 0.55, seed + 1);
+    } else if (v === 1) {
+      pbox(len - 0.9, 0.55, 0.55, 0x4c6f3a, 0, 0.275, hd - 0.35, m);
+      plantTree(m, -hw * 0.55, -hd * 0.35, 4.6, seed);
+      plantBush(m, 0.2, -hd * 0.5, seed);
+      plantBush(m, hw * 0.45, -hd * 0.3, seed + 1);
+      plantBush(m, -hw * 0.15, -hd * 0.15, seed + 2);
+    } else if (v === 2) {
+      plantTree(m, -hw * 0.5, -hd * 0.3, 5.0, seed);
+      plantTree(m, hw * 0.45, hd * 0.05, 4.2, seed + 1);
+      plantBench(m, hw * 0.05, -hd * 0.55);
+      plantBush(m, -hw * 0.85, hd * 0.45, seed);
+      plantBush(m, hw * 0.8, hd * 0.5, seed + 1);
+    } else if (v === 3) {
+      // a small garden: a path in from the street, beds either side of it, one palm at the end
+      pbox(1.1, 0.09, dep - 0.6, 0xc9b892, 0, 0.045, 0, m);
+      pbox(len * 0.34, 0.26, dep - 1.1, 0x5a4632, -hw * 0.55, 0.13, 0, m);
+      pbox(len * 0.34, 0.26, dep - 1.1, 0x5a4632, hw * 0.55, 0.13, 0, m);
+      plantBush(m, -hw * 0.55, -hd * 0.5, seed);
+      plantBush(m, -hw * 0.45, hd * 0.4, seed + 1);
+      plantBush(m, hw * 0.6, -hd * 0.4, seed + 2);
+      plantBush(m, hw * 0.45, hd * 0.45, seed + 3);
+      plantPalm(m, hw * 0.55, -hd * 0.05, 4.8, seed);
+    } else if (v === 4) {
+      pbox(len - 0.6, 0.7, 0.5, 0x4c6f3a, 0, 0.35, -hd + 0.3, m);
+      plantPalm(m, -hw * 0.5, hd * 0.2, 4.8, seed);
+      plantPalm(m, hw * 0.5, hd * 0.25, 5.2, seed + 1);
+      plantBush(m, 0, hd * 0.5, seed);
+    } else {
+      plantTree(m, 0, -hd * 0.35, 4.4, seed);
+      plantBench(m, -hw * 0.55, hd * 0.35);
+      for (let i = 0; i < 5; i += 1) {
+        plantBush(m, -hw * 0.7 + (i % 3) * (hw * 0.6), -hd * 0.6 + Math.floor(i / 3) * (dep * 0.45), seed + i);
+      }
+    }
+  };
+
   for (const f of frontages) {
     const [s0, s1] = f.span;
     const gaps = [];
@@ -1572,23 +1679,22 @@ export function buildWorld(scene) {
         const gapRun = GAP * 3.4;
         if (gapRun > 3.4 && t + bw + gapRun < bEnd) {
           const gp = onFrontage(f, t + bw + gapRun / 2, 3.4);
-          const lawn = new THREE.Mesh(
-            new THREE.PlaneGeometry(gapRun + 2.2, 4.6),
-            new THREE.MeshStandardMaterial({ color: 0x6f7c46, roughness: 1 })
-          );
-          lawn.rotation.x = -Math.PI / 2;
-          lawn.rotation.z = -gp.facing;
-          lawn.position.set(gp.x, 0.13, gp.z);
-          lawn.receiveShadow = true;
-          scene.add(lawn);
-          const tree = palm(4.2 + (seed % 3) * 0.6);
-          tree.position.set(gp.x, 0.13, gp.z);
-          scene.add(tree);
+          plantPlot(gp.x, gp.z, gp.facing, gapRun + 2.2, 4.6, seed);
         }
         t += bw + gapRun;
         seed += 1;
       }
     }
+  }
+
+  // merge every planted plot: one mesh per colour for the whole map's greenery
+  for (const [color, geos] of plantBins) {
+    const merged = mergeGeometries(geos, false);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat(color));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
   }
 
   // the fair: a walled plot with a real open gate, and the rides standing behind it where the

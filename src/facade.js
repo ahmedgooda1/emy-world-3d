@@ -165,7 +165,7 @@ export function buildCairoFacade(group, opts) {
     const awn = new THREE.BoxGeometry(aw, 0.1, 2.1);
     awn.rotateX(-0.16);
     awn.translate(0, 3.02, zf + 1.02);
-    push(awn, 0x9a5a4a);
+    push(awn, 0x6e3a30);
     bx(aw, 0.28, 0.08, 0xe8d9bc, 0, 2.86, zf + 2.02);
     [-1, 1].forEach((sx) => {
       bx(0.07, 0.07, 1.9, 0x3a2c1e, sx * (aw / 2 - 0.25), 3.02, zf + 1.0);
@@ -182,7 +182,7 @@ export function buildCairoFacade(group, opts) {
     bx(sw, 2.0, 0.12, 0x1f2a33, 0, 1.35, zf - 0.08);
     bx(sw + 0.4, 0.24, 0.34, WOOD, 0, 2.5, zf + 0.04);
     const aw = Math.min(w * 0.84, 11);
-    bx(aw, 0.12, 1.7, 0x9a5a4a, 0, 2.95, zf + 0.85);
+    bx(aw, 0.12, 1.7, 0x6e3a30, 0, 2.95, zf + 0.85);
     for (let i = 0; i < 5; i++) {
       const st = aw / 5;
       bx(st * 0.5, 0.13, 1.72, 0xe8d9bc, -aw / 2 + st * (i + 0.5), 2.95, zf + 0.85);
