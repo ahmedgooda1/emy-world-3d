@@ -1097,6 +1097,7 @@ function exitInterior(silent = false) {
 
 el('exitBtn').onclick = () => exitInterior(false);
 el('hornBtn').onclick = () => { sound.horn(); }
+el('callCarBtn').onclick = () => callCar();
 
 function startRide() {
   if (ride.active) return;
@@ -1216,6 +1217,34 @@ function setRoomHour(room) {
 }
 
 // ---------------------------------------------------------------- the car
+// call the car from the places menu: it comes to the nearest road beside him, not to the
+// pavement he is standing on, so he can walk two steps off the kerb and get in
+function callCar() {
+  const p = player.root.position;
+  let best = null;
+  for (const h of [-44, 0, 44]) {
+    const d = Math.abs(p.z - h);
+    if (!best || d < best.d) best = { d, x: p.x, z: h, heading: Math.PI / 2, along: 'x' };
+  }
+  for (const v of [-50, 0, 50]) {
+    const d = Math.abs(p.x - v);
+    if (!best || d < best.d) best = { d, x: v, z: p.z, heading: 0, along: 'z' };
+  }
+  if (!best) return;
+  if (best.along === 'x') best.x = Math.max(-116, Math.min(116, best.x + 5));
+  else best.z = Math.max(-108, Math.min(108, best.z + 5));
+  car.state.x = best.x;
+  car.state.z = best.z;
+  car.state.heading = best.heading;
+  car.state.speed = 0;
+  car.state.engine = false;
+  car.root.position.set(best.x, world.heightAt(best.x, best.z), best.z);
+  car.root.rotation.y = best.heading;
+  el('placesPanel').classList.add('hidden');
+  sound.ui();
+  toast('العربية جاية على أقرب طريق ليك', 3200);
+}
+
 function nearCar() {
   return Math.hypot(player.root.position.x - car.state.x, player.root.position.z - car.state.z) < 3.6;
 }
