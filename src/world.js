@@ -738,16 +738,27 @@ export function buildWorld(scene) {
       const soffit = box(OPEN_W + 0.7, 0.3, pd + 0.1, stoneDark);
       soffit.position.set(0, OPEN_H + 0.15, 0);
       gate.add(soffit);
-      const inner = box(OPEN_W - 0.1, OPEN_H - 0.1, 2.4, 0x1b1410);
-      inner.position.set(0, (OPEN_H - 0.1) / 2, -pd / 2 - 0.6);
-      gate.add(inner);
+      // the passage is a tunnel, and every surface of it is unlit near-black: a way through has
+      // to read as shadow, not as a lit panel. MeshBasicMaterial so no light in the scene can
+      // brighten it back up.
+      const darkMat = new THREE.MeshBasicMaterial({ color: 0x120d09 });
+      const darkBox = (dw, dh, dd, dx, dy, dz) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(dw, dh, dd), darkMat);
+        m.position.set(dx, dy, dz);
+        gate.add(m);
+      };
+      darkBox(OPEN_W - 0.06, OPEN_H - 0.06, 0.3, 0, (OPEN_H - 0.06) / 2, -pd / 2 - 0.1); // back
+      darkBox(0.18, OPEN_H, pd + 0.2, -(OPEN_W / 2 - 0.09), OPEN_H / 2, 0);              // left wall
+      darkBox(0.18, OPEN_H, pd + 0.2, OPEN_W / 2 - 0.09, OPEN_H / 2, 0);                 // right wall
+      darkBox(OPEN_W, 0.18, pd + 0.2, 0, OPEN_H - 0.09, 0);                              // ceiling
+      darkBox(OPEN_W, 0.1, pd + 0.2, 0, 0.05, 0);                                        // floor in shadow
       const backWall = box(pw, ph, 0.4, 0x1b1410);
       backWall.position.set(0, ph / 2, -pd / 2 - 1.8);
       gate.add(backWall);
 
-      // a stone threshold running through the passage, and two steps up to it
-      const floor2 = box(OPEN_W + 0.4, 0.12, pd + 2.6, 0xcdb894);
-      floor2.position.set(0, 0.06, 0.4);
+      // a stone threshold at the mouth only, so the floor inside stays in shadow
+      const floor2 = box(OPEN_W + 0.4, 0.12, 1.2, 0xcdb894);
+      floor2.position.set(0, 0.06, pd / 2 - 0.3);
       gate.add(floor2);
       [-1, 1].forEach((i2) => {
         const st = box(OPEN_W + 1.2 - i2 * 0.4, 0.14, 0.7, 0xdcc9a4);
