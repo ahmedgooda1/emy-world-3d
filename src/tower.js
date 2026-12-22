@@ -19,7 +19,7 @@ export function buildTower(place) {
   scene.background = new THREE.Color(0xc3d2da);
   // the city sits up to 90 m out: fog at 60-150 washed it into the sky colour, so the deck's
   // whole view was a flat beige band above the parapet
-  scene.fog = new THREE.Fog(0xc3d2da, 120, 300);
+  scene.fog = new THREE.Fog(0xc3d2da, 220, 700);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.9));
   scene.add(new THREE.HemisphereLight(0xfff0dc, 0x9a9488, 0.8));
@@ -48,26 +48,28 @@ export function buildTower(place) {
   ceiling.position.y = H;
   scene.add(ceiling);
   // the parapet round the glass, and the mullions between the panes
-  const parapet = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.05, 40, 1, true), m(0xcabfa8));
-  parapet.position.y = 0.52;
+  // a low kick plate, not a chest-high wall: at 1.05 m the parapet cut every sight line down
+  // to the city and the view was a flat band of sky
+  const parapet = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.45, 40, 1, true), m(0xcabfa8));
+  parapet.position.y = 0.22;
   scene.add(parapet);
   const glass = new THREE.Mesh(
-    new THREE.CylinderGeometry(R, R, H - 1.05, 40, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xcfd8d4, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+    new THREE.CylinderGeometry(R, R, H - 0.45, 40, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xcfd8d4, transparent: true, opacity: 0.1, side: THREE.DoubleSide })
   );
-  glass.position.y = 1.05 + (H - 1.05) / 2;
+  glass.position.y = 0.45 + (H - 0.45) / 2;
   scene.add(glass);
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * Math.PI * 2;
-    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.14, H - 1.05, 0.14), pale);
-    mull.position.set(Math.sin(a) * R, 1.05 + (H - 1.05) / 2, Math.cos(a) * R);
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.14, H - 0.45, 0.14), pale);
+    mull.position.set(Math.sin(a) * R, 0.45 + (H - 0.45) / 2, Math.cos(a) * R);
     mull.rotation.y = a;
     scene.add(mull);
   }
   // the handrail on top of the parapet
   const rail = new THREE.Mesh(new THREE.TorusGeometry(R - 0.05, 0.06, 6, 44), brass);
   rail.rotation.x = Math.PI / 2;
-  rail.position.y = 1.08;
+  rail.position.y = 0.47;
   scene.add(rail);
 
   // ---- the central core: the lift shaft, with a lit band and two lift doors
@@ -136,41 +138,41 @@ export function buildTower(place) {
   // ---- the city below the glass: blocks on a ground plane far down, and the Nile
   // the city sits 2.6 m below the deck, not 10: at 10 the parapet hid every roof and the
   // whole view was the flat horizon band
-  const ground = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, 0.4, 30), m(0xa89c84));
-  ground.position.y = -2.6;
+  const ground = new THREE.Mesh(new THREE.CylinderGeometry(320, 320, 0.4, 30), m(0x9a9a86));
+  ground.position.y = -40;
   scene.add(ground);
-  const cityMat = [0x8a7a66, 0x7a6a56, 0x9a8a74, 0x6f6152];
+  const cityMat = [0x9a8d78, 0x8a7a66, 0xa89a86, 0x7a6f5e];
   let seed = 7;
   const rnd = () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648;
   };
-  for (let i = 0; i < 44; i++) {
+  for (let i = 0; i < 70; i++) {
     const a = rnd() * Math.PI * 2;
-    const r = 18 + rnd() * 44;
-    const h = 4 + rnd() * 9;
-    const w = 3 + rnd() * 5;
+    const r = 30 + rnd() * 110;
+    const h = 8 + rnd() * 22;
+    const w = 4 + rnd() * 9;
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), m(cityMat[i % 4]));
-    b.position.set(Math.sin(a) * r, -2.6 + h / 2, Math.cos(a) * r);
+    b.position.set(Math.sin(a) * r, -40 + h / 2, Math.cos(a) * r);
     scene.add(b);
-    if (r < 40) {
+    if (r < 90) {
       const win = new THREE.Mesh(
         new THREE.BoxGeometry(w * 0.7, h * 0.55, 0.1),
         new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xf2d8a0 : 0x4a5a66 })
       );
-      win.position.set(Math.sin(a) * (r - w / 2 - 0.06), -2.6 + h / 2, Math.cos(a) * (r - w / 2 - 0.06));
+      win.position.set(Math.sin(a) * (r - w / 2 - 0.06), -40 + h / 2, Math.cos(a) * (r - w / 2 - 0.06));
       win.rotation.y = a;
       scene.add(win);
     }
   }
   // the Nile: a wide ribbon of water away to one side
-  const nile = new THREE.Mesh(new THREE.BoxGeometry(34, 0.2, 9), new THREE.MeshBasicMaterial({ color: 0x4a7a8a }));
-  nile.position.set(-14, -2.35, -42);
+  const nile = new THREE.Mesh(new THREE.BoxGeometry(150, 0.2, 26), new THREE.MeshBasicMaterial({ color: 0x4a7a8a }));
+  nile.position.set(-60, -39.7, -110);
   nile.rotation.y = 0.4;
   scene.add(nile);
   // a far skyline band, so the horizon is not an empty edge
-  const horizon = new THREE.Mesh(new THREE.CylinderGeometry(130, 130, 26, 30, 1, true), new THREE.MeshBasicMaterial({ color: 0xb4c4cc, side: THREE.BackSide }));
-  horizon.position.y = 1;
+  const horizon = new THREE.Mesh(new THREE.CylinderGeometry(300, 300, 90, 30, 1, true), new THREE.MeshBasicMaterial({ color: 0xb9c9d2, side: THREE.BackSide }));
+  horizon.position.y = -10;
   scene.add(horizon);
 
   // ---- the door in the glass ring, and the vestibule outside it
@@ -206,7 +208,7 @@ export function buildTower(place) {
     scene,
     bounds,
     camDist: 12,
-    spawn: { x: 0, z: 6.5, yaw: Math.PI },
+    spawn: { x: 0, z: 8.6, yaw: 0 },
     hotspot: { x: 0, z: -8.2, r: 2.4 },
     door: { x: 0, z: R - 1.6, r: 1.8 },
     update,
