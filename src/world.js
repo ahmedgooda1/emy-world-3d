@@ -1668,7 +1668,8 @@ export function buildWorld(scene) {
         seatIndex: 0,
         seatY: 0.26,
         angle: Math.PI,
-        speed: 0.40,
+        speed: 0.42,
+        camOffset: [4.4, 1.1, 0.9],
         spin: 0,
         active: false,
         stopping: false,
@@ -1690,8 +1691,11 @@ export function buildWorld(scene) {
           this.spin += (want - this.spin) * Math.min(1, dt * (want ? 1.4 : 2.4));
           if (this.spin < 0.004 && !this.active) this.spin = 0;
           let step = dt * this.speed * this.spin;
-          if (this.stopping && step > 0) {
+          if (this.stopping) {
+            // getting off should not cost him a whole turn: the wheel runs on to the next car
+            // at the bottom at a brisker pace and eases into it
             const left = this.parkAngle - this.angle;
+            step = dt * (left > 0.8 ? 1.1 : 0.25 + left * 1.0);
             if (left <= step || left < 0.004) {
               this.angle = this.parkAngle;
               this.spin = 0;
@@ -1771,7 +1775,8 @@ export function buildWorld(scene) {
         seat: carouselSeat,
         seatY: 0.02,
         angle: 0,
-        speed: 0.55,
+        speed: 0.70,
+        camOffset: [3.0, 1.9, 3.0],
         spin: 0,
         active: false,
         stopping: false,

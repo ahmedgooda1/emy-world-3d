@@ -1737,7 +1737,8 @@ function tick() {
     // the camera is bolted to the seat: it climbs with him on the wheel and swings round with
     // him on the carousel, and it never gets shoved in by the ride's own structure
     const pp2 = player.root.position;
-    camera.position.set(pp2.x + 3.1, pp2.y + 1.7, pp2.z + 3.1);
+    const co = parkRide.camOffset || [3.1, 1.7, 3.1];
+    camera.position.set(pp2.x + co[0], pp2.y + co[1], pp2.z + co[2]);
     camera.lookAt(pp2.x, pp2.y + 0.7, pp2.z);
   }
   player.mixer.update(dt);
