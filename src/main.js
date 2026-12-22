@@ -994,10 +994,11 @@ function enterPlace(id, silent = false) {
   player.root.position.set(0, 0, 1.6);
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.7, 0, 2.7);
-  camTarget.set(0, 1.2, 1.6);
+  camTarget.set(0, 1.25, 1.6);
   cam.dist = room.camDist || 11;
   cam.yaw = 0;
-  cam.pitch = 0.33;
+  // a flatter look into the room: at 0.33 the bottom half of the phone screen was bare floor
+  cam.pitch = 0.19;
   el('exitBtn').classList.remove('hidden');
   setAction(null);
   sound.door();
