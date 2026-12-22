@@ -453,17 +453,20 @@ window.__clearView = () => { window.__freeCam = null; return 'follow'; };
 
 // a room's ceiling height, measured from the room itself. The dorm is 3.4 m and the camera
 // settled at 3.9, above the ceiling slab, so the whole frame was the top of that slab.
-function measureCeilY(roomScene, x, z) {
-  const rc = new THREE.Raycaster(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(0, 1, 0), 0.2, 14);
-  const hits = rc.intersectObjects(roomScene.children, true);
-  for (const h of hits) {
-    if (!h.object.isMesh || !h.object.geometry) continue;
-    h.object.geometry.computeBoundingBox();
-    const bb = h.object.geometry.boundingBox;
-    if (bb.max.x - bb.min.x < 1.2 && bb.max.z - bb.min.z < 1.2) continue; // a lamp or a shelf
-    return h.point.y;
-  }
-  return 3.9;
+// Raycasting here failed on un-rendered room scenes, so this reads the slabs' own boxes:
+// anything wide enough to be a ceiling and starting above head height is a candidate.
+function measureCeilY(roomScene) {
+  roomScene.updateMatrixWorld(true);
+  let best = Infinity;
+  roomScene.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+    if (bb.max.x - bb.min.x < 3 || bb.max.z - bb.min.z < 3) return;
+    if (bb.min.y < 1.6) return;
+    best = Math.min(best, bb.min.y);
+  });
+  return Number.isFinite(best) ? best : 3.9;
 }
 
 function updateCamera(dt) {
@@ -1005,7 +1008,7 @@ function enterPlace(id, silent = false) {
   player.root.position.set(0, 0, 1.6);
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.7, 0, 2.7);
-  room.ceilY = measureCeilY(room.scene, 0, 0);
+  room.ceilY = measureCeilY(room.scene);
   camTarget.set(0, 1.2, 1.6);
   cam.dist = room.camDist || 11;
   cam.yaw = 0;
