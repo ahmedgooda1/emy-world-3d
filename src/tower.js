@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { addVestibule } from './vestibule.js';
+import { stoneTexture } from './signs.js';
 
 // ---------------------------------------------------------------- برج القاهرة
 // The observation deck at the top of the tower: a round deck ringed with glass, a central core
@@ -27,7 +28,13 @@ export function buildTower(place) {
   sun.position.set(-12, 10, 14);
   scene.add(sun);
 
-  const floorMat = m(0x8a7a62);
+  // the deck floor is stone, not a flat grey disc: one tiled texture does more for the room
+  // than any amount of extra lighting
+  const floorTex = stoneTexture().clone();
+  floorTex.needsUpdate = true;
+  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+  floorTex.repeat.set(9, 9);
+  const floorMat = m(0x9c8d75, { map: floorTex });
   const pale = m(0xd8cdb8);
   const dark = m(0x33363b);
   const brass = m(0xb08a3a, { metalness: 0.6, roughness: 0.4 });
