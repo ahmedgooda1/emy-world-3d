@@ -1456,25 +1456,27 @@ export function buildWorld(scene) {
       scene.add(pierCap);
       addCollider(frontX, side * gateHalf, 1.0, 1.0);
     }
-    // the arch springs from the piers: stone wedges stepping round the opening
-    for (let i = 0; i < 7; i += 1) {
-      const a = Math.PI * (i + 0.5) / 7;
-      const wdg = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 1.0), mat(stone));
-      wdg.position.set(frontX, 3.15 + Math.sin(a) * 0.95, Math.cos(a) * (gateHalf - 0.35));
-      wdg.rotation.x = -Math.cos(a) * 0.55;
-      wdg.castShadow = true;
-      scene.add(wdg);
-    }
+    // the arch springs from the piers: a stone ring over the opening, and a flat band on top of
+    // it that the sign sits on. The opening itself is clear - nothing crosses it.
+    const archRing = new THREE.Mesh(new THREE.TorusGeometry(gateHalf - 0.15, 0.3, 8, 28, Math.PI), mat(stone));
+    archRing.rotation.y = Math.PI / 2;
+    archRing.position.set(frontX, 3.2, 0);
+    archRing.castShadow = true;
+    scene.add(archRing);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.42, gateHalf * 2 + 0.4), mat(stone));
+    band.position.set(frontX, 3.55, 0);
+    band.castShadow = true;
+    scene.add(band);
     const gateSign = signPanel('حديقة الملاهي', 3.9, 1.0, { bg: '#2B1B3A', fg: '#E2B25F', border: '#E2B25F' });
-    gateSign.position.set(frontX + 0.35, 4.75, 0);
+    gateSign.position.set(frontX + 0.4, 4.35, 0);
     gateSign.rotation.y = Math.PI / 2;
     scene.add(gateSign);
     const signBack = box(0.14, 1.2, 4.1, PALETTE.ink);
-    signBack.position.set(frontX + 0.22, 4.75, 0);
+    signBack.position.set(frontX + 0.26, 4.35, 0);
     scene.add(signBack);
     [-1, 1].forEach((sz) => {
       const post = box(0.16, 1.4, 0.16, PALETTE.ink);
-      post.position.set(frontX + 0.3, 4.1, sz * 1.8);
+      post.position.set(frontX + 0.3, 3.9, sz * 1.8);
       scene.add(post);
     });
 
