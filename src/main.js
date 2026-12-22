@@ -451,34 +451,6 @@ window.__setView = (name) => {
 };
 window.__clearView = () => { window.__freeCam = null; return 'follow'; };
 
-// the solid parts of a room, as world-space boxes, taken once when the player walks in.
-// The camera uses them to stop at the first wall behind her instead of at a fixed distance:
-// in the tower the entrance vestibule's inner wall sits a couple of metres behind the spawn
-// point, so a fixed 4.6 m put the lens on the far side of it and framed the door.
-function roomBoxes(roomScene) {
-  roomScene.updateMatrixWorld(true);
-  const boxes = [];
-  roomScene.traverse((o) => {
-    if (!o.isMesh || !o.geometry) return;
-    o.geometry.computeBoundingBox();
-    const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
-    if (bb.max.y - bb.min.y < 0.4) return; // rugs and markings are not walls
-    boxes.push(bb);
-  });
-  return boxes;
-}
-
-function insideAnyBox(boxes, p, margin) {
-  for (const b of boxes) {
-    if (
-      p.x > b.min.x - margin && p.x < b.max.x + margin &&
-      p.y > b.min.y - margin && p.y < b.max.y + margin &&
-      p.z > b.min.z - margin && p.z < b.max.z + margin
-    ) return true;
-  }
-  return false;
-}
-
 function updateCamera(dt) {
   if (window.__freeCam) {
     const f = window.__freeCam;
@@ -522,14 +494,19 @@ function updateCamera(dt) {
     Math.cos(cam.yaw) * Math.cos(cam.pitch)
   ).multiplyScalar(baseDist);
   let desired = camTarget.clone().add(off);
-  if (mode === 'interior' && activeInterior && activeInterior.boxes && activeInterior.boxes.length) {
+  if (mode === 'interior' && activeInterior) {
+    // back off to the first real surface behind her: the tower's lift core and the entrance
+    // vestibules are inside the room, so a fixed distance puts the lens on the wrong side of them
     const dir = off.clone().normalize();
     let best = baseDist;
-    for (let d = baseDist; d > 0.9; d -= 0.2) {
-      const probe = camTarget.clone().add(dir.clone().multiplyScalar(d));
-      if (!insideAnyBox(activeInterior.boxes, probe, 0.3)) { best = d; break; }
+    try {
+      const rc = new THREE.Raycaster(camTarget.clone(), dir, 0.2, baseDist + 0.8);
+      const hits = rc.intersectObjects(activeInterior.scene.children, true);
+      if (hits.length) best = Math.max(1.1, Math.min(baseDist, hits[0].distance - 0.45));
+    } catch (e) {
+      // a room scene mid-build: keep the fixed distance rather than dropping the frame
     }
-    desired = camTarget.clone().add(dir.clone().multiplyScalar(best));
+    desired = camTarget.clone().add(dir.multiplyScalar(best));
   }
   if (mode === 'street') {
     // pull the camera in to the first wall between it and the player. March outward from the
@@ -1034,11 +1011,13 @@ function enterPlace(id, silent = false) {
   scene.remove(nextMarker);
   room.scene.add(player.root);
   room.scene.add(emy.root);
-  player.root.position.set(0, 0, 1.6);
+  player.root.position.set(sp.x, 0, sp.z);
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.7, 0, 2.7);
-  room.boxes = roomBoxes(room.scene);
-  camTarget.set(0, 1.25, 1.6);
+  // some rooms have a solid middle (the tower's lift core), so the spawn point comes from the
+  // room when it has one: standing at (0,0,1.6) put her inside the core, looking at its wall
+  const sp = room.spawn || { x: 0, z: 1.6 };
+  camTarget.set(sp.x, 1.25, sp.z);
   cam.dist = room.camDist || 11;
   cam.yaw = 0;
   // a flatter look into the room: at 0.33 the bottom half of the phone screen was bare floor
