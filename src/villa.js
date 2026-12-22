@@ -707,7 +707,8 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
       group.add(c);
     };
     parapet(0.18, TZ1 - TZ0, TX0 + 0.09, (TZ0 + TZ1) / 2);      // west edge
-    parapet(0.18, TZ1 - TZ0, TX1 - 0.09, (TZ0 + TZ1) / 2);      // east edge
+    // no parapet on the east edge: that is where the roof flight starts, and a rail there
+    // walled the stairs off from the balcony
     parapet(SX0 - TX0, 0.18, (TX0 + SX0) / 2, TZ1 - 0.09);       // north, west of the stair mouth
     parapet(TX1 - SX1, 0.18, (SX1 + TX1) / 2, TZ1 - 0.09);       // north, east of it
     // a door on the first floor, so the balcony goes somewhere
@@ -725,8 +726,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     // the balcony parapets only exist at first-floor height
     const pw = toWorld(TX0 + 0.09, (TZ0 + TZ1) / 2);
     addCollider(pw.x, pw.z, 0.24, TZ1 - TZ0, SY - 0.6, SY + 1.5);
-    const pe = toWorld(TX1 - 0.09, (TZ0 + TZ1) / 2);
-    addCollider(pe.x, pe.z, 0.24, TZ1 - TZ0, SY - 0.6, SY + 1.5);
+
     const pn = toWorld((TX0 + SX0) / 2, TZ1 - 0.09);
     addCollider(pn.x, pn.z, SX0 - TX0, 0.24, SY - 0.6, SY + 1.5);
 
