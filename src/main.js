@@ -1506,6 +1506,10 @@ function updateStreet(dt) {
       nearest = { place: p, spot };
     }
   }
+  // the bed follows the street you are on: walking past the cafe, the mosque or the park picks
+  // up that place's sound before you go in, so a city of many streets does not sound like one
+  sound.setScene(nearest && best < 12 ? nearest.place.id : null);
+
   if (nearCar()) {
     setAction('اركب العربية', () => toggleDrive());
     collectibles.update(dt, player.root.position, scene);
