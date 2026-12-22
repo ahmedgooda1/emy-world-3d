@@ -1285,12 +1285,40 @@ export function buildWorld(scene) {
       upper.position.y = bandH + upperH / 2;
       g.add(upper);
     }
-    loadPlateOnce(plateUrl, (tx) => {
-      faces.forEach((f) => {
-        const m = bandMats[f.i];
-        m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / plateW)), 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM, PLATE_CROP_BOTTOM);
-        m.needsUpdate = true;
-      });
+    // The painted shopfront band used to be one painting tiled across the whole block, which at
+    // walking distance read as the same shop cloned three times down the street. Now each bay
+    // gets its own painting out of a small rotating set, so a long block reads as a row of shops.
+    const pool = [];
+    for (let k = 0; k < 4; k++) pool.push(PLATED[(((seed + k * 3) % PLATED.length) + PLATED.length) % PLATED.length]);
+    const dressFace = (faceIdx, faceW, place) => {
+      const count = Math.max(1, Math.round(faceW / plateW));
+      const bay = faceW / count;
+      for (let i = 0; i < count; i++) {
+        const pl2 = pool[(i + faceIdx) % pool.length];
+        const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(bay - 0.04, bandH), m);
+        place(mesh, i, count, bay);
+        g.add(mesh);
+        loadPlateOnce(import.meta.env.BASE_URL + pl2.facade, (tx) => {
+          m.map = croppedFrom(tx, 1, 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM, PLATE_CROP_BOTTOM);
+          m.needsUpdate = true;
+        });
+      }
+    };
+    dressFace(4, bw, (mesh, i, count, bay) => {
+      mesh.position.set(-bw / 2 + bay * (i + 0.5), bandH / 2, bd / 2 + 0.014);
+    });
+    dressFace(5, bw, (mesh, i, count, bay) => {
+      mesh.position.set(-bw / 2 + bay * (i + 0.5), bandH / 2, -bd / 2 - 0.014);
+      mesh.rotation.y = Math.PI;
+    });
+    dressFace(0, bd, (mesh, i, count, bay) => {
+      mesh.position.set(bw / 2 + 0.014, bandH / 2, -bd / 2 + bay * (i + 0.5));
+      mesh.rotation.y = Math.PI / 2;
+    });
+    dressFace(1, bd, (mesh, i, count, bay) => {
+      mesh.position.set(-bw / 2 - 0.014, bandH / 2, -bd / 2 + bay * (i + 0.5));
+      mesh.rotation.y = -Math.PI / 2;
     });
     loadPlateOnce(tileUrl, (tx) => {
       faces.forEach((f) => {
