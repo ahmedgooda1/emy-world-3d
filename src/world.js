@@ -1333,6 +1333,12 @@ export function buildWorld(scene) {
     addCollider(fcx, fcz, bw, bd);
   }
 
+  // a filler block fills ground no building already occupies: the places' own footprints are
+  // reserved, so a block can never stand in front of a painted front. The university had one
+  // 0.56 m in front of its plate, and that blank wall was the whole stop.
+  const placeBoxes = [...places.values()].map((v) =>
+    new THREE.Box3().setFromObject(v.group).expandByScalar(0.7)
+  );
   for (const f of frontages) {
     const [s0, s1] = f.span;
     const gaps = [];
@@ -1345,6 +1351,18 @@ export function buildWorld(scene) {
         const bw = Math.min(8 + ((seed * 7) % 6), bEnd - t);
         const bd = 10 + ((seed * 3) % 5);
         const spot = onFrontage(f, t + bw / 2, bd);
+        const q = Math.abs(Math.sin(spot.facing)) > 0.5;
+        const fx = q ? bd : bw;
+        const fz = q ? bw : bd;
+        const foot = new THREE.Box3(
+          new THREE.Vector3(spot.x - fx / 2, 0, spot.z - fz / 2),
+          new THREE.Vector3(spot.x + fx / 2, 12, spot.z + fz / 2)
+        );
+        if (placeBoxes.some((pb) => pb.intersectsBox(foot))) {
+          t += bw + GAP;
+          seed += 1;
+          continue;
+        }
         fillerBlock(spot.x, spot.z, spot.facing, bw, bd, seed);
         t += bw + GAP;
         seed += 1;
