@@ -1927,8 +1927,12 @@ export function buildWorld(scene) {
   // parked cars are parked (they read as green boxes at phone distance); they come
   // back when they are modelled properly
 
-  const heightAt = (x, z) => {
-    let h = 0;
+  // The height the player stands at. A surface only counts if he can step onto it from where he
+  // already is: without that, a ramp or a roof deck passing over the courtyard lifted anyone who
+  // walked under it, which is what put the player on the villa roof when he went in the front door.
+  const heightAt = (x, z, fromY) => {
+    let best = null;
+    let floor = 0;
     for (const wkl of walkables) {
       if (x > wkl.minX && x < wkl.maxX && z > wkl.minZ && z < wkl.maxZ) {
         let y = wkl.h;
@@ -1939,10 +1943,15 @@ export function buildWorld(scene) {
             : (x - wkl.minX) / (wkl.maxX - wkl.minX);
           y = r.y0 + (r.y1 - r.y0) * Math.min(1, Math.max(0, t));
         }
-        h = Math.max(h, y);
+        if (fromY === undefined) {
+          if (best === null || y > best) best = y;
+        } else {
+          if (y <= fromY + 0.55 && (best === null || y > best)) best = y;
+          if (y <= fromY + 0.06) floor = Math.max(floor, y);
+        }
       }
     }
-    return h;
+    return best === null ? floor : best;
   };
 
   // ---- static geometry merge -------------------------------------------------------

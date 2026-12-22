@@ -1340,7 +1340,9 @@ function moveCharacter(char, dir, speed, dt, colliders, heightFn) {
   char.root.position.x += dir.x * speed * dt;
   char.root.position.z += dir.z * speed * dt;
   resolve(char.root.position, 0.34, colliders);
-  char.root.position.y = heightFn(char.root.position.x, char.root.position.z);
+  // the surface he is on is chosen from where he already is, so a stair or a roof over the
+  // courtyard cannot pull him up from underneath
+  char.root.position.y = heightFn(char.root.position.x, char.root.position.z, char.root.position.y);
   const targetYaw = Math.atan2(dir.x, dir.z);
   char.root.rotation.y = lerpAngle(char.root.rotation.y, targetYaw, Math.min(1, dt * 12));
 }

@@ -119,6 +119,33 @@ function paving() {
   return pavingTex;
 }
 
+let lawnTex = null;
+function lawn() {
+  if (lawnTex) return lawnTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#4a6b34';
+  g.fillRect(0, 0, 256, 256);
+  // mown stripes, then grass speckle: a flat green reads as a painted card
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = i % 2 ? 'rgba(96,124,62,0.55)' : 'rgba(58,84,42,0.5)';
+    g.fillRect(0, i * 32, 256, 32);
+  }
+  for (let i = 0; i < 2600; i++) {
+    const x = (i * 97) % 256;
+    const y = (i * 61) % 256;
+    const t = (i * 37) % 100;
+    g.fillStyle = t < 40 ? 'rgba(110,140,70,0.5)' : t < 75 ? 'rgba(52,74,38,0.5)' : 'rgba(132,152,86,0.4)';
+    g.fillRect(x, y, 2, 2);
+  }
+  lawnTex = new THREE.CanvasTexture(c);
+  lawnTex.colorSpace = THREE.SRGBColorSpace;
+  lawnTex.wrapS = lawnTex.wrapT = THREE.RepeatWrapping;
+  lawnTex.repeat.set(5, 5);
+  return lawnTex;
+}
+
 let mosaicTex = null;
 function mosaic() {
   if (mosaicTex) return mosaicTex;
@@ -326,9 +353,11 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
 
   // ---------------------------------------------------------------- the courtyard
   const courtD = streetZ - houseFrontZ;
+  // the courtyard is a garden now, not a car park: lawn over the whole plot, with the paths and
+  // the pool deck laid on top of it
   const court = new THREE.Mesh(
     new THREE.BoxGeometry(width - 1.2, 0.16, courtD),
-    new THREE.MeshStandardMaterial({ map: paving(), roughness: 1 })
+    new THREE.MeshStandardMaterial({ map: lawn(), roughness: 1 })
   );
   court.position.set(0, 0.08, (streetZ + houseFrontZ) / 2);
   court.receiveShadow = true;
@@ -458,15 +487,14 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     colliderLocal(sx * (halfW - 0.9), (streetZ + houseFrontZ) / 2, 0.6, courtD);
   });
 
-  // the pool, off the path so the gate looks straight past it into the water
-  // the pool sits straight ahead of the gate, so the way in is water and mosaic and the
-  // pavement sees it through the opening the painting draws
+  // the pool sits to one side of the courtyard, not on the gate axis: walking in you see lawn
+  // and the house, and the water is over to the east where the sun is
   const pool = new THREE.Group();
-  pool.position.set(0, 0, 14.4);
+  pool.position.set(4.6, 0, 13.9);
   // the water is a real reflective surface, not a teal colour: it mirrors the arches, the
   // lantern and the sky, and a slow ripple layer over it keeps the reflection moving
-  const WATER_W = 3.6;
-  const WATER_D = 5.0;
+  const WATER_W = 4.4;
+  const WATER_D = 3.0;
   const RIM_T = 0.45;
   const water = new Reflector(new THREE.PlaneGeometry(WATER_W, WATER_D), {
     clipBias: 0.004,
@@ -522,7 +550,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     pool.add(strip);
   });
   group.add(pool);
-  colliderLocal(0, 14.4, WATER_W + RIM_T * 2, WATER_D + RIM_T * 2);
+  colliderLocal(4.6, 13.9, WATER_W + RIM_T * 2, WATER_D + RIM_T * 2);
 
   // ---------------------------------------------------------------- the guard
   // A guard post inside the gate, the way a walled villa has one: a small stone kiosk with a
@@ -611,11 +639,22 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     addCollider(gpos.x, gpos.z, 0.6, 0.6);
   }
 
-  // paving either side of the pool, from the gate to the house door
-  [-1, 1].forEach((sx) => {
-    const path = box(1.9, 0.06, courtD - 0.6, 0xc9b48f);
-    path.position.set(sx * 3.35, 0.19, (streetZ + houseFrontZ) / 2);
-    group.add(path);
+  // paving: one path in from the gate, a branch west to the house door, and a deck round the
+  // pool. Everything else is lawn.
+  const entryPath = box(3.2, 0.06, courtD - 0.4, 0xc9b48f);
+  entryPath.position.set(-0.6, 0.19, (streetZ + houseFrontZ) / 2);
+  group.add(entryPath);
+  const doorPath = box(3.6, 0.06, 2.6, 0xc9b48f);
+  doorPath.position.set(-2.4, 0.19, 9.9);
+  group.add(doorPath);
+  const poolDeck = box(6.4, 0.06, 4.6, 0xc9b48f);
+  poolDeck.position.set(4.6, 0.19, 13.9);
+  group.add(poolDeck);
+  // a stone edge where the deck meets the lawn, so the green does not just stop
+  [[6.4, 0.1, 0.16, 4.6, 16.2], [6.4, 0.1, 0.16, 4.6, 11.6]].forEach(([w, h, d, x, z]) => {
+    const e = box(w, h, d, 0xb9a17c);
+    e.position.set(x, 0.22, z);
+    group.add(e);
   });
 
   // ---------------------------------------------------------------- the courtyard stair
@@ -696,6 +735,49 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     addWalkableFloor(toWorld, TX0, TX1, TZ0, TZ1, SY);
   }
 
+  // planting along the inside of the gate wall: a hedge either side of the opening and two
+  // broadleaf trees whose crowns clear the wall, so the plot reads as a garden from the street
+  const hedgeMat = mat(0x3c6234, { roughness: 0.95 });
+  const hedgeTop = mat(0x497a3d, { roughness: 0.95 });
+  [[-7.0, -2.6], [2.6, 7.0]].forEach(([xa, xb]) => {
+    const h = box(xb - xa, 1.15, 0.7, 0x3c6234);
+    h.position.set((xa + xb) / 2, 0.58, 18.85);
+    group.add(h);
+    const top = box(xb - xa, 0.22, 0.86, 0x497a3d);
+    top.position.set((xa + xb) / 2, 1.2, 18.85);
+    group.add(top);
+    const w = toWorld((xa + xb) / 2, 18.85);
+    addCollider(w.x, w.z, Math.abs(xb - xa), 0.7);
+  });
+  const broadleaf = (bx, bz, h) => {
+    const t = new THREE.Group();
+    t.position.set(bx, 0, bz);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, h, 8), mat(0x6b4f34));
+    trunk.position.y = h / 2;
+    trunk.castShadow = true;
+    t.add(trunk);
+    const cols = [0x3f6b38, 0x4a7a42, 0x35602f, 0x527f45];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.4;
+      const r = 0.9 + ((i * 3) % 4) * 0.18;
+      const c = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat(cols[i % 4]));
+      c.position.set(Math.cos(a) * 0.75, h - 0.3 + ((i * 5) % 3) * 0.35, Math.sin(a) * 0.75);
+      c.scale.set(1, 0.82, 1);
+      c.castShadow = true;
+      t.add(c);
+    }
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15, 10, 8), mat(0x4a7a42));
+    crown.position.y = h + 0.55;
+    crown.scale.set(1.1, 0.85, 1.1);
+    crown.castShadow = true;
+    t.add(crown);
+    group.add(t);
+    const w = toWorld(bx, bz);
+    addCollider(w.x, w.z, 0.8, 0.8);
+  };
+  broadleaf(-5.6, 17.9, 4.2);
+  broadleaf(6.2, 17.6, 4.6);
+
   // palms and planters
   // the west-side palm stood right beside the courtyard camera and its crown cut the top-left
   // corner of every frame, so the two west palms sit toward the gate and a third balances east
@@ -762,17 +844,19 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     const w = toWorld(x, z);
     addCollider(w.x, w.z, 0.9 * scale, 0.9 * scale);
   };
-  [[-6.4, 18.3, 1], [-6.7, 15.6, 0.85], [-6.4, 12.9, 1.1], [6.2, 18.2, 0.9], [6.5, 12.4, 1]].forEach(([x, z, sc]) => plantPot(x, z, sc));
+  // the two pots that stood at the foot of the stairs are on the lawn now: they crowded the
+  // flight and one of them sat in the way of anyone starting up it
+  [[-6.4, 18.3, 1], [2.9, 17.7, 0.9], [-4.7, 12.5, 1.05], [6.2, 18.2, 0.9], [6.5, 12.4, 1]].forEach(([x, z, sc]) => plantPot(x, z, sc));
 
   // two loungers by the pool
   // two loungers by the pool: teak frame, canvas cushion, angled back. A bright slab with no
   // frame in the sun reads as a white box, not a lounger.
   const canvasCol = 0xd3c0a0;
   const teakCol = 0x8a6a44;
-  [[3.4, 15.2], [3.4, 13.3]].forEach(([x, z]) => {
+  [[2.6, 10.3], [4.6, 10.3]].forEach(([x, z]) => {
     const l = new THREE.Group();
     l.position.set(x, 0, z);
-    l.rotation.y = -0.06;
+    l.rotation.y = Math.PI + 0.06;
     const frame = box(0.76, 0.09, 2.0, teakCol);
     frame.position.y = 0.34;
     l.add(frame);
