@@ -637,10 +637,15 @@ function setKnob(dx, dy) {
 
 joyBase.addEventListener('pointerdown', (e) => {
   joyId = e.pointerId;
-  const r = joyBase.getBoundingClientRect();
-  joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  // the stick is read from where his thumb actually landed, not from the middle of the ring:
+  // landing off-centre used to snap the knob across and fire a full-tilt push in a direction he
+  // never picked, which is most of why the control felt wrong in the hand
+  joyCenter = { x: e.clientX, y: e.clientY };
   joyBase.setPointerCapture(e.pointerId);
-  moveJoy(e);
+  setKnob(0, 0);
+  input.x = 0;
+  input.y = 0;
+  input.active = true;
   e.preventDefault();
 });
 joyBase.addEventListener('pointermove', (e) => {
@@ -657,17 +662,25 @@ function endJoy(e) {
 joyBase.addEventListener('pointerup', endJoy);
 joyBase.addEventListener('pointercancel', endJoy);
 
+const JOY_DEAD = 7; // a thumb rests with a few pixels of wobble; that must not be a push
 function moveJoy(e) {
   let dx = e.clientX - joyCenter.x;
   let dy = e.clientY - joyCenter.y;
   const len = Math.hypot(dx, dy);
-  if (len > JOY_MAX) {
-    dx = (dx / len) * JOY_MAX;
-    dy = (dy / len) * JOY_MAX;
+  if (len < JOY_DEAD) {
+    setKnob(dx, dy);
+    input.x = 0;
+    input.y = 0;
+    input.active = true;
+    return;
   }
-  setKnob(dx, dy);
-  input.x = dx / JOY_MAX;
-  input.y = -dy / JOY_MAX;
+  const clamped = Math.min(len, JOY_MAX);
+  const kn = clamped / len;
+  setKnob(dx * kn, dy * kn);
+  // magnitude ramps from the dead zone to the rim, so a small nudge is a slow walk
+  const mag = Math.min(1, (clamped - JOY_DEAD) / (JOY_MAX - JOY_DEAD));
+  input.x = (dx / len) * mag;
+  input.y = -(dy / len) * mag;
   input.active = true;
 }
 
@@ -1405,6 +1418,9 @@ function checkChapters() {
 
 // ---------------------------------------------------------------- movement
 const tmpDir = new THREE.Vector3();
+const moveDir = new THREE.Vector3(0, 0, 1);
+let moveSpeed = 0;
+let lastStickAng = null;
 let emyLineIdx = 0;
 let emyLineTimer = 0;
 let walked = 0;
@@ -1472,25 +1488,49 @@ function updateStreet(dt) {
 
   const moving = mag > 0.12;
   let running = false;
-  if (!moving) inputYaw = null;
 
   if (moving) {
     const nx = ix / mag;
     const ny = iy / mag;
-    // read the stick against the camera as it was when he pushed it, not against the live one.
-    // The camera swings in behind him as he walks; if the stick were read against the swinging
-    // camera, "up" would turn with it and he would walk in a circle instead of a straight line.
+    // The stick is read against the camera, but only latched when he points it somewhere new.
+    // Latching every frame would curve him as the camera swings in behind; latching once and
+    // never again meant that after the camera swung, "up" no longer matched what he could see,
+    // and the character walked off in a direction he never asked for. Re-latching on a change of
+    // direction gives him: push up walks where he is looking, keep holding walks straight even
+    // though the camera swings, push another way turns him that way from where the camera is now.
+    const stickAng = Math.atan2(nx, ny);
+    if (lastStickAng === null) {
+      inputYaw = cam.yaw;
+    } else {
+      let dAng = stickAng - lastStickAng;
+      while (dAng > Math.PI) dAng -= Math.PI * 2;
+      while (dAng < -Math.PI) dAng += Math.PI * 2;
+      if (Math.abs(dAng) > 0.22) inputYaw = cam.yaw;
+    }
+    lastStickAng = stickAng;
     if (inputYaw === null) inputYaw = cam.yaw;
     const forward = new THREE.Vector3(-Math.sin(inputYaw), 0, -Math.cos(inputYaw));
     const right = new THREE.Vector3(Math.cos(inputYaw), 0, -Math.sin(inputYaw));
-    tmpDir.copy(forward).multiplyScalar(ny).add(right.clone().multiplyScalar(nx)).normalize();
-    running = mag > 0.86 || keys.has('shift');
-    const speed = running ? 5.2 : 2.3;
-    moveCharacter(player, tmpDir, speed, dt, world.colliders, world.heightAt);
-    player.play(running ? 'run' : 'walk');
-    // cadence matched to ground speed, so the feet stop skating
-    player.mixer.timeScale = THREE.MathUtils.clamp(speed / (running ? 3.23 : 1.60), 0.7, 1.9);
-    walked += speed * dt;
+    tmpDir.copy(forward).multiplyScalar(ny).add(right.multiplyScalar(nx)).normalize();
+    // the heading he is asking for eases in, so the first frame of a push is not a snap
+    if (moveDir.lengthSq() < 0.01) moveDir.copy(tmpDir);
+    else moveDir.lerp(tmpDir, Math.min(1, dt * 13)).normalize();
+  } else {
+    lastStickAng = null;
+    inputYaw = null;
+  }
+
+  running = mag > 0.86 || keys.has('shift');
+  const wantSpeed = moving ? (running ? 5.2 : 2.3) * Math.min(1, mag / 0.55) : 0;
+  // ease in and out: no instant full speed, and no dead stop that reads as a slide
+  moveSpeed += (wantSpeed - moveSpeed) * Math.min(1, dt * (wantSpeed > moveSpeed ? 11 : 15));
+  if (moveSpeed < 0.04) moveSpeed = 0;
+
+  if (moveSpeed > 0.02) {
+    moveCharacter(player, moveDir, moveSpeed, dt, world.colliders, world.heightAt);
+    player.play(moveSpeed > 3.4 ? 'run' : 'walk');
+    player.mixer.timeScale = THREE.MathUtils.clamp(moveSpeed / (moveSpeed > 3.4 ? 3.23 : 1.60), 0.6, 1.9);
+    walked += moveSpeed * dt;
 
     // the camera follows him: it swings in behind his heading on its own, fast enough to keep up
     // with a turn, and it only holds off for a moment after he drags it by hand
