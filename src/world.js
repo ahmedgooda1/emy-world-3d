@@ -1566,7 +1566,26 @@ export function buildWorld(scene) {
           continue;
         }
         fillerBlock(spot.x, spot.z, spot.facing, bw, bd, seed);
-        t += bw + GAP;
+        // every second plot is left open and planted: the street gets breathing room and green
+        // between the buildings he actually asked for, and the plainest repeats are the ones
+        // that go. It is also a third fewer buildings to draw.
+        const gapRun = GAP * 3.4;
+        if (gapRun > 3.4 && t + bw + gapRun < bEnd) {
+          const gp = onFrontage(f, t + bw + gapRun / 2, 3.4);
+          const lawn = new THREE.Mesh(
+            new THREE.PlaneGeometry(gapRun + 2.2, 4.6),
+            new THREE.MeshStandardMaterial({ color: 0x6f7c46, roughness: 1 })
+          );
+          lawn.rotation.x = -Math.PI / 2;
+          lawn.rotation.z = -gp.facing;
+          lawn.position.set(gp.x, 0.13, gp.z);
+          lawn.receiveShadow = true;
+          scene.add(lawn);
+          const tree = palm(4.2 + (seed % 3) * 0.6);
+          tree.position.set(gp.x, 0.13, gp.z);
+          scene.add(tree);
+        }
+        t += bw + gapRun;
         seed += 1;
       }
     }
