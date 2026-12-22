@@ -16,10 +16,10 @@ function m(color, extra = {}) {
 
 export function buildTower(place) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xd8c8b0);
+  scene.background = new THREE.Color(0xc3d2da);
   // the city sits up to 90 m out: fog at 60-150 washed it into the sky colour, so the deck's
   // whole view was a flat beige band above the parapet
-  scene.fog = new THREE.Fog(0xd8c8b0, 120, 420);
+  scene.fog = new THREE.Fog(0xc3d2da, 120, 300);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.9));
   scene.add(new THREE.HemisphereLight(0xfff0dc, 0x9a9488, 0.8));
@@ -134,8 +134,10 @@ export function buildTower(place) {
   scene.add(deckLight);
 
   // ---- the city below the glass: blocks on a ground plane far down, and the Nile
-  const ground = new THREE.Mesh(new THREE.CylinderGeometry(90, 90, 0.4, 30), m(0xa89c84));
-  ground.position.y = -10;
+  // the city sits 2.6 m below the deck, not 10: at 10 the parapet hid every roof and the
+  // whole view was the flat horizon band
+  const ground = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, 0.4, 30), m(0xa89c84));
+  ground.position.y = -2.6;
   scene.add(ground);
   const cityMat = [0x8a7a66, 0x7a6a56, 0x9a8a74, 0x6f6152];
   let seed = 7;
@@ -149,25 +151,25 @@ export function buildTower(place) {
     const h = 4 + rnd() * 9;
     const w = 3 + rnd() * 5;
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), m(cityMat[i % 4]));
-    b.position.set(Math.sin(a) * r, -10 + h / 2, Math.cos(a) * r);
+    b.position.set(Math.sin(a) * r, -2.6 + h / 2, Math.cos(a) * r);
     scene.add(b);
     if (r < 40) {
       const win = new THREE.Mesh(
         new THREE.BoxGeometry(w * 0.7, h * 0.55, 0.1),
         new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xf2d8a0 : 0x4a5a66 })
       );
-      win.position.set(Math.sin(a) * (r - w / 2 - 0.06), -10 + h / 2, Math.cos(a) * (r - w / 2 - 0.06));
+      win.position.set(Math.sin(a) * (r - w / 2 - 0.06), -2.6 + h / 2, Math.cos(a) * (r - w / 2 - 0.06));
       win.rotation.y = a;
       scene.add(win);
     }
   }
   // the Nile: a wide ribbon of water away to one side
   const nile = new THREE.Mesh(new THREE.BoxGeometry(34, 0.2, 9), new THREE.MeshBasicMaterial({ color: 0x4a7a8a }));
-  nile.position.set(-14, -9.7, -42);
+  nile.position.set(-14, -2.35, -42);
   nile.rotation.y = 0.4;
   scene.add(nile);
   // a far skyline band, so the horizon is not an empty edge
-  const horizon = new THREE.Mesh(new THREE.CylinderGeometry(88, 88, 30, 30, 1, true), new THREE.MeshBasicMaterial({ color: 0xd8c8b0, side: THREE.BackSide }));
+  const horizon = new THREE.Mesh(new THREE.CylinderGeometry(130, 130, 26, 30, 1, true), new THREE.MeshBasicMaterial({ color: 0xb4c4cc, side: THREE.BackSide }));
   horizon.position.y = 1;
   scene.add(horizon);
 
