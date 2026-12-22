@@ -518,6 +518,93 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const pw = toWorld(0, 14.4);
   addCollider(pw.x, pw.z, WATER_W + RIM_T * 2, WATER_D + RIM_T * 2);
 
+  // ---------------------------------------------------------------- the guard
+  // A guard post inside the gate, the way a walled villa has one: a small stone kiosk with a
+  // window and a lamp, and the guard standing beside it with his cap on.
+  {
+    const gx = -6.6;
+    const gz = 17.2;
+    const booth = new THREE.Group();
+    booth.position.set(gx, 0, gz);
+    group.add(booth);
+    const wallC = 0xdfd0b0;
+    const base = box(1.9, 0.22, 1.9, 0xbfae8c);
+    base.position.y = 0.11;
+    booth.add(base);
+    const body = box(1.7, 2.1, 1.7, wallC);
+    body.position.y = 1.27;
+    booth.add(body);
+    // a window on the courtyard side and one on the gate side, so he can see both ways
+    [[0, 0.85, 0.06, 0], [0.86, 1.6, 0.06, Math.PI / 2]].forEach(([ox, oy, t, ry]) => {
+      const win = box(0.9, 0.8, 0.08, 0x2b3742);
+      win.position.set(ox === 0 ? 0 : 0.86, oy + 0.6, ox === 0 ? 0.86 : 0);
+      win.rotation.y = ry;
+      booth.add(win);
+      const sill = box(0.9, 0.09, 0.24, 0xd8c49c);
+      sill.position.set(win.position.x, oy + 0.18, win.position.z);
+      sill.rotation.y = ry;
+      booth.add(sill);
+    });
+    const door = box(0.66, 1.9, 0.08, 0x6a4a2b);
+    door.position.set(-0.42, 0.95, 0.87);
+    booth.add(door);
+    const roof = box(2.0, 0.16, 2.0, 0xc9b48c);
+    roof.position.y = 2.4;
+    booth.add(roof);
+    const lamp = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.26, 0.2),
+      mat(0xffd9a0, { emissive: 0xffb35c, emissiveIntensity: 0.9 })
+    );
+    lamp.position.set(0.6, 2.2, 0.9);
+    booth.add(lamp);
+    const gp = toWorld(gx, gz);
+    addCollider(gp.x, gp.z, 2.0, 2.0);
+
+    // the guard himself: boots, trousers, tunic, belt, hands, head and cap
+    const guard = new THREE.Group();
+    guard.position.set(gx + 1.6, 0, gz - 0.6);
+    guard.rotation.y = Math.PI * 0.15;
+    group.add(guard);
+    const skin = mat(0xc79a72);
+    const navy = mat(0x27324a);
+    [-0.12, 0.12].forEach((lx) => {
+      const leg = box(0.16, 0.86, 0.18, 0x1f2536);
+      leg.position.set(lx, 0.43, 0);
+      guard.add(leg);
+      const boot = box(0.18, 0.14, 0.3, 0x14161c);
+      boot.position.set(lx, 0.07, 0.05);
+      guard.add(boot);
+    });
+    const tunic = box(0.46, 0.72, 0.28, navy);
+    tunic.position.y = 1.22;
+    guard.add(tunic);
+    const belt = box(0.48, 0.09, 0.3, 0x14161c);
+    belt.position.y = 0.9;
+    guard.add(belt);
+    [-0.29, 0.29].forEach((ax) => {
+      const arm = box(0.13, 0.66, 0.16, navy);
+      arm.position.set(ax, 1.2, 0);
+      guard.add(arm);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), skin);
+      hand.position.set(ax, 0.85, 0.02);
+      guard.add(hand);
+    });
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8), skin);
+    neck.position.y = 1.63;
+    guard.add(neck);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 10), skin);
+    head.position.y = 1.76;
+    guard.add(head);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.15, 0.09, 12), mat(0x1f2536));
+    cap.position.y = 1.88;
+    guard.add(cap);
+    const peak = box(0.22, 0.03, 0.12, 0x14161c);
+    peak.position.set(0, 1.85, 0.13);
+    guard.add(peak);
+    const gpos = toWorld(gx + 1.6, gz - 0.6);
+    addCollider(gpos.x, gpos.z, 0.6, 0.6);
+  }
+
   // paving either side of the pool, from the gate to the house door
   [-1, 1].forEach((sx) => {
     const path = box(1.9, 0.06, courtD - 0.6, 0xc9b48f);
