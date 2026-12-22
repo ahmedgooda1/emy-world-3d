@@ -243,8 +243,38 @@ export function buildWorld(scene) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const addCollider = (cx, cz, w, d) => {
-    colliders.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
+  const addCollider = (cx, cz, w, d, y0, y1) => {
+    const c = { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 };
+    // a collider with a vertical span only stops the player on that level: a first-floor parapet
+    // must not wall off the courtyard underneath it
+    if (y0 !== undefined) { c.y0 = y0; c.y1 = y1 === undefined ? y0 + 4 : y1; }
+    colliders.push(c);
+  };
+
+  // A walkable surface in the street world: a flat floor, or a ramp that climbs along one world
+  // axis. Places register them in local coordinates and toWorld() puts them in the world frame.
+  const addWalkableFloor = (toWorld, lx0, lx1, lz0, lz1, y) => {
+    const a = toWorld(lx0, lz0);
+    const b = toWorld(lx1, lz1);
+    walkables.push({
+      minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x),
+      minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z), h: y,
+    });
+  };
+  // the ramp runs from local (lx0,lz0) at height yA to (lx1,lz1) at height yB
+  const addWalkableRamp = (toWorld, lx0, lx1, lz0, lz1, yA, yB, axis) => {
+    const a = toWorld(lx0, lz0);
+    const b = toWorld(lx1, lz1);
+    const w = {
+      minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x),
+      minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z),
+      h: Math.max(yA, yB),
+    };
+    // which world end is the low end
+    let y0 = yA, y1 = yB;
+    if (axis === 'z' ? b.z < a.z : b.x < a.x) { y0 = yB; y1 = yA; }
+    w.ramp = { axis, y0, y1 };
+    walkables.push(w);
   };
 
   // ---------------------------------------------------------------- the city plan
@@ -347,7 +377,7 @@ export function buildWorld(scene) {
     // out of it, the courtyard, the house and the living room behind it. nothing else in the
     // world is entered by a button any more, and this is the pattern the rest will follow.
     if (p.id === 'villa') {
-      buildVilla({ group, addCollider, toWorld, addInterior });
+      buildVilla({ group, addCollider, toWorld, addInterior, addWalkableFloor, addWalkableRamp });
       const gate = toWorld(0, 22.5);
       // the gate and the water behind it are the whole front: keep the pavement props out of
       // the sight line. The plot is 24 m wide, so the whole frontage is reserved
@@ -1898,7 +1928,17 @@ export function buildWorld(scene) {
   const heightAt = (x, z) => {
     let h = 0;
     for (const wkl of walkables) {
-      if (x > wkl.minX && x < wkl.maxX && z > wkl.minZ && z < wkl.maxZ) h = Math.max(h, wkl.h);
+      if (x > wkl.minX && x < wkl.maxX && z > wkl.minZ && z < wkl.maxZ) {
+        let y = wkl.h;
+        if (wkl.ramp) {
+          const r = wkl.ramp;
+          const t = r.axis === 'z'
+            ? (z - wkl.minZ) / (wkl.maxZ - wkl.minZ)
+            : (x - wkl.minX) / (wkl.maxX - wkl.minX);
+          y = r.y0 + (r.y1 - r.y0) * Math.min(1, Math.max(0, t));
+        }
+        h = Math.max(h, y);
+      }
     }
     return h;
   };

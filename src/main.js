@@ -689,6 +689,8 @@ window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 // ---------------------------------------------------------------- collisions
 function resolve(pos, radius, colliders) {
   for (const c of colliders) {
+    // a collider with a vertical span belongs to one level: skip it when the player is not on it
+    if (c.y0 !== undefined && (pos.y < c.y0 - 0.7 || pos.y > c.y1)) continue;
     const minX = c.minX - radius;
     const maxX = c.maxX + radius;
     const minZ = c.minZ - radius;

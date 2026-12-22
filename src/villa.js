@@ -219,7 +219,7 @@ function waterRipples() {
   return waterTex;
 }
 
-export function buildVilla({ group, addCollider, toWorld, addInterior }) {
+export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkableFloor, addWalkableRamp }) {
   const { width, streetZ, houseFrontZ } = VILLA;
   const halfW = width / 2;
 
@@ -611,6 +611,90 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     path.position.set(sx * 3.35, 0.19, (streetZ + houseFrontZ) / 2);
     group.add(path);
   });
+
+  // ---------------------------------------------------------------- the courtyard stair
+  // A real flight up the east side of the courtyard to a first-floor terrace over the front of
+  // the house. It is walkable: the treads are stone and the world reads the flight as a ramp, so
+  // the player climbs it and stands at 3.9 m looking down at the pool.
+  {
+    const SX0 = 4.7, SX1 = 6.1;      // the flight, clear of the east path and the pool
+    const SZ0 = 8.7, SZ1 = 15.1;     // bottom at the gate end, top at the house end
+    const SY = 3.9;                  // first floor
+    const STEPS = 22;
+    const tread = (SZ1 - SZ0) / STEPS;
+    for (let i = 0; i < STEPS; i++) {
+      const top = ((i + 1) / STEPS) * SY;
+      const t = box(SX1 - SX0, top, tread + 0.02, 0xbfae8e);
+      t.position.set((SX0 + SX1) / 2, top / 2, SZ0 + (i + 0.5) * tread);
+      group.add(t);
+      // nosing, so the steps read as steps and not as a smooth slope
+      const nose = box(SX1 - SX0 + 0.06, 0.06, tread + 0.06, 0xd2c09c);
+      nose.position.set((SX0 + SX1) / 2, top + 0.03, SZ0 + (i + 0.5) * tread);
+      group.add(nose);
+    }
+    // a solid stone balustrade on the open side, stepping with the flight
+    for (let i = 0; i < STEPS; i++) {
+      const top = ((i + 1) / STEPS) * SY;
+      const b = box(0.2, 0.98, tread + 0.02, 0xc9b48c);
+      b.position.set(SX0 - 0.1, top + 0.49, SZ0 + (i + 0.5) * tread);
+      group.add(b);
+    }
+    const capRail = box(0.26, 0.08, Math.hypot(SZ1 - SZ0, SY), 0xe2d3b0);
+    capRail.position.set(SX0 - 0.1, SY / 2 + 1.0, (SZ0 + SZ1) / 2);
+    capRail.rotation.x = -Math.atan2(SY, SZ1 - SZ0);
+    group.add(capRail);
+
+    // the first-floor terrace: a real deck in front of the house's east end, on two columns
+    const TX0 = 4.4, TX1 = 8.8, TZ0 = 8.4, TZ1 = 11.6;
+    const deck = box(TX1 - TX0, 0.24, TZ1 - TZ0, 0xbfae8e);
+    deck.position.set((TX0 + TX1) / 2, SY - 0.12, (TZ0 + TZ1) / 2);
+    group.add(deck);
+    const fascia = box(TX1 - TX0 + 0.1, 0.22, 0.14, 0xd2c09c);
+    fascia.position.set((TX0 + TX1) / 2, SY - 0.13, TZ1 + 0.07);
+    group.add(fascia);
+    [[TX0 + 0.4, TZ1 - 0.35], [TX1 - 0.4, TZ1 - 0.35]].forEach(([cxx, czz]) => {
+      const col = box(0.3, SY - 0.24, 0.3, 0xd2c09c);
+      col.position.set(cxx, (SY - 0.24) / 2, czz);
+      group.add(col);
+    });
+    // parapet: along the open west edge and the courtyard edge, with a gap where the stair arrives
+    const parapet = (w, d, x, z) => {
+      const p = box(w, 0.92, d, 0xd9c9a6);
+      p.position.set(x, SY + 0.46, z);
+      group.add(p);
+      const c = box(w + 0.08, 0.09, d + 0.08, 0xe2d3b0);
+      c.position.set(x, SY + 0.955, z);
+      group.add(c);
+    };
+    parapet(0.18, TZ1 - TZ0, TX0 + 0.09, (TZ0 + TZ1) / 2);
+    parapet(TX1 - 6.1, 0.18, (6.1 + TX1) / 2, TZ1 - 0.09);
+    parapet(0.18, TZ1 - TZ0, TX1 - 0.09, (TZ0 + TZ1) / 2);
+    // a door on the first floor, so the terrace goes somewhere
+    const doorRecess = box(1.5, 2.3, 0.16, 0x3a2c1e);
+    doorRecess.position.set(7.1, SY + 1.15, houseFrontZ + 0.06);
+    group.add(doorRecess);
+    const doorFrame = box(1.72, 2.46, 0.1, 0xe2d3b0);
+    doorFrame.position.set(7.1, SY + 1.23, houseFrontZ + 0.02);
+    group.add(doorFrame);
+    group.remove(doorFrame);
+    group.add(doorFrame);
+
+    // colliders: the stair mass and its balustrade at ground level, the parapet at first floor
+    // only the open side of the flight is a wall: the stair itself has to stay walkable, so the
+    // footprint is not collided - heightAt() lifts the player onto the treads instead
+    const a = toWorld(SX0 - 0.22, SZ0), b = toWorld(SX0, SZ1);
+    addCollider((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(b.x - a.x) + 0.22, Math.abs(b.z - a.z));
+    const pw = toWorld(TX0 + 0.09, (TZ0 + TZ1) / 2);
+    addCollider(pw.x, pw.z, 0.24, TZ1 - TZ0, SY - 0.6, SY + 1.4);
+    const pe = toWorld(TX1 - 0.09, (TZ0 + TZ1) / 2);
+    addCollider(pe.x, pe.z, 0.24, TZ1 - TZ0, SY - 0.6, SY + 1.4);
+    const pn = toWorld((6.1 + TX1) / 2, TZ1 - 0.09);
+    addCollider(pn.x, pn.z, TX1 - 6.1, 0.24, SY - 0.6, SY + 1.4);
+
+    // the surfaces the player actually walks on
+    addWalkableRamp(toWorld, SX0, SX1, SZ0, SZ1, 0.06, SY, 'z');
+    addWalkableFloor(toWorld, TX0, TX1, TZ0, TZ1, SY);
+  }
 
   // palms and planters
   // the west-side palm stood right beside the courtyard camera and its crown cut the top-left
