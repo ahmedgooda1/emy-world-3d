@@ -685,7 +685,9 @@ export function buildWorld(scene) {
       stoneTex.needsUpdate = true;
       stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping;
       stoneTex.repeat.set(6, 3);
-      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe6d6b4, map: stoneTex, roughness: 0.98 });
+      // plain dressed sandstone: the noisy plaster map read as brickwork at this scale, and a
+      // pylon is smooth stone, so the texture only tints it very lightly
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xdccaa6, roughness: 0.95 });
       const stoneDark = mat(0xc2ab84);
       const stoneTop = mat(0x9a7f5c);
 
