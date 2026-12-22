@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PLACES } from './data/places.js';
 import { buildCairoFacade } from './facade.js';
 import { buildVilla } from './villa.js';
-import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture } from './signs.js';
+import { signTexture, windowTexture, sideWindowTexture, plasterTexture, sandTexture, stoneTexture, pavingTexture } from './signs.js';
 import { PLATE_TONE } from './data/tones.js';
 import { CAP_TINT, TILE_TONE } from './data/capTones.js';
 
@@ -356,10 +356,10 @@ export function buildWorld(scene) {
     // stone plaza pad
     const padW = cfg.w + 6;
     const padD = cfg.d + 6;
-    const padTex = stoneTexture().clone();
+    const padTex = pavingTexture().clone();
     padTex.needsUpdate = true;
     padTex.wrapS = padTex.wrapT = THREE.RepeatWrapping;
-    padTex.repeat.set(padW / 2, padD / 4); // one slab about a metre across
+    padTex.repeat.set(padW / 2.4, padD / 2.4); // a slab about 60 cm across
     const pad = new THREE.Mesh(
       new THREE.BoxGeometry(padW, 0.12, padD),
       new THREE.MeshStandardMaterial({ color: 0xc2ac8a, map: padTex, roughness: 1 })
@@ -1058,10 +1058,10 @@ export function buildWorld(scene) {
       const x1 = VX[j + 1] - ROAD_HALF - WALK;
       const z0 = HZ[i] + ROAD_HALF + WALK;
       const z1 = HZ[i + 1] - ROAD_HALF - WALK;
-      const tex = stoneTexture().clone();
+      const tex = pavingTexture().clone();
       tex.needsUpdate = true;
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set((x1 - x0) / 3, (z1 - z0) / 3);
+      tex.repeat.set((x1 - x0) / 2.4, (z1 - z0) / 2.4);
       const yard = new THREE.Mesh(
         new THREE.BoxGeometry(x1 - x0, 0.115, z1 - z0),
         new THREE.MeshStandardMaterial({ color: 0xc9b48f, map: tex, roughness: 1 })

@@ -110,6 +110,44 @@ export function stoneTexture() {
   return t;
 }
 
+// Paving slabs for the plazas and courtyards: the shared stone tile is deliberately faint so
+// it never fights a painted facade, but at play distance a plaza needs joints you can see and
+// slabs that are not all the same colour. Each slab gets its own tone and a dark joint.
+export function pavingTexture() {
+  const key = 'paving';
+  if (texCache.has(key)) return texCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const TONES = ['#d9c8a6', '#d3c09c', '#dfcfae', '#cdb995', '#d6c3a1', '#e2d3b3'];
+  let seed = 20261222;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  g.fillStyle = '#8d7a5c';
+  g.fillRect(0, 0, 256, 256);
+  const S = 64;
+  for (let r = 0; r < 4; r++) {
+    for (let cix = 0; cix < 4; cix++) {
+      const off = r % 2 ? S / 2 : 0;
+      const x = cix * S + off;
+      g.fillStyle = TONES[Math.floor(rnd() * TONES.length)];
+      g.fillRect(x + 2, r * S + 2, S - 4, S - 4);
+      if (x + S > 256) g.fillRect(x - 256 + 2, r * S + 2, S - 4, S - 4);
+      // a little grain, so a slab is not a flat rectangle of colour
+      for (let k = 0; k < 26; k++) {
+        g.fillStyle = rnd() > 0.5 ? 'rgba(120,100,74,0.10)' : 'rgba(255,246,228,0.12)';
+        g.fillRect(x + 3 + rnd() * (S - 8), r * S + 3 + rnd() * (S - 8), 1 + rnd() * 3, 1 + rnd() * 3);
+      }
+    }
+  }
+  const t = canvasTex(c, [1, 1]);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  texCache.set(key, t);
+  return t;
+}
+
 export function textCardTexture(title, lines, opts = {}) {
   const { w = 1024, h = 512, bg = '#FFF6E2', fg = '#2B1B3A' } = opts;
   const c = document.createElement('canvas');
