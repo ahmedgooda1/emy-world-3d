@@ -1352,6 +1352,60 @@ export function buildWorld(scene) {
     }
   }
 
+  // the fair's plot was a painted gate standing on bare ground at the west edge of the town.
+  // A wall, a lawn and trees behind it make it a park you walk up to, in the same plane as the
+  // gate front so nothing stands in front of the painting.
+  {
+    const frontX = -58.2; // the gatehouse front line, at the back of the pavement
+    const wallTex = plasterTexture().clone();
+    wallTex.needsUpdate = true;
+    wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
+    wallTex.repeat.set(3, 1);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9c9a6, map: wallTex, roughness: 0.95 });
+    const capMat = mat(0xc9b48c);
+    for (const side of [-1, 1]) {
+      const z0 = side * 4.4;
+      const z1 = side * 19;
+      const len = Math.abs(z1 - z0);
+      const zc = (z0 + z1) / 2;
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.2, len), wallMat);
+      wall.position.set(frontX, 1.1, zc);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      scene.add(wall);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, len + 0.2), capMat);
+      cap.position.set(frontX, 2.29, zc);
+      scene.add(cap);
+      addCollider(frontX, zc, 0.7, len);
+      for (let i = 0; i <= 3; i += 1) {
+        const z = z0 + side * ((len * i) / 3);
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.66, 2.9, 0.66), wallMat);
+        pil.position.set(frontX, 1.45, z);
+        pil.castShadow = true;
+        scene.add(pil);
+        const pilCap = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.16, 0.82), capMat);
+        pilCap.position.set(frontX, 2.95, z);
+        scene.add(pilCap);
+      }
+    }
+    const lawn = new THREE.Mesh(
+      new THREE.PlaneGeometry(15.4, 37.6),
+      new THREE.MeshStandardMaterial({ color: 0x6f7c46, roughness: 1 })
+    );
+    lawn.rotation.x = -Math.PI / 2;
+    lawn.position.set(frontX - 7.9, 0.14, 0);
+    lawn.receiveShadow = true;
+    scene.add(lawn);
+    for (let i = 0; i < 9; i += 1) {
+      const z = -16.6 + i * 4.15;
+      if (Math.abs(z) < 5.4) continue;
+      const pt = palm(5.0 + (i % 3) * 0.45);
+      pt.position.set(frontX - 4.6 - (i % 3) * 3.2, 0.14, z);
+      scene.add(pt);
+      addCollider(frontX - 4.6 - (i % 3) * 3.2, z, 0.6, 0.6);
+    }
+  }
+
   // ---------------------------------------------------------------- street life
   const WOOD = 0x8a6a44;
   const WOOD_D = 0x6b4f31;
