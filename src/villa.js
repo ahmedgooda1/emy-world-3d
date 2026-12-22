@@ -1007,7 +1007,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
         group.add(c);
       };
       par(RX0 - (-(HOUSE_HALF + 0.6)), 0.18, (-(HOUSE_HALF + 0.6) + RX0) / 2, houseFrontZ + 0.2);
-      par(HOUSE_HALF + 0.6 - RX1, 0.18, (RX1 + HOUSE_HALF + 0.6) / 2, houseFrontZ + 0.2);
+      par(HOUSE_HALF + 0.6 - 3.4, 0.18, (3.4 + HOUSE_HALF + 0.6) / 2, houseFrontZ + 0.2);
       par(0.18, RD, HOUSE_HALF + 0.6, houseFrontZ + 0.2 - RD / 2);
       par(0.18, RD, -(HOUSE_HALF + 0.6), houseFrontZ + 0.2 - RD / 2);
       par(HOUSE_HALF * 2 + 1.2, 0.18, 0, houseFrontZ + 0.2 - RD);
@@ -1019,6 +1019,12 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
       rp(HOUSE_HALF + 0.6, houseFrontZ + 0.2 - RD / 2, 0.24, RD);
       rp(-(HOUSE_HALF + 0.6), houseFrontZ + 0.2 - RD / 2, 0.24, RD);
       rp(0, houseFrontZ + 0.2 - RD, HOUSE_HALF * 2 + 1.2, 0.24);
+      // a landing where the flight tops out, so stepping off the last tread puts him on the roof
+      // instead of over the edge of it
+      const land = box(1.8, 0.24, RZ1 - houseFrontZ + 0.3, 0xbfae8e);
+      land.position.set(2.5, RY1 - 0.12, (houseFrontZ - 0.1 + RZ1) / 2);
+      group.add(land);
+      addWalkableFloor(toWorld, 1.6, 3.4, houseFrontZ - 0.1, RZ1, RY1);
       // the flight's balustrade only exists above the courtyard, so it does not wall off the door
       colliderLocal((RX0 + RX1) / 2, RZ1 - 0.09, RX1 - RX0, 0.24, RY0 - 0.4, RY1 + 1.2);
       addWalkableRamp(toWorld, RX0, RX1, RZ0, RZ1, RY0, RY1, 'x');

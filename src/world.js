@@ -1553,6 +1553,9 @@ export function buildWorld(scene) {
     band.position.set(frontX, 3.55, 0);
     band.castShadow = true;
     scene.add(band);
+    // the arch and its sign are a camera blocker: they sit above head height, so the player
+    // walks under them, but the follow camera must not end up behind them
+    addCollider(frontX, 0, 1.6, 9.2, 2.3, 5.2);
     const gateSign = signPanel('حديقة الملاهي', 3.9, 1.0, { bg: '#2B1B3A', fg: '#E2B25F', border: '#E2B25F' });
     gateSign.position.set(frontX + 0.4, 4.35, 0);
     gateSign.rotation.y = Math.PI / 2;

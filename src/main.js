@@ -402,7 +402,7 @@ scene.add(nextMarker);
 // ---------------------------------------------------------------- camera rig
 // the camera rides close behind him: 5.6 m back and a shallow pitch, so he fills a readable part
 // of a phone frame and the street ahead is what you see
-const cam = { yaw: START_YAW + Math.PI, pitch: 0.20, dist: 5.6 };
+const cam = { yaw: START_YAW + Math.PI, pitch: 0.19, dist: 4.0 };
 const camTarget = new THREE.Vector3(startPos.x, 1.2, startPos.z);
 let lastDragAt = -10;
 // the camera yaw the movement stick is being read against, latched when he pushes it
@@ -420,7 +420,7 @@ if (params.has('px')) {
   emy.root.position.set(px + 1.3, py, pz + 1.7);
   cam.yaw = parseFloat(params.get('yaw') || '0');
   cam.pitch = parseFloat(params.get('pitch') || '0.20');
-  cam.dist = parseFloat(params.get('dist') || '5.6');
+  cam.dist = parseFloat(params.get('dist') || '4.0');
   camTarget.set(px, 1.2, pz);
   if (params.has('pyaw')) player.root.rotation.y = parseFloat(params.get('pyaw'));
 }
@@ -428,9 +428,12 @@ const forcePyaw = params.has('pyaw') ? parseFloat(params.get('pyaw')) : null;
 
 function cameraBlocked(p) {
   for (const c of world.colliders) {
+    // a collider with a vertical span only counts when the camera is inside it: the arch and the
+    // sign over a gate must not sit between the camera and the player
+    if (c.y0 !== undefined && (p.y < c.y0 || p.y > c.y1)) continue;
     // street furniture - a lamp, a crate, a bench, a tree trunk - stops him walking through it,
-    // but it must not shove the camera into his back. Only a wall is worth pulling in for.
-    if (c.maxX - c.minX < 2.4 || c.maxZ - c.minZ < 2.4) continue;
+    // but it must not shove the camera into his back. A gate pier or a wall is worth pulling in for.
+    if (c.maxX - c.minX < 1.0 || c.maxZ - c.minZ < 1.0) continue;
     if (p.x > c.minX - 0.4 && p.x < c.maxX + 0.4 && p.z > c.minZ - 0.4 && p.z < c.maxZ + 0.4) return true;
   }
   return false;
