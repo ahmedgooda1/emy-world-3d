@@ -26,14 +26,19 @@ let hydrated = false;
 
 // ---------------------------------------------------------------- renderer
 const canvas = el('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+// a phone reports a pixel ratio of 3, which is 9x the pixels of a 1x screen for no visible gain
+// at this art scale: cap it, and only pay for MSAA when the screen is coarse enough to need it
+const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: DPR <= 1.25, powerPreference: 'high-performance' });
+renderer.setPixelRatio(DPR);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// soft PCF is four taps per fragment on every lit pixel; the plain filter is one and reads the
+// same at this scale
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 500);
 
@@ -110,12 +115,18 @@ const sun = new THREE.DirectionalLight(0xffc27a, 2.4);
 sun.position.copy(SUN_DIR).multiplyScalar(90);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -42;
-sun.shadow.camera.right = 42;
-sun.shadow.camera.top = 42;
-sun.shadow.camera.bottom = -42;
+// the shadow box only has to cover what he can see around himself. At 42 m it dragged most of the
+// block into the map every frame; at 20 m the casters are the ones whose shadows he can read
+sun.shadow.camera.left = -20;
+sun.shadow.camera.right = 20;
+sun.shadow.camera.top = 20;
+sun.shadow.camera.bottom = -20;
 sun.shadow.camera.near = 1;
-sun.shadow.camera.far = 220;
+sun.shadow.camera.far = 130;
+// the map is rebuilt every other frame instead of every frame: it halves the shadow pass, and a
+// one-frame lag on a sun shadow is invisible
+sun.shadow.autoUpdate = false;
+sun.shadow.needsUpdate = true;
 sun.shadow.bias = -0.0008;
 sun.shadow.normalBias = 0.04;
 scene.add(sun);
@@ -1773,6 +1784,7 @@ function updateInterior(dt) {
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
+let shadowFrame = 0;
 const lastStepAt = new THREE.Vector3();
 let started = false;
 
@@ -1823,6 +1835,10 @@ function tick() {
   sun.position.copy(pp).addScaledVector(SUN_DIR, 90);
   sun.target.position.copy(pp);
   sun.target.updateMatrixWorld();
+  // shadow map every other frame (see the sun setup): the frustum moves with him, so it cannot
+  // be a one-off bake, but half the updates is half the pass
+  shadowFrame = (shadowFrame + 1) % 2;
+  sun.shadow.needsUpdate = shadowFrame === 0;
 
   // sky and sun ride with the camera so the horizon never clips
   sky.position.copy(camera.position);
