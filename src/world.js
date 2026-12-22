@@ -1064,6 +1064,83 @@ export function buildWorld(scene) {
     }
   }
 
+  // ---------------------------------------------------------------- road paint
+  // A street with no paint on it reads as a paved yard. Centre dashes, a gutter line down each
+  // kerb and a zebra at every junction are what make a frame read as a town road, and they cost
+  // two merged meshes for the whole map.
+  {
+    const MARK_Y = 0.066;
+    const paintG = [];
+    const gutterG = [];
+    const flat = (arr, w, d, x, z) => {
+      const g = new THREE.BoxGeometry(w, 0.012, d);
+      g.translate(x, MARK_Y, z);
+      arr.push(g);
+    };
+    const DASH = 2.2;
+    const STEP = 4.6;
+    // a run of gutter, split so it never draws a line across a junction mouth
+    const gutterRun = (horizontal, at, from, to, cuts) => {
+      const stops = [from, ...cuts.flatMap((c) => [c - ROAD_HALF, c + ROAD_HALF]), to];
+      for (let i = 0; i < stops.length; i += 2) {
+        const a = Math.max(from, stops[i]);
+        const b = Math.min(to, stops[i + 1]);
+        if (b - a < 0.4) continue;
+        if (horizontal) flat(gutterG, b - a, 0.3, (a + b) / 2, at);
+        else flat(gutterG, 0.3, b - a, at, (a + b) / 2);
+      }
+    };
+    for (const z of HZ) {
+      for (let x = -EDGE_X; x < EDGE_X; x += STEP) {
+        if (VX.some((v) => Math.abs(v - x) < ROAD_HALF + 2.4)) continue;
+        flat(paintG, DASH, 0.15, x + DASH / 2, z);
+      }
+      // gutter lines where the asphalt meets the kerb
+      gutterRun(true, z - ROAD_HALF + 0.15, -EDGE_X, EDGE_X, VX);
+      gutterRun(true, z + ROAD_HALF - 0.15, -EDGE_X, EDGE_X, VX);
+    }
+    for (const x of VX) {
+      for (let z = -EDGE_Z; z < EDGE_Z; z += STEP) {
+        if (HZ.some((h) => Math.abs(h - z) < ROAD_HALF + 2.4)) continue;
+        flat(paintG, 0.15, DASH, x, z + DASH / 2);
+      }
+      gutterRun(false, x - ROAD_HALF + 0.15, -EDGE_Z, EDGE_Z, HZ);
+      gutterRun(false, x + ROAD_HALF - 0.15, -EDGE_Z, EDGE_Z, HZ);
+    }
+    // zebra crossings, set back from each junction on all four approaches
+    const BAR = 0.62;
+    const GAP = 0.58;
+    const SPAN = 3.4;
+    for (const z of HZ) {
+      for (const x of VX) {
+        for (const sx of [-1, 1]) {
+          const cx = x + sx * (ROAD_HALF + 2.6);
+          for (let t = -ROAD_HALF + 0.5; t < ROAD_HALF - 0.4; t += BAR + GAP) {
+            flat(paintG, SPAN, BAR, cx, z + t);
+          }
+        }
+        for (const sz of [-1, 1]) {
+          const cz = z + sz * (ROAD_HALF + 2.6);
+          for (let t = -ROAD_HALF + 0.5; t < ROAD_HALF - 0.4; t += BAR + GAP) {
+            flat(paintG, BAR, SPAN, x + t, cz);
+          }
+        }
+      }
+    }
+    const paint = new THREE.Mesh(
+      mergeGeometries(paintG, false),
+      new THREE.MeshStandardMaterial({ color: 0xe4dac0, roughness: 0.95 })
+    );
+    paint.receiveShadow = true;
+    scene.add(paint);
+    const gutter = new THREE.Mesh(
+      mergeGeometries(gutterG, false),
+      new THREE.MeshStandardMaterial({ color: 0x736c60, roughness: 1 })
+    );
+    gutter.receiveShadow = true;
+    scene.add(gutter);
+  }
+
   // kerbs: a run down each side of each street, broken at every crossing
   for (const z of HZ) {
     const stops = [-EDGE_X, ...VX.flatMap((v) => [v - ROAD_HALF - 0.7, v + ROAD_HALF + 0.7]), EDGE_X];
