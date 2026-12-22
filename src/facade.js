@@ -61,37 +61,58 @@ export function buildCairoFacade(group, opts) {
   bx(w + 0.24, 1.0, d + 0.24, STONE_BASE, 0, 0.5, 0);
 
   // ---------------------------------------------------------------- door
+  // The door is a hole in a wall that has thickness, not a panel laid on the face: the opening
+  // is cut back a real depth, the jambs and the soffit are the wall coming through, and the
+  // leaf sits inside it. From an angle you see the reveal, which is what a flat front lacks.
   const doorW = Math.min(2.2, Math.max(1.5, w * 0.15));
   const doorH = 2.75;
   const doorX = (rnd() < 0.5 ? -1 : 1) * Math.min(w * 0.24, 2.6);
-  bx(doorW, doorH, 0.16, 0x4a3324, doorX, doorH / 2 + 0.12, zf - 0.12);
-  bx(doorW * 0.46, doorH - 0.12, 0.09, WOOD, doorX - doorW * 0.24, doorH / 2 + 0.12, zf - 0.05);
-  bx(doorW * 0.46, doorH - 0.12, 0.09, WOOD, doorX + doorW * 0.24, doorH / 2 + 0.12, zf - 0.05);
-  bx(0.22, doorH + 0.32, 0.36, STONE, doorX - doorW / 2 - 0.11, (doorH + 0.32) / 2 + 0.1, zf - 0.06);
-  bx(0.22, doorH + 0.32, 0.36, STONE, doorX + doorW / 2 + 0.11, (doorH + 0.32) / 2 + 0.1, zf - 0.06);
-  bx(doorW + 0.7, 0.36, 0.4, STONE, doorX, doorH + 0.3, zf - 0.04);
-  bx(doorW + 0.9, 0.16, 0.55, STONE_D, doorX, 0.25, zf + 0.2);
-  bx(doorW + 1.3, 0.15, 0.95, STONE, doorX, 0.13, zf + 0.5);
+  const REC = 0.34 + rnd() * 0.14; // how far the opening is cut back, varied per building
+  // the dark room behind the opening, so the hole reads as depth and not as a black sticker
+  bx(doorW + 0.06, doorH + 0.06, 0.1, 0x241a12, doorX, (doorH + 0.06) / 2 + 0.12, zf - REC);
+  // the reveal: two jambs and a soffit, each as deep as the wall is cut
+  bx(0.16, doorH + 0.3, REC, STONE, doorX - doorW / 2 - 0.08, (doorH + 0.3) / 2 + 0.1, zf - REC / 2);
+  bx(0.16, doorH + 0.3, REC, STONE, doorX + doorW / 2 + 0.08, (doorH + 0.3) / 2 + 0.1, zf - REC / 2);
+  bx(doorW + 0.32, 0.18, REC, STONE, doorX, doorH + 0.19, zf - REC / 2);
+  // the leaf, set back inside the reveal, with its two panels
+  bx(doorW, doorH, 0.1, 0x4a3324, doorX, doorH / 2 + 0.12, zf - REC + 0.08);
+  bx(doorW * 0.42, doorH - 0.16, 0.06, WOOD, doorX - doorW * 0.22, doorH / 2 + 0.12, zf - REC + 0.14);
+  bx(doorW * 0.42, doorH - 0.16, 0.06, WOOD, doorX + doorW * 0.22, doorH / 2 + 0.12, zf - REC + 0.14);
+  // a dressed stone surround standing proud of the plaster, so the opening has a shadow line
+  bx(0.26, doorH + 0.44, 0.3, STONE, doorX - doorW / 2 - 0.19, (doorH + 0.44) / 2 + 0.1, zf + 0.06);
+  bx(0.26, doorH + 0.44, 0.3, STONE, doorX + doorW / 2 + 0.19, (doorH + 0.44) / 2 + 0.1, zf + 0.06);
+  bx(doorW + 0.86, 0.4, 0.34, STONE, doorX, doorH + 0.4, zf + 0.07);
+  // the threshold: two steps down to the pavement, the top one worn into the opening
+  bx(doorW + 0.5, 0.16, 0.42, STONE_D, doorX, 0.2, zf - 0.06);
+  bx(doorW + 1.0, 0.16, 0.62, STONE, doorX, 0.1, zf + 0.28);
+  bx(doorW + 1.5, 0.14, 1.0, STONE, doorX, 0.02, zf + 0.66);
 
   // ---------------------------------------------------------------- windows
+  const WIN_REC = 0.2 + rnd() * 0.08; // the window reveal depth, varied per building
   function window1(x, y, ww, wh, withShutters) {
-    bx(ww, wh, 0.14, GLASS, x, y, zf - 0.11);
-    bx(ww + 0.34, 0.15, 0.34, STONE, x, y - wh / 2 - 0.075, zf - 0.02);
-    bx(ww + 0.26, 0.18, 0.28, STONE, x, y + wh / 2 + 0.09, zf - 0.02);
+    // glass set back inside the opening, with the wall's own thickness showing round it
+    bx(ww, wh, 0.1, GLASS, x, y, zf - WIN_REC);
+    bx(0.12, wh + 0.1, WIN_REC, STONE, x - ww / 2 - 0.06, y, zf - WIN_REC / 2);
+    bx(0.12, wh + 0.1, WIN_REC, STONE, x + ww / 2 + 0.06, y, zf - WIN_REC / 2);
+    bx(ww + 0.24, 0.12, WIN_REC, STONE, x, y + wh / 2 + 0.06, zf - WIN_REC / 2);
+    // the sill stands proud and slopes away, so it drops its own shadow on the wall below
+    bx(ww + 0.42, 0.14, 0.4, STONE, x, y - wh / 2 - 0.14, zf + 0.06);
+    bx(ww + 0.3, 0.1, 0.26, STONE_D, x, y - wh / 2 - 0.26, zf - 0.02);
     if (withShutters) {
-      bx(ww * 0.48, wh * 0.98, 0.07, shutter, x - ww * 0.73, y, zf + 0.07);
-      bx(ww * 0.48, wh * 0.98, 0.07, shutter, x + ww * 0.73, y, zf + 0.07);
+      bx(ww * 0.48, wh * 0.98, 0.07, shutter, x - ww * 0.73, y, zf + 0.1);
+      bx(ww * 0.48, wh * 0.98, 0.07, shutter, x + ww * 0.73, y, zf + 0.1);
     }
   }
 
   const floors = Math.max(1, Math.floor((h - 3.6) / 3.0));
-  const winW = 1.0;
-  const winH = 1.45;
+  const winW = 0.9 + rnd() * 0.3;          // bays differ per building, so no two rows match
+  const winH = 1.35 + rnd() * 0.25;
+  const storey = 2.85 + rnd() * 0.35;
   for (let f = 0; f < floors; f++) {
-    const y = 1.75 + f * 3.0;
+    const y = 1.75 + f * storey;
     if (y + winH / 2 > h - 1.0) break;
     const usable = w - 1.4;
-    const cols = Math.max(2, Math.round(usable / 2.9));
+    const cols = Math.max(2, Math.round(usable / (2.4 + rnd() * 1.2)));
     for (let c = 0; c < cols; c++) {
       const x = -usable / 2 + (usable / (cols - 1 || 1)) * c;
       // keep the door bay clear on the ground floor
@@ -113,6 +134,13 @@ export function buildCairoFacade(group, opts) {
       bx(st * 0.5, 0.13, 1.72, 0xe8d9bc, -aw / 2 + st * (i + 0.5), 2.95, zf + 0.85);
     }
   }
+
+  // ---------------------------------------------------------------- ground-floor band
+  // a cornice over the shopfronts, standing off the wall far enough to throw a shadow down it:
+  // this is the line that tells the eye the building has a top to its ground floor
+  const bandD = 0.42 + rnd() * 0.16;
+  bx(w + 0.3, 0.26, bandD, STONE, 0, 3.55, zf + bandD / 2 - 0.1);
+  bx(w + 0.16, 0.12, bandD * 0.7, STONE_D, 0, 3.36, zf + bandD / 2 - 0.16);
 
   // ---------------------------------------------------------------- balcony
   if (tall) {
@@ -148,6 +176,17 @@ export function buildCairoFacade(group, opts) {
   );
   pool.position.set(lampX - 0.35, 2.3, zf + 0.05);
   group.add(pool);
+
+  // ---------------------------------------------------------------- parapet
+  // a roof edge with thickness you can see from the street, not a ribbon: a wall standing on
+  // the roof slab with a coping that overhangs it on both sides
+  const parH = 0.62 + rnd() * 0.3;
+  bx(w + 0.2, parH, 0.34, STONE, 0, h + parH / 2, zf - 0.05);
+  bx(w + 0.44, 0.14, 0.52, STONE_D, 0, h + parH + 0.07, zf - 0.05);
+  [-1, 1].forEach((sx) => {
+    bx(0.34, parH, d - 0.1, STONE, sx * (w / 2 - 0.07), h + parH / 2, 0);
+    bx(0.52, 0.14, d - 0.1, STONE_D, sx * (w / 2 - 0.07), h + parH + 0.07, 0);
+  });
 
   // ---------------------------------------------------------------- merge
   for (const [color, geos] of bins) {
