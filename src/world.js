@@ -405,7 +405,11 @@ export function buildWorld(scene) {
       facadeTex.offset.set(0, PLATE_CROP_BOTTOM);
     }
 
-    if (h > 0) {
+    // the fair is a walled plot with an open gate, not a 34 m wall across the street: it is
+    // built by the fair block below, so it gets no generic body and no plot-wide collider
+    const openPlot = p.id === 'park';
+
+    if (h > 0 && !openPlot) {
       if (facadeTex) {
         // the approved painted facade carries the Arabic name and the whole shopfront
         const plasterTex = plasterTexture().clone();
@@ -614,7 +618,7 @@ export function buildWorld(scene) {
       // a building on a north-south street stands a quarter turn from the ones on an east-west
       // street, so its footprint is the same rectangle with width and depth swapped
       const quarter = Math.abs(Math.sin(facing)) > 0.5;
-      addCollider(cx, cz, quarter ? d : w, quarter ? w : d);
+      if (!openPlot) addCollider(cx, cz, quarter ? d : w, quarter ? w : d);
     }
 
     // open ground (the pyramids, the fair, the marina, the party) has no front to paint,
@@ -1401,19 +1405,21 @@ export function buildWorld(scene) {
     }
   }
 
-  // the fair's plot was a painted gate standing on bare ground at the west edge of the town.
-  // A wall, a lawn and trees behind it make it a park you walk up to, in the same plane as the
-  // gate front so nothing stands in front of the painting.
+  // the fair: a walled plot with a real open gate, and the rides standing behind it where the
+  // street can see them. There is no painting anywhere on this front.
   {
-    const frontX = -58.2; // the gatehouse front line, at the back of the pavement
+    const frontX = -58.2; // the gate line, at the back of the pavement
+    const gateHalf = 4.4;
     const wallTex = plasterTexture().clone();
     wallTex.needsUpdate = true;
     wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
     wallTex.repeat.set(3, 1);
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9c9a6, map: wallTex, roughness: 0.95 });
     const capMat = mat(0xc9b48c);
+    const stone = 0xe0cda6;
+
     for (const side of [-1, 1]) {
-      const z0 = side * 4.4;
+      const z0 = side * gateHalf;
       const z1 = side * 19;
       const len = Math.abs(z1 - z0);
       const zc = (z0 + z1) / 2;
@@ -1437,6 +1443,42 @@ export function buildWorld(scene) {
         scene.add(pilCap);
       }
     }
+
+    // ---- the gate: two piers, a real opening between them you walk through, an arch and a sign
+    for (const side of [-1, 1]) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(1.0, 3.9, 1.0), wallMat);
+      pier.position.set(frontX, 1.95, side * gateHalf);
+      pier.castShadow = true;
+      pier.receiveShadow = true;
+      scene.add(pier);
+      const pierCap = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.22, 1.24), capMat);
+      pierCap.position.set(frontX, 4.0, side * gateHalf);
+      scene.add(pierCap);
+      addCollider(frontX, side * gateHalf, 1.0, 1.0);
+    }
+    // the arch springs from the piers: stone wedges stepping round the opening
+    for (let i = 0; i < 7; i += 1) {
+      const a = Math.PI * (i + 0.5) / 7;
+      const wdg = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 1.0), mat(stone));
+      wdg.position.set(frontX, 3.15 + Math.sin(a) * 0.95, Math.cos(a) * (gateHalf - 0.35));
+      wdg.rotation.x = -Math.cos(a) * 0.55;
+      wdg.castShadow = true;
+      scene.add(wdg);
+    }
+    const gateSign = signPanel('حديقة الملاهي', 4.6, 1.15, { bg: '#2B1B3A', fg: '#E2B25F', border: '#E2B25F' });
+    gateSign.position.set(frontX + 0.35, 4.75, 0);
+    gateSign.rotation.y = Math.PI / 2;
+    scene.add(gateSign);
+    const signBack = box(0.14, 1.35, 4.8, PALETTE.ink);
+    signBack.position.set(frontX + 0.22, 4.75, 0);
+    scene.add(signBack);
+    [-1, 1].forEach((sz) => {
+      const post = box(0.16, 1.4, 0.16, PALETTE.ink);
+      post.position.set(frontX + 0.3, 4.1, sz * 2.1);
+      scene.add(post);
+    });
+
+    // ---- the ground inside: lawn, a path from the gate, the rides behind it
     const lawn = new THREE.Mesh(
       new THREE.PlaneGeometry(15.4, 37.6),
       new THREE.MeshStandardMaterial({ color: 0x6f7c46, roughness: 1 })
@@ -1445,6 +1487,15 @@ export function buildWorld(scene) {
     lawn.position.set(frontX - 7.9, 0.14, 0);
     lawn.receiveShadow = true;
     scene.add(lawn);
+    const path = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.0, 5.4),
+      new THREE.MeshStandardMaterial({ color: 0xd8c6a2, roughness: 1 })
+    );
+    path.rotation.x = -Math.PI / 2;
+    path.position.set(frontX - 6.5, 0.15, 0);
+    path.receiveShadow = true;
+    scene.add(path);
+
     for (let i = 0; i < 9; i += 1) {
       const z = -16.6 + i * 4.15;
       if (Math.abs(z) < 5.4) continue;
@@ -1452,6 +1503,156 @@ export function buildWorld(scene) {
       pt.position.set(frontX - 4.6 - (i % 3) * 3.2, 0.14, z);
       scene.add(pt);
       addCollider(frontX - 4.6 - (i % 3) * 3.2, z, 0.6, 0.6);
+    }
+
+    // the ferris wheel: a real wheel standing on the lawn, its rim above the wall so it reads
+    // from the pavement, the way a fair reads from the street
+    {
+      const wx = -70.0;
+      const wz = 0;
+      const hubY = 6.6;
+      const R = 5.0;
+      const steel = mat(0xd3d8dd);
+      const wheel = new THREE.Group();
+      wheel.position.set(wx, hubY, wz);
+      for (const sx of [-0.55, 0.55]) {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.11, 6, 44), steel);
+        rim.rotation.y = Math.PI / 2;
+        rim.position.x = sx;
+        wheel.add(rim);
+      }
+      const spokeGeo = new THREE.BoxGeometry(0.08, R, 0.08);
+      spokeGeo.translate(0, R / 2, 0);
+      const gondolaColours = [0xd8556a, 0x2f7fb5, 0xe2a33c, 0x4f9b6a];
+      for (let i = 0; i < 16; i += 1) {
+        const a = (i * Math.PI * 2) / 16;
+        for (const sx of [-0.55, 0.55]) {
+          const spoke = new THREE.Mesh(spokeGeo, steel);
+          spoke.rotation.x = a;
+          spoke.position.x = sx;
+          wheel.add(spoke);
+        }
+        const gy = Math.cos(a) * R;
+        const gz = Math.sin(a) * R;
+        const gond = box(0.8, 0.75, 0.62, gondolaColours[i % 4]);
+        gond.position.set(0, gy - 0.55, gz);
+        wheel.add(gond);
+        const bar = box(0.9, 0.07, 0.07, steel);
+        bar.position.set(0, gy - 0.15, gz);
+        wheel.add(bar);
+      }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.5, 12), mat(0xb9bfc6));
+      hub.rotation.z = Math.PI / 2;
+      wheel.add(hub);
+      scene.add(wheel);
+      // the A-frame that carries it, planted on a concrete pad
+      const pad = box(4.6, 0.2, 5.6, 0xbfb6a6);
+      pad.position.set(wx, 0.2, wz);
+      scene.add(pad);
+      for (const sz of [-1.5, 1.5]) {
+        for (const sx of [-1.4, 1.4]) {
+          const leg = box(0.2, hubY + 0.4, 0.2, mat(0xb9bfc6));
+          leg.position.set(wx + sx, (hubY + 0.4) / 2, wz + sz);
+          leg.rotation.z = sx > 0 ? 0.16 : -0.16;
+          leg.rotation.x = sz > 0 ? -0.1 : 0.1;
+          scene.add(leg);
+        }
+      }
+      addCollider(wx, wz, 4.4, 5.4);
+    }
+
+    // the carousel: a round platform, a striped canopy, poles and horses, turning slowly
+    {
+      const cxr = -64.6;
+      const czr = -11.2;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.4, 24), mat(0xcdb894));
+      base.position.set(cxr, 0.34, czr);
+      base.receiveShadow = true;
+      scene.add(base);
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.12, 24), mat(0x8d5f4a));
+      deck.position.set(cxr, 0.58, czr);
+      scene.add(deck);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.6, 10), mat(0xe2c88a));
+      mast.position.set(cxr, 2.4, czr);
+      scene.add(mast);
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(3.8, 1.7, 20), mat(0xc0443f));
+      canopy.position.set(cxr, 4.5, czr);
+      canopy.castShadow = true;
+      scene.add(canopy);
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(3.66, 0.11, 6, 24), mat(0xe2b25f));
+      trim.rotation.x = Math.PI / 2;
+      trim.position.set(cxr, 3.72, czr);
+      scene.add(trim);
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), mat(0xe2b25f));
+      finial.position.set(cxr, 5.6, czr);
+      scene.add(finial);
+      for (let i = 0; i < 8; i += 1) {
+        const a = (i * Math.PI * 2) / 8;
+        const px = cxr + Math.cos(a) * 2.35;
+        const pz = czr + Math.sin(a) * 2.35;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.2, 8), mat(0xe2c88a));
+        pole.position.set(px, 2.2, pz);
+        scene.add(pole);
+        if (i % 2 === 0) {
+          const horse = box(0.9, 0.62, 0.4, i % 4 === 0 ? 0xf1e6cf : 0x8d5f4a);
+          horse.position.set(px, 1.45, pz);
+          horse.rotation.y = -a;
+          scene.add(horse);
+        }
+      }
+      addCollider(cxr, czr, 7.0, 7.0);
+    }
+
+    // a row of stalls along the lawn, striped canopies and a lit counter
+    for (let i = 0; i < 4; i += 1) {
+      const sz = 8.4 + i * 2.9;
+      const sx = -61.4;
+      const counter = box(1.3, 1.05, 2.4, 0x9a7350);
+      counter.position.set(sx, 0.62, sz);
+      scene.add(counter);
+      const top = box(1.5, 0.1, 2.6, 0xe0cda6);
+      top.position.set(sx, 1.18, sz);
+      scene.add(top);
+      for (const dz of [-1.15, 1.15]) {
+        for (const dx of [-0.62, 0.62]) {
+          const post = box(0.09, 2.5, 0.09, 0x6b4f31);
+          post.position.set(sx + dx, 1.3, sz + dz);
+          scene.add(post);
+        }
+      }
+      for (let k = 0; k < 4; k += 1) {
+        const stripe = box(1.5, 0.1, 0.65, k % 2 ? 0xf3e8cf : (i % 2 ? 0x2f7fb5 : 0xc0443f));
+        stripe.position.set(sx, 2.62, sz - 0.97 + k * 0.65);
+        scene.add(stripe);
+      }
+      const lamp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 8, 6),
+        mat(0xffd9a0, { emissive: 0xffb35c, emissiveIntensity: 1.1 })
+      );
+      lamp.position.set(sx + 0.6, 2.3, sz);
+      scene.add(lamp);
+      addCollider(sx, sz, 1.6, 2.7);
+    }
+
+    // string lights from the gate to the wheel: the fair's glow from the street
+    {
+      const bulbMat = mat(0xffd9a0, { emissive: 0xffb35c, emissiveIntensity: 1.2 });
+      const poleA = [-60.6, -7.4];
+      const poleB = [-60.6, 7.4];
+      [poleA, poleB].forEach(([px, pz]) => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5.0, 8), mat(0x6b4f31));
+        p.position.set(px, 2.5, pz);
+        scene.add(p);
+        addCollider(px, pz, 0.4, 0.4);
+      });
+      for (let i = 0; i <= 22; i += 1) {
+        const t = i / 22;
+        const z = poleA[1] + (poleB[1] - poleA[1]) * t;
+        const sag = Math.sin(Math.PI * t) * 0.7;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 6, 5), bulbMat);
+        b.position.set(-60.6, 4.9 - sag, z);
+        scene.add(b);
+      }
     }
   }
 
