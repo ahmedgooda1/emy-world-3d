@@ -484,7 +484,10 @@ function updateCamera(dt) {
   const room = (world.interiors || []).find(
     (r) => camTarget.x > r.minX && camTarget.x < r.maxX && camTarget.z > r.minZ && camTarget.z < r.maxZ
   );
-  const baseDist = room ? Math.min(cam.dist, 4.4) : cam.dist;
+  // inside a room the pull-back is short whatever the street list says: the tower is not in
+  // world.interiors, so it took the full 12 m and parked the lens in the entrance vestibule,
+  // behind its inner wall, framing a blank wall instead of the hall.
+  const baseDist = mode === 'interior' ? Math.min(cam.dist, 4.6) : room ? Math.min(cam.dist, 4.4) : cam.dist;
   const off = new THREE.Vector3(
     Math.sin(cam.yaw) * Math.cos(cam.pitch),
     Math.sin(cam.pitch),
