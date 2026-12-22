@@ -451,24 +451,6 @@ window.__setView = (name) => {
 };
 window.__clearView = () => { window.__freeCam = null; return 'follow'; };
 
-// a room's ceiling height, measured from the room itself. The dorm is 3.4 m and the camera
-// settled at 3.9, above the ceiling slab, so the whole frame was the top of that slab.
-// Raycasting here failed on un-rendered room scenes, so this reads the slabs' own boxes:
-// anything wide enough to be a ceiling and starting above head height is a candidate.
-function measureCeilY(roomScene) {
-  roomScene.updateMatrixWorld(true);
-  let best = Infinity;
-  roomScene.traverse((o) => {
-    if (!o.isMesh || !o.geometry) return;
-    o.geometry.computeBoundingBox();
-    const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
-    if (bb.max.x - bb.min.x < 3 || bb.max.z - bb.min.z < 3) return;
-    if (bb.min.y < 1.6) return;
-    best = Math.min(best, bb.min.y);
-  });
-  return Number.isFinite(best) ? best : 3.9;
-}
-
 function updateCamera(dt) {
   if (window.__freeCam) {
     const f = window.__freeCam;
@@ -545,7 +527,11 @@ function updateCamera(dt) {
     // room's own ceiling: a low room (the dorm is 3.4 m) otherwise put the lens above the
     // ceiling slab, which is a flat grey screen.
     const lost = Math.hypot(desired.x - cx, desired.z - cz);
-    const ceilCap = Math.min(3.9, (activeInterior.ceilY || 3.9) - 0.35);
+    // the rise stops at 2.75 m. Measuring each room's ceiling was not reliable (the dorm
+    // reported a wardrobe top, the park a table), and the lowest ceiling in the game is the
+    // dorm at 3.4 m, so a flat cap keeps the lens under every room's ceiling: above it, the
+    // frame was the flat top of the ceiling slab.
+    const ceilCap = 2.75;
     desired.x = cx;
     desired.z = cz;
     desired.y = Math.min(desired.y + lost * 0.45, ceilCap);
@@ -1008,7 +994,6 @@ function enterPlace(id, silent = false) {
   player.root.position.set(0, 0, 1.6);
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.7, 0, 2.7);
-  room.ceilY = measureCeilY(room.scene);
   camTarget.set(0, 1.2, 1.6);
   cam.dist = room.camDist || 11;
   cam.yaw = 0;
