@@ -537,8 +537,11 @@ function updateCamera(dt) {
     desired.y = Math.min(desired.y + lost * 0.45, ceilCap);
     desired.y = Math.min(desired.y, ceilCap);
   }
-  // last guard: never leave the camera inside geometry, whatever else happened above
-  if (cameraBlocked(desired)) {
+  // last guard: never leave the camera inside geometry, whatever else happened above.
+  // Street colliders only: inside a room the building's own footprint still counts as a
+  // collider, so this guard shoved the lens to the far wall of the tower and framed a blank
+  // wall. A room's own bounds already keep the camera indoors.
+  if (mode === 'street' && cameraBlocked(desired)) {
     const away = desired.clone().sub(camTarget);
     const len = away.length();
     if (len > 0.001) {
