@@ -1096,6 +1096,7 @@ function exitInterior(silent = false) {
 }
 
 el('exitBtn').onclick = () => exitInterior(false);
+el('hornBtn').onclick = () => { sound.horn(); }
 
 function startRide() {
   if (ride.active) return;
@@ -1222,6 +1223,7 @@ function nearCar() {
 function toggleDrive() {
   if (driving) {
     driving = false;
+    el('hornBtn').classList.add('hidden');
     sound.engineStop();
     player.root.visible = true;
     if (emy.root.parent === car.root) {
@@ -1434,6 +1436,7 @@ function updateStreet(dt) {
     camTarget.set(car.state.x, 1.5, car.state.z);
     cam.yaw = car.state.heading + Math.PI;
     setAction('انزل', () => toggleDrive());
+    el('hornBtn').classList.remove('hidden');
     if (state.fuel <= 0.01) toast('العربية مافيهاش بنزين', 2600);
     return;
   }
@@ -1726,7 +1729,9 @@ function tick() {
     const pp = player.root.position;
     const d = Math.hypot(pp.x - lastStepAt.x, pp.z - lastStepAt.z);
     lastStepAt.set(pp.x, 0, pp.z);
-    sound.moved(d, mode === 'interior' ? state.inside : null);
+    // in the car or on a ride his feet are not on the ground, so the footstep loop stops dead:
+    // the engine is the only thing he should hear moving
+    if (!driving && !parkRide) sound.moved(d, mode === 'interior' ? state.inside : null);
   }
 
   sound.tick();

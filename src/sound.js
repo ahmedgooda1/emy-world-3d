@@ -168,6 +168,29 @@ export function ui() {
   tone(880, t, 0.07, 0.22, 'triangle', 1320);
 }
 
+export function horn() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  // a car horn is two reeds a fifth apart, and it holds: no decay ramp inside the press
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.16, t + 0.02);
+  g.gain.setValueAtTime(0.16, t + 0.30);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+  g.connect(master);
+  for (const f of [392, 494, 784]) {
+    const o = ctx.createOscillator();
+    o.type = 'square';
+    o.frequency.setValueAtTime(f, t);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(f > 700 ? 0.25 : 0.5, t);
+    o.connect(og);
+    og.connect(g);
+    o.start(t);
+    o.stop(t + 0.44);
+  }
+}
+
 export function pickup(step = 0) {
   if (!ctx) return;
   const t = ctx.currentTime;
