@@ -684,8 +684,8 @@ export function buildWorld(scene) {
       const stoneTex = plasterTexture().clone();
       stoneTex.needsUpdate = true;
       stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping;
-      stoneTex.repeat.set(2, 2);
-      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xdcc9a2, map: stoneTex, roughness: 0.98 });
+      stoneTex.repeat.set(6, 3);
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe6d6b4, map: stoneTex, roughness: 0.98 });
       const stoneDark = mat(0xc2ab84);
       const stoneTop = mat(0x9a7f5c);
 
