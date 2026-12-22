@@ -386,7 +386,7 @@ export function buildWorld(scene) {
     const nTiles = tileId ? Math.max(1, Math.min(3, Math.round((cfg.h - PLATE_BAND_H) / tileH))) : 0;
     const h = tileId ? PLATE_BAND_H + nTiles * tileH + 0.5 : cfg.h;
     const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
-    const tileTex = tileId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/g_' + p.id + '.webp') : null;
+    const tileTex = tileId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + tileId + '.webp') : null;
     const capId = p.facade ? ROOF_CAP[p.id] : null;
     const capTex = capId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + capId + '.webp') : null;
     // the painting fills the street-level band of the front, edge to edge at its own 4:5 shape;
@@ -1173,7 +1173,7 @@ export function buildWorld(scene) {
     scene.add(g);
     const pl = PLATED[((seed * 5) % PLATED.length + PLATED.length) % PLATED.length];
     const plateUrl = import.meta.env.BASE_URL + pl.facade;
-    const tileUrl = import.meta.env.BASE_URL + 'art/storeys/g_' + pl.id + '.webp';
+    const tileUrl = import.meta.env.BASE_URL + 'art/storeys/' + STOREY_TILE[pl.id] + '.webp';
     const TONE_SKEW = [0xffffff, 0xf6ecdc, 0xeadcc6, 0xfdf4e6, 0xefe1cd, 0xf2e4d2];
     const tone = TONE_SKEW[((seed * 3) % TONE_SKEW.length + TONE_SKEW.length) % TONE_SKEW.length];
     const bh = 8 + ((seed * 5) % 9) + (seed % 4) * 2;

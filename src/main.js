@@ -451,6 +451,21 @@ window.__setView = (name) => {
 };
 window.__clearView = () => { window.__freeCam = null; return 'follow'; };
 
+// a room's ceiling height, measured from the room itself. The dorm is 3.4 m and the camera
+// settled at 3.9, above the ceiling slab, so the whole frame was the top of that slab.
+function measureCeilY(roomScene, x, z) {
+  const rc = new THREE.Raycaster(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(0, 1, 0), 0.2, 14);
+  const hits = rc.intersectObjects(roomScene.children, true);
+  for (const h of hits) {
+    if (!h.object.isMesh || !h.object.geometry) continue;
+    h.object.geometry.computeBoundingBox();
+    const bb = h.object.geometry.boundingBox;
+    if (bb.max.x - bb.min.x < 1.2 && bb.max.z - bb.min.z < 1.2) continue; // a lamp or a shelf
+    return h.point.y;
+  }
+  return 3.9;
+}
+
 function updateCamera(dt) {
   if (window.__freeCam) {
     const f = window.__freeCam;
@@ -523,11 +538,15 @@ function updateCamera(dt) {
     const cx = THREE.MathUtils.clamp(desired.x, b.minX + 0.4, b.maxX - 0.4);
     const cz = THREE.MathUtils.clamp(desired.z, b.minZ + 0.4, b.maxZ - 0.4);
     // if a wall shortens the pull-back, rise instead: look down the room from above
-    // rather than shoving the camera into the character's back
+    // rather than shoving the camera into the character's back. The rise stops under the
+    // room's own ceiling: a low room (the dorm is 3.4 m) otherwise put the lens above the
+    // ceiling slab, which is a flat grey screen.
     const lost = Math.hypot(desired.x - cx, desired.z - cz);
+    const ceilCap = Math.min(3.9, (activeInterior.ceilY || 3.9) - 0.35);
     desired.x = cx;
     desired.z = cz;
-    desired.y = Math.min(desired.y + lost * 0.45, 3.9);
+    desired.y = Math.min(desired.y + lost * 0.45, ceilCap);
+    desired.y = Math.min(desired.y, ceilCap);
   }
   // last guard: never leave the camera inside geometry, whatever else happened above
   if (cameraBlocked(desired)) {
@@ -986,7 +1005,8 @@ function enterPlace(id, silent = false) {
   player.root.position.set(0, 0, 1.6);
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.7, 0, 2.7);
-  camTarget.set(0, 1.6, 1.6);
+  room.ceilY = measureCeilY(room.scene, 0, 0);
+  camTarget.set(0, 1.2, 1.6);
   cam.dist = room.camDist || 11;
   cam.yaw = 0;
   cam.pitch = 0.33;
@@ -1672,7 +1692,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, world,
+window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, world,
   get driving() { return driving; },
   get room() { return activeInterior; }, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 

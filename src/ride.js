@@ -106,7 +106,9 @@ export function createRide({ scene, dockX, groundHeight = 0 }) {
     new THREE.MeshStandardMaterial({ map: waterTexture(), roughness: 0.35, metalness: 0.25, color: 0x9ec6d8 })
   );
   water.rotation.x = -Math.PI / 2;
-  water.position.set(dockX + 140, groundHeight - 0.35, 0);
+  // the river has to sit ON the desert floor, not under it: the ground plane is sand at zero,
+  // so water at -0.35 was buried and the felucca sailed across dry sand
+  water.position.set(dockX + 140, groundHeight + 0.04, 0);
   scene.add(water);
 
   // the bank: a stone edge and a short pier, so the water has a shore to meet
