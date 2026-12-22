@@ -992,6 +992,34 @@ export function buildWorld(scene) {
         break;
     }
 
+    // nothing may stand in front of a painted front: the university had a blank box 0.4 m
+    // outside its plate, and that wall was the whole stop. A thin slab sitting entirely on the
+    // street side of the plate is deleted, not moved - the plate is the wall.
+    {
+      let plateZ = null;
+      const slabs = [];
+      group.traverse((o) => {
+        if (!o.isMesh || !o.geometry) return;
+        const g = o.geometry;
+        const pp = g.parameters || {};
+        if (g.type === 'PlaneGeometry' && o.material && o.material.map) {
+          const z = o.position.z;
+          plateZ = plateZ === null || Math.abs(z) > Math.abs(plateZ) ? z : plateZ;
+        } else if (g.type === 'BoxGeometry' && pp.depth < 0.8 && pp.height > 2.5 && pp.width > 2.5) {
+          slabs.push(o);
+        }
+      });
+      if (plateZ !== null) {
+        for (const b of slabs) {
+          const half = b.geometry.parameters.depth / 2;
+          const outside = plateZ > 0
+            ? b.position.z - half >= plateZ - 0.02
+            : b.position.z + half <= plateZ + 0.02;
+          if (outside) b.visible = false;
+        }
+      }
+    }
+
     // (palms and lamps are placed along the street itself, not per building)
     const entranceLocal = toWorld(0, d / 2 + 2.5);
     const entrance = { x: entranceLocal.x, z: entranceLocal.z };
