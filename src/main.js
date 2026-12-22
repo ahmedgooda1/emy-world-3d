@@ -451,6 +451,34 @@ window.__setView = (name) => {
 };
 window.__clearView = () => { window.__freeCam = null; return 'follow'; };
 
+// the solid parts of a room, as world-space boxes, taken once when the player walks in.
+// The camera uses them to stop at the first wall behind her instead of at a fixed distance:
+// in the tower the entrance vestibule's inner wall sits a couple of metres behind the spawn
+// point, so a fixed 4.6 m put the lens on the far side of it and framed the door.
+function roomBoxes(roomScene) {
+  roomScene.updateMatrixWorld(true);
+  const boxes = [];
+  roomScene.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+    if (bb.max.y - bb.min.y < 0.4) return; // rugs and markings are not walls
+    boxes.push(bb);
+  });
+  return boxes;
+}
+
+function insideAnyBox(boxes, p, margin) {
+  for (const b of boxes) {
+    if (
+      p.x > b.min.x - margin && p.x < b.max.x + margin &&
+      p.y > b.min.y - margin && p.y < b.max.y + margin &&
+      p.z > b.min.z - margin && p.z < b.max.z + margin
+    ) return true;
+  }
+  return false;
+}
+
 function updateCamera(dt) {
   if (window.__freeCam) {
     const f = window.__freeCam;
@@ -494,6 +522,15 @@ function updateCamera(dt) {
     Math.cos(cam.yaw) * Math.cos(cam.pitch)
   ).multiplyScalar(baseDist);
   let desired = camTarget.clone().add(off);
+  if (mode === 'interior' && activeInterior && activeInterior.boxes && activeInterior.boxes.length) {
+    const dir = off.clone().normalize();
+    let best = baseDist;
+    for (let d = baseDist; d > 0.9; d -= 0.2) {
+      const probe = camTarget.clone().add(dir.clone().multiplyScalar(d));
+      if (!insideAnyBox(activeInterior.boxes, probe, 0.3)) { best = d; break; }
+    }
+    desired = camTarget.clone().add(dir.clone().multiplyScalar(best));
+  }
   if (mode === 'street') {
     // pull the camera in to the first wall between it and the player. March outward from the
     // player and keep the last free point: walking inward from the far end picked the first
@@ -1000,6 +1037,7 @@ function enterPlace(id, silent = false) {
   player.root.position.set(0, 0, 1.6);
   player.root.rotation.y = Math.PI;
   emy.root.position.set(1.7, 0, 2.7);
+  room.boxes = roomBoxes(room.scene);
   camTarget.set(0, 1.25, 1.6);
   cam.dist = room.camDist || 11;
   cam.yaw = 0;
