@@ -433,7 +433,9 @@ function cameraBlocked(p) {
     if (c.y0 !== undefined && (p.y < c.y0 || p.y > c.y1)) continue;
     // street furniture - a lamp, a crate, a bench, a tree trunk - stops him walking through it,
     // but it must not shove the camera into his back. A gate pier or a wall is worth pulling in for.
-    if (c.maxX - c.minX < 1.0 || c.maxZ - c.minZ < 1.0) continue;
+    // a wall, a hedge, a gate wall or the house front all have one long side; a lamp, a tree
+    // trunk or a bench does not, and those must not shove the camera in
+    if (Math.max(c.maxX - c.minX, c.maxZ - c.minZ) < 1.6) continue;
     if (p.x > c.minX - 0.4 && p.x < c.maxX + 0.4 && p.z > c.minZ - 0.4 && p.z < c.maxZ + 0.4) return true;
   }
   return false;
