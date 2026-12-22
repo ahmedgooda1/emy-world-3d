@@ -385,7 +385,10 @@ export function buildWorld(scene) {
     // enough tiles to reach the height the place already had, and never fewer than one
     const nTiles = tileId ? Math.max(1, Math.min(3, Math.round((cfg.h - PLATE_BAND_H) / tileH))) : 0;
     const h = tileId ? PLATE_BAND_H + nTiles * tileH + 0.5 : cfg.h;
-    const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
+    // no painted street face anywhere: every place gets a built front. The approved paintings
+    // stay in art/ as the colour and proportion reference, and the far skyline ring keeps its
+    // painted backdrop, but nothing a player stands in front of is a picture.
+    const facadeTex = null;
     const tileTex = tileId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + tileId + '.webp') : null;
     const capId = p.facade ? ROOF_CAP[p.id] : null;
     const capTex = capId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/' + capId + '.webp') : null;
@@ -393,8 +396,8 @@ export function buildWorld(scene) {
     // above that band a tall block goes on in plaster with real windows, so a shopfront never becomes a tower
     const bandH = PLATE_BAND_H * (cfg.band || 1);
     const plateH = facadeTex ? Math.min(h, bandH) : 0;
-    const plateW = plateH * PLATE_ASPECT;
-    const w = cfg.slot || (facadeTex ? plateW : cfg.w);
+    const w = cfg.slot || cfg.w;
+    const plateW = Math.min(w, plateH * PLATE_ASPECT || w);
     if (facadeTex) {
       // show only the painted building: no sky strip, no painted pavement
       facadeTex.wrapS = facadeTex.wrapT = THREE.ClampToEdgeWrapping;
