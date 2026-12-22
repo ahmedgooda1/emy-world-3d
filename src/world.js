@@ -1493,29 +1493,43 @@ export function buildWorld(scene) {
     }
   }
 
-  // a scatter of things at human scale on the pavements of the two middle streets
-  const props = [
-    ['crate', -34, 1, 0.2], ['cart', -27, -1, 0], ['bench', -21, -1, 0],
-    ['tree', -19.6, 1, 4.6], ['crate', -9, 1, 0.6], ['tree', 3, -1, 4.2],
-    ['bench', 9, 1, 0], ['crate', 15, -1, 0.1], ['cart', 22, 1, 0],
-    ['tree', 30, -1, 4.8], ['bench', 37, -1, 0], ['crate', 44, 1, 0.4],
-  ];
-  for (const [kind, px0, side, extra] of props) {
-    const z = side * (ROAD_HALF + 1.0);
-    if (!clearOfDoors(px0, z, 2.2)) continue;
-    if (kind === 'crate') crate(px0, z, 0.6, extra);
-    else if (kind === 'bench') bench(px0, z, side > 0 ? Math.PI : 0);
-    else if (kind === 'cart') cart(px0, z, side > 0 ? Math.PI : 0);
-    else streetTree(px0, z, extra);
+  // a scatter of things at human scale along every pavement, not only the two middle streets:
+  // every street gets the same mix of crates, benches, handcarts and street trees, seeded so it
+  // is the same town every load
+  const KINDS = ['crate', 'bench', 'cart', 'tree'];
+  let pseed = 7;
+  const prnd = () => {
+    pseed = (pseed * 1103515245 + 12345) & 0x7fffffff;
+    return pseed / 0x7fffffff;
+  };
+  const putProp = (kind, x, z, ry, extra) => {
+    if (!clearOfDoors(x, z, 2.2)) return;
+    if (kind === 'crate') crate(x, z, 0.6, extra);
+    else if (kind === 'bench') bench(x, z, ry);
+    else if (kind === 'cart') cart(x, z, ry);
+    else streetTree(x, z, extra);
+  };
+  for (const z of HZ) {
+    for (let x = -EDGE_X + 14; x < EDGE_X - 14; x += 13) {
+      if (VX.some((v) => Math.abs(v - x) < ROAD_HALF + 4)) continue;
+      for (const side of [-1, 1]) {
+        if (prnd() > 0.6) continue;
+        const px = x + (side > 0 ? 0 : 6.5) + (prnd() - 0.5) * 4;
+        const pz = z + side * (ROAD_HALF + 1.0);
+        putProp(KINDS[Math.floor(prnd() * KINDS.length)], px, pz, side > 0 ? Math.PI : 0, 4.2 + prnd() * 1.2);
+      }
+    }
   }
-  // and a few down the middle north-south street, so no street is bare
-  for (const [kind, pz0, side, extra] of [['bench', -26, 1, 0], ['crate', -12, -1, 0.3], ['tree', 2, 1, 4.4], ['cart', 18, -1, 0], ['bench', 33, 1, 0]]) {
-    const x = side * (ROAD_HALF + 1.0);
-    if (!clearOfDoors(x, pz0, 2.2)) continue;
-    if (kind === 'crate') crate(x, pz0, 0.6, extra);
-    else if (kind === 'bench') bench(x, pz0, side > 0 ? -Math.PI / 2 : Math.PI / 2);
-    else if (kind === 'cart') cart(x, pz0, side > 0 ? -Math.PI / 2 : Math.PI / 2);
-    else streetTree(x, pz0, extra);
+  for (const x of VX) {
+    for (let z = -EDGE_Z + 14; z < EDGE_Z - 14; z += 13) {
+      if (HZ.some((h) => Math.abs(h - z) < ROAD_HALF + 4)) continue;
+      for (const side of [-1, 1]) {
+        if (prnd() > 0.6) continue;
+        const pz = z + (side > 0 ? 0 : 6.5) + (prnd() - 0.5) * 4;
+        const px = x + side * (ROAD_HALF + 1.0);
+        putProp(KINDS[Math.floor(prnd() * KINDS.length)], px, pz, side > 0 ? -Math.PI / 2 : Math.PI / 2, 4.2 + prnd() * 1.2);
+      }
+    }
   }
 
   // parked cars are parked (they read as green boxes at phone distance); they come
