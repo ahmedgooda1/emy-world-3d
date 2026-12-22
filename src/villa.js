@@ -240,59 +240,58 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
   const wx1 = halfW + plateX;
   const WALL_T = 0.6;
 
-  const tex = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'art/villa_front_wide.webp');
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-
-  // the thickness behind the painting: reveals and back faces. Kept a deeper plaster than the
-  // painting so the doorway reads as an opening with depth, not a pale panel set in the wall.
+  // the street front is a real garden wall: stone, a plinth, a coping, piers either side of the
+  // gate and a lamp. There is no painting on this side of the villa any more - the wall is the
+  // wall, the gate opening is a real hole, and the house stands behind it.
   const stoneMat = mat(0xa78c66);
-  // one quad of the wall face, textured from the plate rect u0..u1 / v0..v1 (plate UV, v up)
-  const plateQuad = (x0, x1, y0, y1, u0, u1, v0, v1, z, plain) => {
-    const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
-    let m;
-    if (plain) {
-      m = new THREE.Mesh(g, stoneMat);
-      m.rotation.y = Math.PI; // the courtyard side of the same wall
-    } else {
-      const t = tex.clone();
-      t.needsUpdate = true;
-      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-      t.repeat.set(u1 - u0, v1 - v0);
-      t.offset.set(u0, v0);
-      m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
-    }
-    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
-    m.receiveShadow = !plain;
-    group.add(m);
+  const wallTop = 3.2;
+  const wallSeg = (xa, xb) => {
+    const w = xb - xa;
+    if (w <= 0.02) return;
+    const body = box(w, wallTop, WALL_T, 0xd9c9a6);
+    body.position.set((xa + xb) / 2, wallTop / 2, streetZ - WALL_T / 2);
+    group.add(body);
+    const plinth = box(w, 0.5, WALL_T + 0.2, 0xbda37c);
+    plinth.position.set((xa + xb) / 2, 0.25, streetZ - WALL_T / 2);
+    group.add(plinth);
+    const cop = box(w + 0.1, 0.18, WALL_T + 0.16, 0xc9b48c);
+    cop.position.set((xa + xb) / 2, wallTop + 0.09, streetZ - WALL_T / 2);
+    group.add(cop);
+    const pw = toWorld((xa + xb) / 2, streetZ - WALL_T / 2);
+    addCollider(pw.x, pw.z, w, WALL_T + 0.2);
   };
-
-  // the street face: painting either side of the gate and over it
-  plateQuad(wx0, gx0, 0, wallH, 0, hole.u0, cropV0, 1, streetZ);
-  plateQuad(gx1, wx1, 0, wallH, hole.u1, 1, cropV0, 1, streetZ);
-  plateQuad(gx0, gx1, gyTop, wallH, hole.u0, hole.u1, hole.vTop, 1, streetZ);
-  // the same wall from the courtyard: plain stone, depth behind the painting
-  plateQuad(wx0, gx0, 0, wallH, 0, 1, 0, 1, streetZ - WALL_T, true);
-  plateQuad(gx1, wx1, 0, wallH, 0, 1, 0, 1, streetZ - WALL_T, true);
-  plateQuad(gx0, gx1, gyTop, wallH, 0, 1, 0, 1, streetZ - WALL_T, true);
-  // reveals inside the opening, so the hole has depth and a jamb to walk past
-  const reveal = (w, h, px, py, ry) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), stoneMat);
-    m.rotation.y = ry;
-    m.position.set(px, py, streetZ - WALL_T / 2);
-    group.add(m);
-  };
-  reveal(WALL_T, gyTop, gx0, gyTop / 2, Math.PI / 2);
-  reveal(WALL_T, gyTop, gx1, gyTop / 2, -Math.PI / 2);
-  const soffit = new THREE.Mesh(new THREE.PlaneGeometry(gx1 - gx0, WALL_T), stoneMat);
-  soffit.rotation.x = Math.PI / 2;
-  soffit.position.set((gx0 + gx1) / 2, gyTop, streetZ - WALL_T / 2);
-  group.add(soffit);
-
-  // solid either side of the opening
-  [[wx0, gx0], [gx1, wx1]].forEach(([a, b]) => {
-    const p = toWorld((a + b) / 2, streetZ - WALL_T / 2);
-    addCollider(p.x, p.z, b - a, WALL_T + 0.2);
+  wallSeg(wx0, gx0);
+  wallSeg(gx1, wx1);
+  // the band over the gate: a real lintel, so the opening has a head and the wall a top
+  const gateLintel = box(gx1 - gx0 + 0.4, wallTop - gyTop, WALL_T + 0.1, 0xd9c9a6);
+  gateLintel.position.set((gx0 + gx1) / 2, gyTop + (wallTop - gyTop) / 2, streetZ - WALL_T / 2);
+  group.add(gateLintel);
+  const lintelCop = box(gx1 - gx0 + 0.6, 0.18, WALL_T + 0.2, 0xc9b48c);
+  lintelCop.position.set((gx0 + gx1) / 2, wallTop + 0.09, streetZ - WALL_T / 2);
+  group.add(lintelCop);
+  // piers either side of the gate, with caps and a stone ball
+  [-1, 1].forEach((sd) => {
+    const px = sd < 0 ? gx0 : gx1;
+    const pier = box(0.55, wallTop + 0.4, WALL_T + 0.32, 0xd2c09c);
+    pier.position.set(px + sd * 0.3, (wallTop + 0.4) / 2, streetZ - WALL_T / 2);
+    group.add(pier);
+    const cap = box(0.74, 0.16, WALL_T + 0.46, 0xc9b48c);
+    cap.position.set(px + sd * 0.3, wallTop + 0.48, streetZ - WALL_T / 2);
+    group.add(cap);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), mat(0xe0cda6));
+    ball.position.set(px + sd * 0.3, wallTop + 0.68, streetZ - WALL_T / 2);
+    group.add(ball);
+    // a lamp on the street face, one each side of the gate
+    const lx = sd < 0 ? gx0 - 0.85 : gx1 + 0.85;
+    const bracket = box(0.09, 0.09, 0.3, 0x2b2620);
+    bracket.position.set(lx, 2.4, streetZ - 0.08);
+    group.add(bracket);
+    const glass = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.26, 0.18),
+      mat(0xffd9a0, { emissive: 0xffb35c, emissiveIntensity: 0.9 })
+    );
+    glass.position.set(lx, 2.33, streetZ + 0.12);
+    group.add(glass);
   });
 
   // the iron gate, standing open into the courtyard, in the opening the painting draws
@@ -692,7 +691,104 @@ export function buildVilla({ group, addCollider, toWorld, addInterior }) {
     });
   };
 
-  faceWall(courtTex, -HOUSE_HALF, HOUSE_HALF, H, houseFrontZ, 0.4, CP.uA, CP.uB, CP.vA, CP.vB, DOOR.x0, DOOR.x1, DOOR.top);
+  // the house front is built, not painted: the same footprint and height as the plate it
+  // replaces, so the courtyard, the roof and the rooms behind it do not move. Stone wall, a real
+  // door opening, three floors of recessed windows with shutters, a balcony over the door and a
+  // cornice along the top.
+  {
+    const t = 0.4;
+    const z = houseFrontZ;
+    const stone = 0xe8d7b4;
+    const STONE_L = 0xd8c3a0;
+    const IRON = 0x2b2620;
+    const SHUTTERS = [0x3f6b58, 0x2f5d7a, 0x6d4b2f, 0x8a4a3a];
+    const panel = (xa, xb, ya, yb) => {
+      if (xb - xa <= 0.01 || yb - ya <= 0.01) return;
+      const m = box(xb - xa, yb - ya, t, stone);
+      m.position.set((xa + xb) / 2, (ya + yb) / 2, z - t / 2);
+      group.add(m);
+    };
+    panel(-HOUSE_HALF, DOOR.x0, 0, H);
+    panel(DOOR.x1, HOUSE_HALF, 0, H);
+    panel(DOOR.x0, DOOR.x1, DOOR.top, H);
+    const cA = toWorld((-HOUSE_HALF + DOOR.x0) / 2, z - t / 2);
+    addCollider(cA.x, cA.z, DOOR.x0 + HOUSE_HALF, t + 0.2);
+    const cB = toWorld((DOOR.x1 + HOUSE_HALF) / 2, z - t / 2);
+    addCollider(cB.x, cB.z, HOUSE_HALF - DOOR.x1, t + 0.2);
+
+    // the door: jambs, lintel and a stone step, on the opening the rooms already use
+    const doorCx = (DOOR.x0 + DOOR.x1) / 2;
+    [-1, 1].forEach((sd) => {
+      const jamb = box(0.2, DOOR.top + 0.2, t + 0.16, STONE_L);
+      jamb.position.set(doorCx + sd * ((DOOR.x1 - DOOR.x0) / 2 + 0.1), (DOOR.top + 0.2) / 2, z - t / 2);
+      group.add(jamb);
+    });
+    const head = box(DOOR.x1 - DOOR.x0 + 0.6, 0.26, t + 0.2, STONE_L);
+    head.position.set(doorCx, DOOR.top + 0.13, z - t / 2);
+    group.add(head);
+    const step = box(DOOR.x1 - DOOR.x0 + 1.0, 0.14, 1.0, STONE_L);
+    step.position.set(doorCx, 0.07, z + 0.4);
+    group.add(step);
+
+    // three floors of windows, each a dark reveal with a stone surround, a sill and shutters
+    const rows = [3.9, 6.1, 8.0].filter((y) => y + 1.0 < H);
+    rows.forEach((wy, ri) => {
+      for (let x = -6.4; x <= 6.41; x += 2.1) {
+        if (Math.abs(x - doorCx) < 1.9 && ri === 0) continue;
+        const ww = 1.05;
+        const wh = 1.5;
+        const reveal = box(ww, wh, 0.12, 0x1d1712);
+        reveal.position.set(x, wy, z - 0.06);
+        group.add(reveal);
+        const glass = box(ww - 0.12, wh - 0.12, 0.05, 0x2b3742);
+        glass.position.set(x, wy, z - 0.02);
+        group.add(glass);
+        const sur = box(ww + 0.3, wh + 0.26, 0.1, STONE_L);
+        sur.position.set(x, wy, z + 0.02);
+        group.add(sur);
+        const sill = box(ww + 0.44, 0.12, 0.34, 0xd8c49c);
+        sill.position.set(x, wy - wh / 2 - 0.12, z + 0.1);
+        group.add(sill);
+        if ((ri + Math.round(x)) % 3 !== 0) {
+          const sc = SHUTTERS[(ri + Math.round(x) + 8) % SHUTTERS.length];
+          [-1, 1].forEach((sd) => {
+            const sh = box(0.46, wh, 0.06, sc);
+            sh.position.set(x + sd * (ww / 2 + 0.26), wy, z + 0.06);
+            group.add(sh);
+          });
+        }
+      }
+    });
+
+    // the balcony over the door
+    const balW = Math.min(5.4, HOUSE_HALF * 0.7);
+    const bal = box(balW, 0.2, 1.5, STONE_L);
+    bal.position.set(doorCx, 3.2, z + 0.7);
+    group.add(bal);
+    const railTop = box(balW, 0.1, 0.12, IRON);
+    railTop.position.set(doorCx, 4.2, z + 1.4);
+    group.add(railTop);
+    for (let i = -5; i <= 5; i += 1) {
+      const bar = box(0.07, 0.9, 0.07, IRON);
+      bar.position.set(doorCx + (i * balW) / 11, 3.75, z + 1.4);
+      group.add(bar);
+    }
+    [-1, 1].forEach((sd) => {
+      const corb = box(0.22, 0.5, 1.1, STONE_L);
+      corb.position.set(doorCx + sd * (balW / 2 - 0.3), 2.9, z + 0.55);
+      group.add(corb);
+    });
+
+    // the cornice along the top, and a string course between the floors
+    const corn = box(HOUSE_HALF * 2 + 0.5, 0.42, t + 0.5, 0xf3e6c8);
+    corn.position.set(0, H - 0.2, z - t / 2 + 0.1);
+    group.add(corn);
+    [5.1].forEach((y) => {
+      const sc = box(HOUSE_HALF * 2 + 0.2, 0.2, t + 0.24, 0xdfcb9f);
+      sc.position.set(0, y, z - t / 2 + 0.05);
+      group.add(sc);
+    });
+  }
 
   // the roof and cornice sit behind the painted wall, never in front of it: a slab that
   // pokes out past the plate reads as a white bar across the painting from the courtyard
