@@ -205,11 +205,9 @@ await Promise.race([world.ready, new Promise((res) => setTimeout(res, 5000))]);
 collectibles.addStreet(scene, world);
 
 // ---------------------------------------------------------------- the felucca
-let streetEndX = -Infinity;
-world.places.forEach((p) => {
-  streetEndX = Math.max(streetEndX, p.center.x);
-});
-const ride = createRide({ scene, dockX: streetEndX + 18 });
+// the river is off the east edge of the town, past the last street, so its water never floods
+// a block. The marina takes you there.
+const ride = createRide({ scene, dockX: 150 });
 
 // ---------------------------------------------------------------- characters
 const player = createCharacter({
@@ -239,10 +237,11 @@ scene.add(emy.root);
 shadeAll(player.root);
 shadeAll(emy.root);
 
-// spawn out on the plaza with the city in front of him and the villa behind, so the
-// opening frame has depth instead of the villa's own wall
-const START_YAW = Math.PI / 2; // facing down the avenue
-const startPos = new THREE.Vector3(-20, 0.06, 0);
+// spawn on the pavement outside the cafe, looking down the street at the corner, so the opening
+// frame is a town street with something to walk to in both directions
+const START_YAW = Math.PI / 2; // facing east along the street
+const cafeSpot = world.places.get('cafe');
+const startPos = new THREE.Vector3(cafeSpot.entrance.x - 6, 0.12, cafeSpot.entrance.z - 0.9);
 player.root.position.copy(startPos);
 player.root.rotation.y = START_YAW;
 emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
@@ -253,10 +252,9 @@ emy.root.position.set(startPos.x + 1.2, 0.12, startPos.z + 1.6);
 const STREET_FOLK = [
   {
     id: 'sabir',
-    // on the pavement in front of the cafe frontage, not off its entrance vector: the entrance
-    // vector points into the road, which is where he used to stand
-    x: -78,
-    z: 6.2,
+    // on the pavement in front of the cafe, a step off its door, wherever the cafe ended up
+    x: cafeSpot.entrance.x + 2.6,
+    z: cafeSpot.entrance.z + 0.5,
     name: 'عم صابر',
     role: 'قاعد على الكرسي قدام القهوة',
     greet: 'أهلاً يا أحمد. اقعد، الدنيا لسه بتفتح والشارع فاضي.',
@@ -382,9 +380,13 @@ nextMarker.add(markerRing, markerBeam);
 scene.add(nextMarker);
 
 // ---------------------------------------------------------------- camera rig
-const cam = { yaw: START_YAW + Math.PI, pitch: 0.33, dist: 10.5 };
+// the camera rides close behind him: 5.6 m back and a shallow pitch, so he fills a readable part
+// of a phone frame and the street ahead is what you see
+const cam = { yaw: START_YAW + Math.PI, pitch: 0.20, dist: 5.6 };
 const camTarget = new THREE.Vector3(startPos.x, 1.2, startPos.z);
 let lastDragAt = -10;
+// the camera yaw the movement stick is being read against, latched when he pushes it
+let inputYaw = null;
 // two camera views: behind the character (default) and first person at eye level
 let camMode = 'third';
 
@@ -397,8 +399,8 @@ if (params.has('px')) {
   player.root.position.set(px, py, pz);
   emy.root.position.set(px + 1.3, py, pz + 1.7);
   cam.yaw = parseFloat(params.get('yaw') || '0');
-  cam.pitch = parseFloat(params.get('pitch') || '0.33');
-  cam.dist = parseFloat(params.get('dist') || '10.5');
+  cam.pitch = parseFloat(params.get('pitch') || '0.20');
+  cam.dist = parseFloat(params.get('dist') || '5.6');
   camTarget.set(px, 1.2, pz);
   if (params.has('pyaw')) player.root.rotation.y = parseFloat(params.get('pyaw'));
 }
@@ -406,6 +408,9 @@ const forcePyaw = params.has('pyaw') ? parseFloat(params.get('pyaw')) : null;
 
 function cameraBlocked(p) {
   for (const c of world.colliders) {
+    // street furniture - a lamp, a crate, a bench, a tree trunk - stops him walking through it,
+    // but it must not shove the camera into his back. Only a wall is worth pulling in for.
+    if (c.maxX - c.minX < 2.4 || c.maxZ - c.minZ < 2.4) continue;
     if (p.x > c.minX - 0.4 && p.x < c.maxX + 0.4 && p.z > c.minZ - 0.4 && p.z < c.maxZ + 0.4) return true;
   }
   return false;
@@ -717,7 +722,7 @@ function saveGame() {
     localStorage.setItem(
       SAVE_KEY,
       JSON.stringify({
-        v: 1,
+        v: 2,
         coins: state.coins,
         love: state.love,
         stopsDone: state.stopsDone,
@@ -752,7 +757,9 @@ function loadSave() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const d = JSON.parse(raw);
-    if (!d || d.v !== 1) return null;
+    // v2 moved the world from one street to a town: a position saved against the old street
+    // would put him inside a building, so v1 saves keep their progress and lose their position
+    if (!d || (d.v !== 1 && d.v !== 2)) return null;
     return d;
   } catch (err) {
     return null;
@@ -770,7 +777,7 @@ function applySave(d) {
   state.entered = Array.isArray(d.entered) ? d.entered.slice() : [];
   state.fuel = typeof d.fuel === 'number' ? d.fuel : 100;
   car.state.fuel = state.fuel;
-  if (typeof d.carX === 'number') {
+  if (d.v === 2 && typeof d.carX === 'number') {
     car.state.x = d.carX;
     car.state.z = d.carZ;
     car.state.heading = d.carHeading || 0;
@@ -784,7 +791,7 @@ function applySave(d) {
   state.introSeen = !!d.introSeen;
   if (d.cam) setCamMode(d.cam, true);
   dayNight.restore(d.hour);
-  if (typeof d.x === 'number' && typeof d.z === 'number') {
+  if (d.v === 2 && typeof d.x === 'number' && typeof d.z === 'number') {
     player.root.position.set(d.x, world.heightAt(d.x, d.z), d.z);
     emy.root.position.set(d.x + 1.2, world.heightAt(d.x + 1.2, d.z + 1.4), d.z + 1.4);
     camTarget.set(d.x, 1.2, d.z);
@@ -1310,12 +1317,17 @@ function updateStreet(dt) {
 
   const moving = mag > 0.12;
   let running = false;
+  if (!moving) inputYaw = null;
 
   if (moving) {
     const nx = ix / mag;
     const ny = iy / mag;
-    const forward = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
-    const right = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
+    // read the stick against the camera as it was when he pushed it, not against the live one.
+    // The camera swings in behind him as he walks; if the stick were read against the swinging
+    // camera, "up" would turn with it and he would walk in a circle instead of a straight line.
+    if (inputYaw === null) inputYaw = cam.yaw;
+    const forward = new THREE.Vector3(-Math.sin(inputYaw), 0, -Math.cos(inputYaw));
+    const right = new THREE.Vector3(Math.cos(inputYaw), 0, -Math.sin(inputYaw));
     tmpDir.copy(forward).multiplyScalar(ny).add(right.clone().multiplyScalar(nx)).normalize();
     running = mag > 0.86 || keys.has('shift');
     const speed = running ? 5.2 : 2.3;
@@ -1325,9 +1337,10 @@ function updateStreet(dt) {
     player.mixer.timeScale = THREE.MathUtils.clamp(speed / (running ? 3.23 : 1.60), 0.7, 1.9);
     walked += speed * dt;
 
-    // camera eases back behind him once the drag stops
-    if (performance.now() / 1000 - lastDragAt > 1.1) {
-      cam.yaw = lerpAngle(cam.yaw, player.root.rotation.y + Math.PI, Math.min(1, dt * 1.4));
+    // the camera follows him: it swings in behind his heading on its own, fast enough to keep up
+    // with a turn, and it only holds off for a moment after he drags it by hand
+    if (performance.now() / 1000 - lastDragAt > 0.9) {
+      cam.yaw = lerpAngle(cam.yaw, player.root.rotation.y + Math.PI, Math.min(1, dt * 4.2));
     }
 
     // Emy follows a step behind and to the side
@@ -1659,7 +1672,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive,
+window.__dbg = { player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, world,
   get driving() { return driving; },
   get room() { return activeInterior; }, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 

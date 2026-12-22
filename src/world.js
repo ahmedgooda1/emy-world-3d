@@ -93,7 +93,7 @@ const PALETTE = {
 const CFG = {
   cinema: { w: 16, d: 14, h: 9, color: 0xd9b382, kind: 'cinema' },
   gem: { w: 26, d: 20, h: 14, color: 0xe6d6b8, kind: 'museum' },
-  pyramids: { w: 38, d: 28, h: 0, color: PALETTE.sand, kind: 'pyramids', open: true },
+  pyramids: { w: 38, d: 28, h: 0, color: PALETTE.sand, kind: 'pyramids', open: true, plot: 42 },
   mosque: { w: 16, d: 16, h: 9, color: 0xeadfc4, kind: 'mosque' },
   uni: { w: 20, d: 14, h: 10, color: 0xe0cba8, kind: 'arches' },
   dorm: { w: 14, d: 12, h: 18, color: 0xd9c6a6, kind: 'tower' },
@@ -104,21 +104,21 @@ const CFG = {
   cafe: { w: 12, d: 10, h: 6, color: 0xd9a97a, kind: 'cafe' },
   // the park is a real gateway building now: its painted front is the entrance arch, scaled
   // up off the shopfront band so the arch and its sign read at park-gate size
-  park: { w: 34, d: 16, h: 6.1, kind: 'fair', band: 1.6 },
+  park: { w: 34, d: 16, h: 6.1, kind: 'fair', band: 1.6, plot: 38 },
   mall: { w: 18, d: 14, h: 12, color: 0xe6d6bc, kind: 'mall' },
   // the marina front is sized off its plate, the way the park gate is: the jetty painting is
   // the whole front at its own 4:5 shape, no storey tile stacked above it and no wide lot
   // leaving it standing back across a plaza
-  nile: { w: 34, d: 16, h: 6.1, kind: 'nile', band: 1.6 },
+  nile: { w: 34, d: 16, h: 6.1, kind: 'nile', band: 1.6, plot: 38 },
   // the party is a real building now: its painted front is the entrance, same pipeline as
   // the park gate and the marina
   party: { w: 26, d: 16, h: 7.5, kind: 'party', band: 1.6 },
   rest: { w: 14, d: 12, h: 7, color: 0xdcb894, kind: 'generic' },
-  zoo: { w: 24, d: 18, h: 5, color: 0xd6c6a4, kind: 'zoo', open: true },
-  station: { w: 16, d: 14, h: 6, color: 0xcfc6b4, kind: 'gas', open: true },
+  zoo: { w: 24, d: 18, h: 5, color: 0xd6c6a4, kind: 'zoo', open: true, plot: 26 },
+  station: { w: 16, d: 14, h: 6, color: 0xcfc6b4, kind: 'gas', open: true, plot: 20 },
   bday: { w: 13, d: 11, h: 7, color: 0xe8cdb4, kind: 'generic' },
   tower: { w: 12, d: 12, h: 40, color: 0xe0d2b6, kind: 'cairoTower' },
-  wed: { w: 20, d: 16, h: 5, color: 0xe6d6b8, kind: 'garden', open: true },
+  wed: { w: 20, d: 16, h: 5, color: 0xe6d6b8, kind: 'garden', open: true, plot: 22 },
   flat: { w: 13, d: 11, h: 14, color: 0xd8c8ac, kind: 'tower' },
   train: { w: 24, d: 16, h: 11, color: 0xe2d3b6, kind: 'hall' },
   airport: { w: 28, d: 18, h: 11, color: 0xded2c0, kind: 'hall' },
@@ -247,58 +247,83 @@ export function buildWorld(scene) {
     colliders.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
   };
 
-  // ---------------------------------------------------------------- street plan
-  // one avenue along X with buildings on both sides facing it, so the street has
-  // two walls, a road surface, kerbs and a raised walk in front of every facade
+  // ---------------------------------------------------------------- the city plan
+  // A town, not a strip. Three streets one way, three the other, blocks between them, and the
+  // places spread across those blocks: to get anywhere you cross a street and turn a corner.
   const ROAD_HALF = 5.2;
   const WALK = 3.0;
   const GAP = 2.4;
   const DEFAULT_CFG = { w: 14, d: 12, h: 8, color: PALETTE.wall, kind: 'generic' };
+  // how much street frontage an item takes: a wide slot for a house with a plot, the whole lot
+  // for a garden or a pyramid field, otherwise the width of its painted front
   const widthOf = (pl, cf) =>
-    cf.slot || (cf.h > 0 && pl.facade ? Math.min(cf.h, PLATE_BAND_H) * PLATE_ASPECT : cf.w);
+    cf.plot || cf.slot || (cf.h > 0 && pl.facade ? Math.min(cf.h, PLATE_BAND_H) * PLATE_ASPECT : cf.w);
 
-  const rowSouth = []; // +Z side, front turned to -Z (toward the road)
-  const rowNorth = []; // -Z side, front turned to +Z
-  const openLots = [];
-  PLACES.forEach((pl, i) => {
-    const cf = CFG[pl.id] || DEFAULT_CFG;
-    const item = { pl, cf, w: widthOf(pl, cf) };
-    if (cf.h > 0) (i % 2 === 0 ? rowSouth : rowNorth).push(item);
-    else openLots.push(item);
-  });
+  const HZ = [-44, 0, 44]; // streets running east-west
+  const VX = [-50, 0, 50]; // streets running north-south
+  const EDGE_X = 122; // how far the east-west streets run past the last block
+  const EDGE_Z = 114;
+  const CORNER = 6.5; // a frontage stops short of its corner, so two rows never collide
 
   const layout = new Map();
-  const doors = []; // world x and street side of every doorway, so props keep off them
-  let streetMinX = 0;
-  let streetMaxX = 0;
-  function layRow(items, facing) {
+  const doors = []; // world position of every doorway, so street furniture keeps off them
+  const frontages = [];
+
+  // one side of one street. Places stand along it with their fronts on the pavement line:
+  // side +1 is the side the buildings stand on (east of a north-south street, north of an
+  // east-west one), side -1 the other.
+  const addFrontage = (kind, street, side, from, to, placeIds) =>
+    frontages.push({ kind, street, side, from, to, placeIds });
+
+  // the four blocks of the old town, each with its own places on each side
+  addFrontage('h', HZ[0], 1, VX[0] + CORNER, VX[1] - CORNER, ['mosque', 'cinema']);
+  addFrontage('h', HZ[0], 1, VX[1] + CORNER, VX[2] - CORNER, ['gem']);
+  // the north edge of town is the open ground: the pyramids stand out there on their own
+  addFrontage('h', HZ[0], -1, -150, 150, ['pyramids']);
+  addFrontage('h', HZ[1], -1, VX[0] + CORNER, VX[1] - CORNER, ['cafe', 'party']);
+  addFrontage('h', HZ[1], -1, VX[1] + CORNER, VX[2] - CORNER, ['mall']);
+  addFrontage('h', HZ[1], 1, VX[0] + CORNER, VX[1] - CORNER, ['rest', 'bday']);
+  addFrontage('h', HZ[1], 1, VX[1] + CORNER, VX[2] - CORNER, ['station']);
+  addFrontage('h', HZ[2], -1, VX[0] + CORNER, VX[1] - CORNER, ['wed']);
+  addFrontage('h', HZ[2], -1, VX[1] + CORNER, VX[2] - CORNER, ['zoo']);
+  addFrontage('v', VX[0], 1, HZ[0] + CORNER, HZ[1] - CORNER, ['villa']);
+  addFrontage('v', VX[0], 1, HZ[1] + CORNER, HZ[2] - CORNER, ['tower']);
+  // the west edge is the fairground, on its own long frontage
+  addFrontage('v', VX[0], -1, -EDGE_Z + 24, EDGE_Z - 24, ['park']);
+  addFrontage('v', VX[1], -1, HZ[0] + CORNER, HZ[1] - CORNER, ['uni']);
+  addFrontage('v', VX[1], 1, HZ[0] + CORNER, HZ[1] - CORNER, ['dorm', 'ashrafco']);
+  addFrontage('v', VX[1], -1, HZ[1] + CORNER, HZ[2] - CORNER, ['flat']);
+  // the east edge is the river bank, with the marina on it
+  addFrontage('v', VX[2], 1, -EDGE_Z + 24, EDGE_Z - 24, ['nile']);
+  addFrontage('v', VX[2], -1, HZ[0] + CORNER, HZ[1] - CORNER, ['train']);
+  addFrontage('v', VX[2], -1, HZ[1] + CORNER, HZ[2] - CORNER, ['airport']);
+
+  const cfgOf = (id) => CFG[id] || DEFAULT_CFG;
+  const placeById = new Map(PLACES.map((pl) => [pl.id, pl]));
+  // where a building stands along a frontage, and which way it faces
+  const onFrontage = (f, along, depth, setback = 0) => {
+    const off = ROAD_HALF + WALK + setback + depth / 2;
+    if (f.kind === 'h') {
+      return { x: along, z: f.street + f.side * off, facing: f.side > 0 ? Math.PI : 0 };
+    }
+    return { x: f.street + f.side * off, z: along, facing: f.side > 0 ? -Math.PI / 2 : Math.PI / 2 };
+  };
+
+  for (const f of frontages) {
+    const items = f.placeIds.map((id) => {
+      const pl = placeById.get(id);
+      const cf = cfgOf(id);
+      return { pl, cf, w: widthOf(pl, cf) };
+    });
     const total = items.reduce((sum, it) => sum + it.w, 0) + GAP * Math.max(0, items.length - 1);
-    let x = -total / 2;
-    streetMinX = Math.min(streetMinX, x);
+    let s = (f.from + f.to) / 2 - total / 2;
+    f.span = [s, s + total];
     for (const it of items) {
-      const cxRow = x + it.w / 2;
-      const side = facing === 0 ? -1 : 1;
-      // a plot with a courtyard in front sets the house back from the pavement line
-      layout.set(it.pl.id, {
-        x: cxRow,
-        z: side * (ROAD_HALF + WALK + (it.cf.setback || 0) + it.cf.d / 2),
-        facing,
-      });
-      x += it.w + GAP;
-      streetMaxX = Math.max(streetMaxX, x);
+      const spot = onFrontage(f, s + it.w / 2, it.cf.d, it.cf.setback || 0);
+      layout.set(it.pl.id, spot);
+      s += it.w + GAP;
     }
   }
-  layRow(rowSouth, Math.PI);
-  layRow(rowNorth, 0);
-  // open ground (parks, the nile, the pyramids) sits behind the rows, still walkable
-  openLots.forEach((it, i) => {
-    const side = i % 2 === 0 ? 1 : -1;
-    layout.set(it.pl.id, {
-      x: -70 + i * 42,
-      z: side * (ROAD_HALF + WALK + it.cf.d / 2 + 46),
-      facing: side > 0 ? Math.PI : 0,
-    });
-  });
 
   for (const p of PLACES) {
     const cfg = CFG[p.id] || DEFAULT_CFG;
@@ -320,13 +345,10 @@ export function buildWorld(scene) {
     // world is entered by a button any more, and this is the pattern the rest will follow.
     if (p.id === 'villa') {
       buildVilla({ group, addCollider, toWorld, addInterior });
-      // the gate and the water behind it are the whole front: keep the pavement props out of
-      // the sight line, on both kerbs, not just the one the plot stands on
-      // the plot is 24 m wide: reserve the whole frontage, not just the gate, or a kerbside
-      // palm lands inside the courtyard's sight line and its flat fronds cut the frame corner
-      doors.push({ x: cx, side: Math.sign(cz) || 1, gap: 17.5 });
-      doors.push({ x: cx, side: -(Math.sign(cz) || 1), gap: 6.5 });
       const gate = toWorld(0, 22.5);
+      // the gate and the water behind it are the whole front: keep the pavement props out of
+      // the sight line. The plot is 24 m wide, so the whole frontage is reserved
+      doors.push({ x: gate.x, z: gate.z, gap: 10 });
       places.set(p.id, { place: p, center: { x: cx, z: cz }, entrance: { x: gate.x, z: gate.z }, group });
       continue;
     }
@@ -343,12 +365,17 @@ export function buildWorld(scene) {
       new THREE.MeshStandardMaterial({ color: 0xcbb392, map: padTex, roughness: 1 })
     );
     pad.position.set(cx, 0.06, cz);
+    pad.rotation.y = facing;
     scene.add(pad);
-    walkables.push({ minX: cx - padW / 2, maxX: cx + padW / 2, minZ: cz - padD / 2, maxZ: cz + padD / 2, h: 0.12 });
+    const padQ = Math.abs(Math.sin(facing)) > 0.5;
+    const padX = padQ ? padD : padW;
+    const padZ = padQ ? padW : padD;
+    walkables.push({ minX: cx - padX / 2, maxX: cx + padX / 2, minZ: cz - padZ / 2, maxZ: cz + padZ / 2, h: 0.12 });
 
     // kerb edge
     const kerb = new THREE.Mesh(new THREE.BoxGeometry(padW + 0.4, 0.18, padD + 0.4), mat(0xc4ae86));
     kerb.position.set(cx, 0.09, cz);
+    kerb.rotation.y = facing;
     kerb.renderOrder = -1;
     scene.add(kerb);
 
@@ -358,7 +385,6 @@ export function buildWorld(scene) {
     // enough tiles to reach the height the place already had, and never fewer than one
     const nTiles = tileId ? Math.max(1, Math.min(3, Math.round((cfg.h - PLATE_BAND_H) / tileH))) : 0;
     const h = tileId ? PLATE_BAND_H + nTiles * tileH + 0.5 : cfg.h;
-    if (h > 0) doors.push({ x: cx, side: Math.sign(cz) || 1 });
     const facadeTex = h > 0 && p.facade ? loadPlate(import.meta.env.BASE_URL + p.facade) : null;
     const tileTex = tileId ? loadPlate(import.meta.env.BASE_URL + 'art/storeys/g_' + p.id + '.webp') : null;
     const capId = p.facade ? ROOF_CAP[p.id] : null;
@@ -573,7 +599,10 @@ export function buildWorld(scene) {
         const seedNum = [...p.id].reduce((a, c) => a + c.charCodeAt(0), 7);
         buildCairoFacade(group, { w, h, d, kind: cfg.kind, seed: seedNum, mat });
       }
-      addCollider(cx, cz, w, d);
+      // a building on a north-south street stands a quarter turn from the ones on an east-west
+      // street, so its footprint is the same rectangle with width and depth swapped
+      const quarter = Math.abs(Math.sin(facing)) > 0.5;
+      addCollider(cx, cz, quarter ? d : w, quarter ? w : d);
     }
 
     // open ground (the pyramids, the fair, the marina, the party) has no front to paint,
@@ -652,7 +681,7 @@ export function buildWorld(scene) {
       const lintel = box(doorW + 0.42, 0.2, 0.38, JAMB);
       lintel.position.set(0, doorH + 0.22, pd / 2 + 0.05);
       gate.add(lintel);
-      addCollider(gate.position.x, gate.position.z, pw, pd);
+      addCollider(gate.position.x, gate.position.z, Math.abs(Math.sin(facing)) > 0.5 ? pd : pw, Math.abs(Math.sin(facing)) > 0.5 ? pw : pd);
     }
 
     if (!facadeTex) {
@@ -957,41 +986,103 @@ export function buildWorld(scene) {
     // (palms and lamps are placed along the street itself, not per building)
     const entranceLocal = toWorld(0, d / 2 + 2.5);
     const entrance = { x: entranceLocal.x, z: entranceLocal.z };
+    if (h > 0) doors.push({ x: entrance.x, z: entrance.z, gap: 3.6 });
     places.set(p.id, { place: p, center: { x: cx, z: cz }, entrance, group });
   }
 
-  // ---------------------------------------------------------------- the avenue
-  const FAR_EXT = 54; // the street keeps going past the last place, so the view recedes
-  const roadLen = streetMaxX - streetMinX + 26 + FAR_EXT * 2;
-  const roadCx = (streetMinX + streetMaxX) / 2;
-  const roadTex = stoneTexture().clone();
-  roadTex.needsUpdate = true;
-  roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
-  roadTex.repeat.set(roadLen / 4, (ROAD_HALF * 2) / 4);
-  const road = new THREE.Mesh(
-    new THREE.BoxGeometry(roadLen, 0.12, ROAD_HALF * 2),
-    new THREE.MeshStandardMaterial({ color: 0x9a9083, map: roadTex, roughness: 1 })
-  );
-  road.position.set(roadCx, 0, 0);
-  road.receiveShadow = true;
-  scene.add(road);
-  walkables.push({ minX: roadCx - roadLen / 2, maxX: roadCx + roadLen / 2, minZ: -ROAD_HALF, maxZ: ROAD_HALF, h: 0.06 });
-
-  // kerb stones as individual units down both sides, so the road has a real edge
+  // ---------------------------------------------------------------- the streets
+  // a road surface for every street, kerbs down both sides, a raised walk in front of every
+  // facade. The north-south streets are laid between the east-west ones, so no two slabs share
+  // a coplanar top face and the crossings do not flicker.
+  function roadSlab(x0, x1, z0, z1) {
+    const w = x1 - x0;
+    const dd = z1 - z0;
+    const tex = stoneTexture().clone();
+    tex.needsUpdate = true;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(Math.max(1, w / 4), Math.max(1, dd / 4));
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w, 0.12, dd),
+      new THREE.MeshStandardMaterial({ color: 0x9a9083, map: tex, roughness: 1 })
+    );
+    m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    m.receiveShadow = true;
+    scene.add(m);
+    walkables.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, h: 0.06 });
+  }
   const KERB_LEN = 1.15;
-  [-1, 1].forEach((sz) => {
+  function kerbRun(ax, az, bx, bz) {
+    const horiz = Math.abs(bx - ax) >= Math.abs(bz - az);
+    const len = horiz ? Math.abs(bx - ax) : Math.abs(bz - az);
+    if (len < 0.5) return;
+    const sx = Math.min(ax, bx);
+    const sz = Math.min(az, bz);
     const geos = [];
-    for (let kx = roadCx - roadLen / 2; kx < roadCx + roadLen / 2; kx += KERB_LEN + 0.06) {
-      const g = new THREE.BoxGeometry(KERB_LEN, 0.2, 0.36);
-      g.translate(kx + KERB_LEN / 2, 0.1, sz * (ROAD_HALF + 0.18));
+    for (let t = 0; t < len; t += KERB_LEN + 0.06) {
+      const seg = Math.min(KERB_LEN, len - t);
+      const g = horiz
+        ? new THREE.BoxGeometry(seg, 0.2, 0.36)
+        : new THREE.BoxGeometry(0.36, 0.2, seg);
+      g.translate(horiz ? sx + t + seg / 2 : ax, 0.1, horiz ? az : sz + t + seg / 2);
       geos.push(g);
     }
-    const merged = mergeGeometries(geos, false);
-    const kerbLine = new THREE.Mesh(merged, mat(0xcfc3a6));
-    kerbLine.receiveShadow = true;
-    kerbLine.castShadow = true;
-    scene.add(kerbLine);
-  });
+    const line = new THREE.Mesh(mergeGeometries(geos, false), mat(0xc3b79a));
+    line.receiveShadow = true;
+    line.castShadow = true;
+    scene.add(line);
+  }
+
+  for (const z of HZ) roadSlab(-EDGE_X, EDGE_X, z - ROAD_HALF, z + ROAD_HALF);
+  for (const x of VX) {
+    const stops = [-EDGE_Z, ...HZ.flatMap((h) => [h - ROAD_HALF, h + ROAD_HALF]), EDGE_Z];
+    for (let i = 0; i < stops.length; i += 2) {
+      const z0 = stops[i];
+      const z1 = stops[i + 1];
+      if (z1 - z0 > 1) roadSlab(x - ROAD_HALF, x + ROAD_HALF, z0, z1);
+    }
+  }
+  // the inside of every block is a paved courtyard, not bare sand: a town block is a yard
+  // ringed by buildings, and a yard of desert would read as a hole in the town
+  for (let i = 0; i < HZ.length - 1; i++) {
+    for (let j = 0; j < VX.length - 1; j++) {
+      const x0 = VX[j] + ROAD_HALF + WALK;
+      const x1 = VX[j + 1] - ROAD_HALF - WALK;
+      const z0 = HZ[i] + ROAD_HALF + WALK;
+      const z1 = HZ[i + 1] - ROAD_HALF - WALK;
+      const tex = stoneTexture().clone();
+      tex.needsUpdate = true;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set((x1 - x0) / 3, (z1 - z0) / 3);
+      const yard = new THREE.Mesh(
+        new THREE.BoxGeometry(x1 - x0, 0.115, z1 - z0),
+        new THREE.MeshStandardMaterial({ color: 0xc9b48f, map: tex, roughness: 1 })
+      );
+      yard.position.set((x0 + x1) / 2, 0.0575, (z0 + z1) / 2);
+      yard.receiveShadow = true;
+      scene.add(yard);
+      walkables.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, h: 0.115 });
+    }
+  }
+
+  // kerbs: a run down each side of each street, broken at every crossing
+  for (const z of HZ) {
+    const stops = [-EDGE_X, ...VX.flatMap((v) => [v - ROAD_HALF - 0.7, v + ROAD_HALF + 0.7]), EDGE_X];
+    for (let i = 0; i < stops.length; i += 2) {
+      const x0 = stops[i];
+      const x1 = stops[i + 1];
+      if (x1 - x0 < 1.5) continue;
+      [-1, 1].forEach((side) => kerbRun(x0, z + side * (ROAD_HALF + 0.18), x1, z + side * (ROAD_HALF + 0.18)));
+    }
+  }
+  for (const x of VX) {
+    const stops = [-EDGE_Z, ...HZ.flatMap((h) => [h - ROAD_HALF - 0.7, h + ROAD_HALF + 0.7]), EDGE_Z];
+    for (let i = 0; i < stops.length; i += 2) {
+      const z0 = stops[i];
+      const z1 = stops[i + 1];
+      if (z1 - z0 < 1.5) continue;
+      [-1, 1].forEach((side) => kerbRun(x + side * (ROAD_HALF + 0.18), z0, x + side * (ROAD_HALF + 0.18), z1));
+    }
+  }
 
   // a tiled window grid for the plain blocks that carry the street past the last place:
   // whichever face you see down the avenue now carries openings instead of bare plaster
@@ -1071,83 +1162,81 @@ export function buildWorld(scene) {
   // far block; the rest would leave its upper floors as a flat colour
   const PLATED = PLACES.filter((pl) => pl.facade && STOREY_TILE[pl.id]);
 
-  // ---------------------------------------------------------------- the avenue runs on
-  // the rows stop where the places stop, so blocks carry on past both ends of the street on
-  // both sides, each set a little further out: the view down the avenue recedes into a street
-  // instead of ending on a flat backdrop. Plain plaster facades with real windows, no plates.
-  [1, -1].forEach((dir) => {
-    let fx = dir > 0 ? streetMaxX + GAP : streetMinX - GAP;
-    // the street carries on for a long way past the last place, block after block, so the
-    // eye reads a street receding into haze rather than a wall with a step in it
-    for (let i = 0; i < 15; i++) {
-      const bw = 8 + ((i * 7) % 6);
-      const bh = 8 + ((i * 5) % 9) + (i % 4) * 2;
-      const bd = 10 + ((i * 3) % 5);
-      [-1, 1].forEach((side) => {
-        const fcx = fx + (dir * bw) / 2;
-        const fcz = side * (ROAD_HALF + WALK + bd / 2 + (i % 3) * 1.4);
-        const g = new THREE.Group();
-        g.position.set(fcx, 0.12, fcz);
-        g.rotation.y = side > 0 ? Math.PI : 0;
-        scene.add(g);
-        // the blocks past the street ends used to be canvas-window boxes. now they wear the
-        // same painted plates as the street: a shopfront band on all four sides, painted upper
-        // floors above it, so no face of any block is bare plaster.
-        const pl = PLATED[(i * 5 + (side > 0 ? 3 : 0) + (dir > 0 ? 7 : 0)) % PLATED.length];
-        const plateUrl = import.meta.env.BASE_URL + pl.facade;
-        const tileUrl = import.meta.env.BASE_URL + 'art/storeys/g_' + pl.id + '.webp';
-        // a per-block tone skew, the same trick the flanks use, so a row of blocks is not one colour
-        const TONE_SKEW = [0xffffff, 0xf6ecdc, 0xeadcc6, 0xfdf4e6, 0xefe1cd, 0xf2e4d2];
-        const tone = TONE_SKEW[(i + (side > 0 ? 2 : 0) + (dir > 0 ? 4 : 0)) % TONE_SKEW.length];
-        const bandH = Math.min(PLATE_BAND_H, Math.max(2.6, bh - 2.2));
-        const tileH = STOREY_FLOOR * STOREY_FLOORS_PER_TILE;
-        // whole storeys only, so a painted floor is never squashed into a different proportion
-        const nUp = Math.max(1, Math.min(3, Math.round((bh - bandH) / tileH)));
-        const upperH = nUp * tileH;
-        const bhUse = bandH + upperH;
-        const plateW = bandH * PLATE_ASPECT;
-        const plain = mat(0x9a7f5c);
-        // the four vertical faces, in box material order (+x, -x, +z, -z)
-        const faces = [
-          { i: 0, w: bd }, { i: 1, w: bd }, { i: 4, w: bw }, { i: 5, w: bw },
-        ];
-        const bandMats = [plain, plain, plain, plain, plain, plain];
-        const upperMats = [plain, plain, plain, plain, plain, plain];
-        faces.forEach((f) => {
-          bandMats[f.i] = new THREE.MeshBasicMaterial({ color: tone, toneMapped: false });
-          upperMats[f.i] = new THREE.MeshBasicMaterial({ color: tone, toneMapped: false });
-        });
-        const band = new THREE.Mesh(new THREE.BoxGeometry(bw, bandH, bd), bandMats);
-        band.position.y = bandH / 2;
-        g.add(band);
-        if (upperH > 0.4) {
-          const upper = new THREE.Mesh(new THREE.BoxGeometry(bw, upperH, bd), upperMats);
-          upper.position.y = bandH + upperH / 2;
-          g.add(upper);
-        }
-        loadPlateOnce(plateUrl, (tx) => {
-          faces.forEach((f) => {
-            const m = bandMats[f.i];
-            m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / plateW)), 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM, PLATE_CROP_BOTTOM);
-            m.needsUpdate = true;
-          });
-        });
-        loadPlateOnce(tileUrl, (tx) => {
-          faces.forEach((f) => {
-            const m = upperMats[f.i];
-            m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / (tileH * 0.8))), nUp, 0);
-            m.needsUpdate = true;
-          });
-        });
-        // a parapet at the roofline, so the block ends on a wall and not on a cut-off storey
-        const cap = box(bw + 0.4, 0.42, bd + 0.4, 0xa8917a);
-        cap.position.set(fcx, bhUse + 0.21, fcz);
-        scene.add(cap);
-        addCollider(fcx, fcz, bw, bd);
-      });
-      fx += dir * (bw + GAP);
+  // ---------------------------------------------------------------- the blocks fill in
+  // Every metre of street frontage a named place does not take gets a plain Cairo block wearing
+  // the same painted plates, so the streets are continuous walls and any corner you turn reads
+  // as a town street rather than the back of a set.
+  function fillerBlock(fcx, fcz, facing, bw, bd, seed) {
+    const g = new THREE.Group();
+    g.position.set(fcx, 0.12, fcz);
+    g.rotation.y = facing;
+    scene.add(g);
+    const pl = PLATED[((seed * 5) % PLATED.length + PLATED.length) % PLATED.length];
+    const plateUrl = import.meta.env.BASE_URL + pl.facade;
+    const tileUrl = import.meta.env.BASE_URL + 'art/storeys/g_' + pl.id + '.webp';
+    const TONE_SKEW = [0xffffff, 0xf6ecdc, 0xeadcc6, 0xfdf4e6, 0xefe1cd, 0xf2e4d2];
+    const tone = TONE_SKEW[((seed * 3) % TONE_SKEW.length + TONE_SKEW.length) % TONE_SKEW.length];
+    const bh = 8 + ((seed * 5) % 9) + (seed % 4) * 2;
+    const bandH = Math.min(PLATE_BAND_H, Math.max(2.6, bh - 2.2));
+    const tileH = STOREY_FLOOR * STOREY_FLOORS_PER_TILE;
+    const nUp = Math.max(1, Math.min(3, Math.round((bh - bandH) / tileH)));
+    const upperH = nUp * tileH;
+    const bhUse = bandH + upperH;
+    const plateW = bandH * PLATE_ASPECT;
+    const plain = mat(0x9a7f5c);
+    const faces = [{ i: 0, w: bd }, { i: 1, w: bd }, { i: 4, w: bw }, { i: 5, w: bw }];
+    const bandMats = [plain, plain, plain, plain, plain, plain];
+    const upperMats = [plain, plain, plain, plain, plain, plain];
+    faces.forEach((f) => {
+      bandMats[f.i] = new THREE.MeshBasicMaterial({ color: tone, toneMapped: false });
+      upperMats[f.i] = new THREE.MeshBasicMaterial({ color: tone, toneMapped: false });
+    });
+    const band = new THREE.Mesh(new THREE.BoxGeometry(bw, bandH, bd), bandMats);
+    band.position.y = bandH / 2;
+    g.add(band);
+    if (upperH > 0.4) {
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(bw, upperH, bd), upperMats);
+      upper.position.y = bandH + upperH / 2;
+      g.add(upper);
     }
-  });
+    loadPlateOnce(plateUrl, (tx) => {
+      faces.forEach((f) => {
+        const m = bandMats[f.i];
+        m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / plateW)), 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM, PLATE_CROP_BOTTOM);
+        m.needsUpdate = true;
+      });
+    });
+    loadPlateOnce(tileUrl, (tx) => {
+      faces.forEach((f) => {
+        const m = upperMats[f.i];
+        m.map = croppedFrom(tx, Math.max(1, Math.round(f.w / (tileH * 0.8))), nUp, 0);
+        m.needsUpdate = true;
+      });
+    });
+    const cap = box(bw + 0.4, 0.42, bd + 0.4, 0xa8917a);
+    cap.position.set(fcx, bhUse + 0.21, fcz);
+    scene.add(cap);
+    addCollider(fcx, fcz, bw, bd);
+  }
+
+  for (const f of frontages) {
+    const [s0, s1] = f.span;
+    const gaps = [];
+    if (s0 - f.from > 9) gaps.push([f.from, s0 - GAP / 2]);
+    if (f.to - s1 > 9) gaps.push([s1 + GAP / 2, f.to]);
+    let seed = Math.round(f.street) + f.side * 7 + (f.kind === 'v' ? 3 : 0);
+    for (const [a, bEnd] of gaps) {
+      let t = a;
+      while (bEnd - t > 7) {
+        const bw = Math.min(8 + ((seed * 7) % 6), bEnd - t);
+        const bd = 10 + ((seed * 3) % 5);
+        const spot = onFrontage(f, t + bw / 2, bd);
+        fillerBlock(spot.x, spot.z, spot.facing, bw, bd, seed);
+        t += bw + GAP;
+        seed += 1;
+      }
+    }
+  }
 
   // ---------------------------------------------------------------- street life
   const WOOD = 0x8a6a44;
@@ -1243,49 +1332,54 @@ export function buildWorld(scene) {
     return g;
   }
 
-  // nothing sits on a doorway: slide a prop along the street until the front of a
-  // building is clear, then it can stand on the pavement without blocking an entrance
-  const clearOfDoors = (x, side, gap = 2.4) => {
-    let px = x;
-    for (let guard = 0; guard < 12; guard++) {
-      const hit = doors.find((dr) => dr.side === side && Math.abs(dr.x - px) < (dr.gap || gap));
-      if (!hit) break;
-      px = hit.x + (hit.gap || gap);
-    }
-    return px;
-  };
+  // lamps and palms belong to the street, not to each building: one lamp every 14 m on each side
+  // of every street, palms between them, and none of them standing in a doorway
+  const clearOfDoors = (x, z, gap = 3.0) =>
+    !doors.some((d) => Math.abs(d.x - x) < (d.gap || gap) && Math.abs(d.z - z) < (d.gap || gap));
 
-  // lamps belong to the street, not to each building: one every 14 m on each side,
-  // set just inside the kerb, and a few palms in the gaps between facades
-  const lampStep = 14;
-  const lampFrom = Math.ceil((roadCx - roadLen / 2 + 6) / lampStep) * lampStep;
   const lampPools = [];
   const lampGlasses = [];
-  for (let lx = lampFrom; lx < roadCx + roadLen / 2 - 6; lx += lampStep) {
-    [-1, 1].forEach((side) => {
-      const lp = lampPost();
-      const lz = side * (ROAD_HALF + 0.75);
-      lp.position.set(clearOfDoors(lx + (side > 0 ? 0 : lampStep / 2), side), 0.12, lz);
-      scene.add(lp);
-      addCollider(lp.position.x, lz, 0.5, 0.5);
-      lp.traverse((o) => {
-        if (o.name === 'lamppool') lampPools.push(o);
-        if (o.name === 'lampglass') lampGlasses.push(o);
-      });
+  function addLamp(x, z) {
+    if (!clearOfDoors(x, z)) return;
+    const lp = lampPost();
+    lp.position.set(x, 0.12, z);
+    scene.add(lp);
+    addCollider(x, z, 0.5, 0.5);
+    lp.traverse((o) => {
+      if (o.name === 'lamppool') lampPools.push(o);
+      if (o.name === 'lampglass') lampGlasses.push(o);
     });
   }
-  for (let px = lampFrom - 5; px < roadCx + roadLen / 2 - 8; px += 27) {
-    [-1, 1].forEach((side) => {
-      const pt = palm(5.2);
-      const pz = side * (ROAD_HALF + 0.9); // at the kerb, clear of the painted fronts
-      pt.position.set(clearOfDoors(px + (side > 0 ? 9 : 0), side), 0.12, pz);
-      scene.add(pt);
-      addCollider(pt.position.x, pz, 0.6, 0.6);
-    });
+  function addPalm(x, z, height = 5.2) {
+    if (!clearOfDoors(x, z)) return;
+    const pt = palm(height);
+    pt.position.set(x, 0.12, z);
+    scene.add(pt);
+    addCollider(x, z, 0.6, 0.6);
+  }
+  const lampStep = 14;
+  for (const z of HZ) {
+    for (let x = -EDGE_X + 8; x < EDGE_X - 8; x += lampStep) {
+      if (VX.some((v) => Math.abs(v - x) < ROAD_HALF + 3)) continue;
+      [-1, 1].forEach((side) => addLamp(x + (side > 0 ? 0 : lampStep / 2), z + side * (ROAD_HALF + 0.75)));
+    }
+    for (let x = -EDGE_X + 19; x < EDGE_X - 12; x += 27) {
+      if (VX.some((v) => Math.abs(v - x) < ROAD_HALF + 4)) continue;
+      [-1, 1].forEach((side) => addPalm(x + (side > 0 ? 9 : 0), z + side * (ROAD_HALF + 0.9)));
+    }
+  }
+  for (const x of VX) {
+    for (let z = -EDGE_Z + 8; z < EDGE_Z - 8; z += lampStep) {
+      if (HZ.some((h) => Math.abs(h - z) < ROAD_HALF + 3)) continue;
+      [-1, 1].forEach((side) => addLamp(x + side * (ROAD_HALF + 0.75), z + (side > 0 ? 0 : lampStep / 2)));
+    }
+    for (let z = -EDGE_Z + 21; z < EDGE_Z - 14; z += 31) {
+      if (HZ.some((h) => Math.abs(h - z) < ROAD_HALF + 4)) continue;
+      [-1, 1].forEach((side) => addPalm(x + side * (ROAD_HALF + 0.9), z + (side > 0 ? 10 : 0)));
+    }
   }
 
-  // a scatter of things at human scale down both pavements
-  const walkZ = ROAD_HALF + 1.0;
+  // a scatter of things at human scale on the pavements of the two middle streets
   const props = [
     ['crate', -34, 1, 0.2], ['cart', -27, -1, 0], ['bench', -21, -1, 0],
     ['tree', -19.6, 1, 4.6], ['crate', -9, 1, 0.6], ['tree', 3, -1, 4.2],
@@ -1293,12 +1387,21 @@ export function buildWorld(scene) {
     ['tree', 30, -1, 4.8], ['bench', 37, -1, 0], ['crate', 44, 1, 0.4],
   ];
   for (const [kind, px0, side, extra] of props) {
-    const z = side * walkZ;
-    const px = clearOfDoors(px0, side);
-    if (kind === 'crate') crate(px, z, 0.6, extra);
-    else if (kind === 'bench') bench(px, z, side > 0 ? Math.PI : 0);
-    else if (kind === 'cart') cart(px, z, side > 0 ? Math.PI : 0);
-    else streetTree(px, z, extra);
+    const z = side * (ROAD_HALF + 1.0);
+    if (!clearOfDoors(px0, z, 2.2)) continue;
+    if (kind === 'crate') crate(px0, z, 0.6, extra);
+    else if (kind === 'bench') bench(px0, z, side > 0 ? Math.PI : 0);
+    else if (kind === 'cart') cart(px0, z, side > 0 ? Math.PI : 0);
+    else streetTree(px0, z, extra);
+  }
+  // and a few down the middle north-south street, so no street is bare
+  for (const [kind, pz0, side, extra] of [['bench', -26, 1, 0], ['crate', -12, -1, 0.3], ['tree', 2, 1, 4.4], ['cart', 18, -1, 0], ['bench', 33, 1, 0]]) {
+    const x = side * (ROAD_HALF + 1.0);
+    if (!clearOfDoors(x, pz0, 2.2)) continue;
+    if (kind === 'crate') crate(x, pz0, 0.6, extra);
+    else if (kind === 'bench') bench(x, pz0, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    else if (kind === 'cart') cart(x, pz0, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    else streetTree(x, pz0, extra);
   }
 
   // parked cars are parked (they read as green boxes at phone distance); they come
