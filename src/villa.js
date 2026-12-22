@@ -240,6 +240,15 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   const wx1 = halfW + plateX;
   const WALL_T = 0.6;
 
+  // Colliders are axis-aligned in world space and the villa group is rotated to face the street,
+  // so a long thin wall has to be given its two world ends, not its local width and depth. Given
+  // in local terms, this puts the box where the wall actually stands.
+  const colliderLocal = (lx, lz, lw, ld, y0, y1) => {
+    const a = toWorld(lx - lw / 2, lz - ld / 2);
+    const b = toWorld(lx + lw / 2, lz + ld / 2);
+    addCollider((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(b.x - a.x), Math.abs(b.z - a.z), y0, y1);
+  };
+
   // the street front is a real garden wall: stone, a plinth, a coping, piers either side of the
   // gate and a lamp. There is no painting on this side of the villa any more - the wall is the
   // wall, the gate opening is a real hole, and the house stands behind it.
@@ -257,8 +266,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     const cop = box(w + 0.1, 0.18, WALL_T + 0.16, 0xc9b48c);
     cop.position.set((xa + xb) / 2, wallTop + 0.09, streetZ - WALL_T / 2);
     group.add(cop);
-    const pw = toWorld((xa + xb) / 2, streetZ - WALL_T / 2);
-    addCollider(pw.x, pw.z, w, WALL_T + 0.2);
+    colliderLocal((xa + xb) / 2, streetZ - WALL_T / 2, w, WALL_T + 0.2);
   };
   wallSeg(wx0, gx0);
   wallSeg(gx1, wx1);
@@ -447,8 +455,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     const cop = box(0.66, 0.12, courtD, 0xc2ab84);
     cop.position.set(sx * (halfW - 0.9), h + 0.06, (streetZ + houseFrontZ) / 2);
     group.add(cop);
-    const p = toWorld(sx * (halfW - 0.9), (streetZ + houseFrontZ) / 2);
-    addCollider(p.x, p.z, 0.6, courtD);
+    colliderLocal(sx * (halfW - 0.9), (streetZ + houseFrontZ) / 2, 0.6, courtD);
   });
 
   // the pool, off the path so the gate looks straight past it into the water
@@ -515,8 +522,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     pool.add(strip);
   });
   group.add(pool);
-  const pw = toWorld(0, 14.4);
-  addCollider(pw.x, pw.z, WATER_W + RIM_T * 2, WATER_D + RIM_T * 2);
+  colliderLocal(0, 14.4, WATER_W + RIM_T * 2, WATER_D + RIM_T * 2);
 
   // ---------------------------------------------------------------- the guard
   // A guard post inside the gate, the way a walled villa has one: a small stone kiosk with a
@@ -851,8 +857,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     sof.position.set((hx0 + hx1) / 2, hy1, z - t / 2);
     group.add(sof);
     [[xa, hx0], [hx1, xb]].forEach(([a, b]) => {
-      const p = toWorld((a + b) / 2, z - t / 2);
-      addCollider(p.x, p.z, b - a, t + 0.2);
+      colliderLocal((a + b) / 2, z - t / 2, b - a, t + 0.2);
     });
   };
 
@@ -876,10 +881,8 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     panel(-HOUSE_HALF, DOOR.x0, 0, H);
     panel(DOOR.x1, HOUSE_HALF, 0, H);
     panel(DOOR.x0, DOOR.x1, DOOR.top, H);
-    const cA = toWorld((-HOUSE_HALF + DOOR.x0) / 2, z - t / 2);
-    addCollider(cA.x, cA.z, DOOR.x0 + HOUSE_HALF, t + 0.2);
-    const cB = toWorld((DOOR.x1 + HOUSE_HALF) / 2, z - t / 2);
-    addCollider(cB.x, cB.z, HOUSE_HALF - DOOR.x1, t + 0.2);
+    colliderLocal((-HOUSE_HALF + DOOR.x0) / 2, z - t / 2, DOOR.x0 + HOUSE_HALF, t + 0.2);
+    colliderLocal((DOOR.x1 + HOUSE_HALF) / 2, z - t / 2, HOUSE_HALF - DOOR.x1, t + 0.2);
 
     // the door: jambs, lintel and a stone step, on the opening the rooms already use
     const doorCx = (DOOR.x0 + DOOR.x1) / 2;

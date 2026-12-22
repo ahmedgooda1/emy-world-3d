@@ -1994,5 +1994,15 @@ export function buildWorld(scene) {
     for (const gl of lampGlasses) gl.material.emissiveIntensity = 1.15 + n * 1.6;
   }
 
+  // debug hooks: the collider list with each place's footprint, so a stray box inside a plot can
+  // be traced back to whoever added it
+  try {
+    window.__colliders = colliders;
+    window.__placeBoxes = [...places.entries()].map(([id, v]) => {
+      const b = new THREE.Box3().setFromObject(v.group);
+      return { id, minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z };
+    });
+  } catch (e) { /* headless build: no window */ }
+
   return { colliders, walkables, places, interiors, heightAt, update, ready, setNight };
 }
