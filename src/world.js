@@ -1374,6 +1374,17 @@ export function buildWorld(scene) {
   const placeBoxes = [...places.values()].map((v) =>
     new THREE.Box3().setFromObject(v.group).expandByScalar(0.7)
   );
+  // the villa's plot is ground the player walks on: the wall, the pool and the house stand in
+  // it, so no filler block may be planted between its gate and its house either
+  {
+    const vv = places.get('villa');
+    if (vv) {
+      placeBoxes.push(new THREE.Box3(
+        new THREE.Vector3(Math.min(vv.entrance.x, vv.center.x) - 2.5, 0, Math.min(vv.entrance.z, vv.center.z) - 12),
+        new THREE.Vector3(Math.max(vv.entrance.x, vv.center.x) + 2.5, 13, Math.max(vv.entrance.z, vv.center.z) + 12)
+      ));
+    }
+  }
   for (const f of frontages) {
     const [s0, s1] = f.span;
     const gaps = [];
