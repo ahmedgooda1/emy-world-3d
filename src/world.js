@@ -659,79 +659,108 @@ export function buildWorld(scene) {
     // open ground (the pyramids, the fair, the marina, the party) has no front to paint,
     // so it gets a low entrance pavilion at the edge of the lot: a visitor walks up to it,
     // and the painted plate with its name is on the front
+    // A place with no built block height is a data hole, not a licence to draw a picture: shout
+    // about it in the console and in window.__worldWarnings so a check can fail on it.
+    if (h === 0) {
+      const msg = `[world] place "${p.id}" has no built block height (h = 0) - the built-front path was skipped`;
+      try { (window.__worldWarnings = window.__worldWarnings || []).push(msg); } catch (e) { /* headless */ }
+      console.warn(msg);
+    }
     if (h === 0 && p.facade) {
-      const ph = PLATE_BAND_H; // the gatehouse is exactly the painted band, so the plate
-      // fills the front with no pale strip above it and no vertical squeeze
+      // Open ground gets a real gatehouse, not a painted one: two battered stone pylons with a
+      // lintel between them and a passage you can see the dark through. The painting is gone
+      // from the wall job entirely - a player standing here is looking at built stone.
+      const ph = 5.4;
       const pd = 5;
-      const pw = PLATE_BAND_H * PLATE_ASPECT;
-      const pTex = loadPlate(import.meta.env.BASE_URL + p.facade);
-      pTex.wrapS = pTex.wrapT = THREE.ClampToEdgeWrapping;
-      // the plates carry a flat sand margin on each side; crop it off so the gatehouse
-      // front is the painted wall edge to edge and not a picture in a frame
-      pTex.repeat.set(0.94, 1 - PLATE_CROP_TOP - PLATE_CROP_BOTTOM);
-      pTex.offset.set(0.03, PLATE_CROP_BOTTOM);
+      const pw = 9.6;
+      const OPEN_W = 3.0;
+      const OPEN_H = 3.4;
       const front = cz > 0 ? Math.PI : 0;
       const gate = new THREE.Group();
       gate.position.set(cx, 0.12, cz - Math.sign(cz) * (d / 2 + 3.2));
       gate.rotation.y = front;
       scene.add(gate);
 
-      const gateTex = plasterTexture().clone();
-      gateTex.needsUpdate = true;
-      gateTex.wrapS = gateTex.wrapT = THREE.RepeatWrapping;
-      gateTex.repeat.set(Math.max(1, pd / 9), Math.max(1, ph / 9));
-      const gateSide = new THREE.MeshStandardMaterial({ color: 0xf0e0c2, map: gateTex, roughness: 0.95 });
-      const gateRoof = mat(0x9a7f5c);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, pd), [gateSide, gateSide, gateRoof, gateSide, gateSide, gateSide]);
-      body.position.y = ph / 2;
-      body.castShadow = true;
-      body.receiveShadow = true;
-      gate.add(body);
+      const stoneTex = plasterTexture().clone();
+      stoneTex.needsUpdate = true;
+      stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping;
+      stoneTex.repeat.set(2, 2);
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xdcc9a2, map: stoneTex, roughness: 0.98 });
+      const stoneDark = mat(0xc2ab84);
+      const stoneTop = mat(0x9a7f5c);
 
-      // the painted band is drawn a little oversize so it always covers the whole front
-      // face, with the cap sitting straight on top of it
-      const front2 = new THREE.Mesh(
-        new THREE.PlaneGeometry(pw * 1.16, ph * 1.16),
-        new THREE.MeshBasicMaterial({ map: pTex, toneMapped: false })
-      );
-      front2.position.set(0, ph / 2, pd / 2 + 0.01);
-      gate.add(front2);
-
-      // quoins, a thin cap and a step, the same language as the street buildings
+      // the two pylons, battered: each is a stack of three blocks that steps in as it rises
+      const sideW = (pw - OPEN_W) / 2;
       [-1, 1].forEach((sx) => {
-        for (let qy = 0.7; qy < ph - 0.3; qy += 1.3) {
-          const q = box(0.26, 1.05, 0.28, 0xd9c29b);
-          q.position.set(sx * (pw / 2 - 0.04), qy, pd / 2 - 0.14);
-          gate.add(q);
+        const cx2 = sx * (OPEN_W + sideW) / 2;
+        for (let i = 0; i < 3; i += 1) {
+          const sh = ph / 3;
+          const inset = i * 0.14;
+          const seg = new THREE.Mesh(
+            new THREE.BoxGeometry(sideW - inset * 2, sh, pd - inset * 2),
+            [stoneMat, stoneMat, stoneTop, stoneMat, stoneMat, stoneMat]
+          );
+          seg.position.set(cx2, sh * (i + 0.5), 0);
+          seg.castShadow = true;
+          seg.receiveShadow = true;
+          gate.add(seg);
+          const band = box(sideW - inset * 2 + 0.12, 0.12, pd - inset * 2 + 0.12, 0xc9b48c);
+          band.position.set(cx2, sh * (i + 1), 0);
+          gate.add(band);
         }
       });
-      // a thin coping, not a cream bar: the painted face has to dominate at street distance
-      const cap = box(pw + 0.1, 0.16, pd + 0.1, 0xd9c4a0);
-      cap.position.y = ph + 0.08;
-      gate.add(cap);
-      const roofSlab2 = box(pw + 0.06, 0.18, pd + 0.06, 0x8b6f4d);
-      roofSlab2.position.y = ph + 0.25;
-      gate.add(roofSlab2);
-      const step = box(pw + 0.5, 0.16, 1.0, 0xdcc9a4);
-      step.position.set(0, 0.08, pd / 2 + 0.5);
-      gate.add(step);
 
-      // a real doorway: a recessed opening with jambs, a lintel and the step below it,
-      // sized off the plate's own scale (2.15 m door in a 3.8 m wall)
-      const doorW = 1.15;
-      const doorH = 2.15;
-      const JAMB = 0xd8c3a0;
-      const opening = box(doorW, doorH, 0.26, 0x241a12);
-      opening.position.set(0, doorH / 2, pd / 2 + 0.02);
-      gate.add(opening);
+      // the lintel over the passage, and the cornice above it
+      const lintelH = ph - OPEN_H;
+      const lintel = new THREE.Mesh(
+        new THREE.BoxGeometry(OPEN_W + 0.5, lintelH, pd - 0.5),
+        [stoneMat, stoneMat, stoneTop, stoneMat, stoneMat, stoneMat]
+      );
+      lintel.position.set(0, OPEN_H + lintelH / 2, 0);
+      lintel.castShadow = true;
+      gate.add(lintel);
+      const cornice = box(pw + 0.5, 0.26, pd + 0.5, 0xd9c4a0);
+      cornice.position.y = ph + 0.13;
+      gate.add(cornice);
+      const cavetto = box(pw + 0.16, 0.2, pd + 0.16, 0xc9b48c);
+      cavetto.position.y = ph + 0.36;
+      gate.add(cavetto);
+
+      // the passage itself: jambs with depth, a soffit, and the dark behind so the opening
+      // reads as a way through and not as a dark panel
       [-1, 1].forEach((sx) => {
-        const jamb = box(0.14, doorH + 0.12, 0.34, JAMB);
-        jamb.position.set(sx * (doorW / 2 + 0.07), (doorH + 0.12) / 2, pd / 2 + 0.05);
+        const jamb = box(0.34, OPEN_H, pd + 0.1, stoneDark);
+        jamb.position.set(sx * (OPEN_W / 2 + 0.17), OPEN_H / 2, 0);
         gate.add(jamb);
       });
-      const lintel = box(doorW + 0.42, 0.2, 0.38, JAMB);
-      lintel.position.set(0, doorH + 0.22, pd / 2 + 0.05);
-      gate.add(lintel);
+      const soffit = box(OPEN_W + 0.7, 0.3, pd + 0.1, stoneDark);
+      soffit.position.set(0, OPEN_H + 0.15, 0);
+      gate.add(soffit);
+      const inner = box(OPEN_W - 0.1, OPEN_H - 0.1, 2.4, 0x1b1410);
+      inner.position.set(0, (OPEN_H - 0.1) / 2, -pd / 2 - 0.6);
+      gate.add(inner);
+      const backWall = box(pw, ph, 0.4, 0x1b1410);
+      backWall.position.set(0, ph / 2, -pd / 2 - 1.8);
+      gate.add(backWall);
+
+      // a stone threshold running through the passage, and two steps up to it
+      const floor2 = box(OPEN_W + 0.4, 0.12, pd + 2.6, 0xcdb894);
+      floor2.position.set(0, 0.06, 0.4);
+      gate.add(floor2);
+      [-1, 1].forEach((i2) => {
+        const st = box(OPEN_W + 1.2 - i2 * 0.4, 0.14, 0.7, 0xdcc9a4);
+        st.position.set(0, 0.07 - i2 * 0.02, pd / 2 + 0.6 + i2 * 0.6);
+        gate.add(st);
+      });
+
+      // carved bands on the pylon faces, the way a real pylon is dressed
+      [-1, 1].forEach((sx) => {
+        for (let b2 = 0; b2 < 3; b2 += 1) {
+          const carve = box(sideW - 0.9, 0.1, 0.06, 0xb9a179);
+          carve.position.set(sx * (OPEN_W + sideW) / 2, 1.2 + b2 * 1.5, pd / 2 - 0.02);
+          gate.add(carve);
+        }
+      });
       addCollider(gate.position.x, gate.position.z, Math.abs(Math.sin(facing)) > 0.5 ? pd : pw, Math.abs(Math.sin(facing)) > 0.5 ? pw : pd);
     }
 
