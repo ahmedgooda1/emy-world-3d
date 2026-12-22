@@ -784,19 +784,42 @@ function showChapterCard(kicker, name, line, ms = 5200) {
 // a fraction has to stay in reading order inside an RTL line, or the phone flips it
 const frac = (a, b) => `\u2066${AR_NUM(a)} / ${AR_NUM(b)}\u2069`;
 
+// Every on-screen control answers on its own pointer-down instead of a synthesized click.
+// With a click, a second finger tapping a button while the first held the stick was simply not
+// delivered - he had to let go of the accelerator to sound the horn - and the button also waited
+// for the finger to lift before doing anything.
+function tap(node, fn) {
+  if (!node) return;
+  let stamp = -1e9;
+  node.addEventListener('pointerdown', (e) => {
+    stamp = performance.now();
+    e.stopPropagation();
+    e.preventDefault();
+    fn(e);
+  }, { passive: false });
+  node.addEventListener('click', (e) => {
+    if (performance.now() - stamp < 900) { e.preventDefault(); e.stopPropagation(); return; }
+    fn(e);
+  });
+}
+
 function setAction(label, onClick) {
   const btn = el('actionBtn');
   if (!label) {
     btn.classList.add('hidden');
+    btn.onpointerdown = null;
     btn.onclick = null;
     return;
   }
   btn.textContent = label;
   btn.classList.remove('hidden');
-  btn.onclick = (e) => {
+  btn.onpointerdown = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     sound.ui();
     onClick(e);
   };
+  btn.onclick = null;
 }
 
 // ---------------------------------------------------------------- save / load
@@ -1000,12 +1023,12 @@ function buildPlacesMenu() {
   }
 }
 
-el('placesBtn').onclick = () => {
+tap(el('placesBtn'), () => {
   // show the panel first, so the marked row can be scrolled into view while it builds
   el('placesPanel').classList.remove('hidden');
   buildPlacesMenu();
-};
-el('closePlaces').onclick = () => el('placesPanel').classList.add('hidden');
+});
+tap(el('closePlaces'), () => el('placesPanel').classList.add('hidden'));
 
 // ---------------------------------------------------------------- interiors
 const interiorCache = new Map();
@@ -1119,9 +1142,9 @@ function exitInterior(silent = false) {
   if (!silent) saveGame();
 }
 
-el('exitBtn').onclick = () => exitInterior(false);
-el('hornBtn').onclick = () => { sound.horn(); }
-el('callCarBtn').onclick = () => callCar();
+tap(el('exitBtn'), () => exitInterior(false));
+tap(el('hornBtn'), () => { sound.horn(); });
+tap(el('callCarBtn'), () => callCar());
 
 function startRide() {
   if (ride.active) return;
@@ -1206,7 +1229,7 @@ function setCamMode(next, silent) {
   el('camBtn').textContent = camMode === 'third' ? 'أول شخص' : 'خلف الشخص';
   if (!silent) saveGame();
 }
-el('camBtn').onclick = () => setCamMode(camMode === 'third' ? 'first' : 'third', false);
+tap(el('camBtn'), () => setCamMode(camMode === 'third' ? 'first' : 'third', false));
 
 // ---------------------------------------------------------------- tour
 function nextStop() {

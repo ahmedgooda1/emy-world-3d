@@ -382,3 +382,11 @@ body.talking #exitBtn {
   color: #2b1b3a;
   border-color: rgba(43, 27, 58, 0.5);
 }
+
+/* every control answers its own touch: the stick can be held by one thumb while another taps a
+   button, and the browser must not swallow the second pointer as a gesture */
+.round-btn, .action, .link-btn {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
