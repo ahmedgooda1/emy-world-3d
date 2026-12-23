@@ -293,8 +293,14 @@ export function buildWorld(scene) {
 
   const HZ = [-44, 0, 44]; // streets running east-west
   const VX = [-50, 0, 50]; // streets running north-south
-  const EDGE_X = 122; // how far the east-west streets run past the last block
-  const EDGE_Z = 114;
+  // the ring: one continuous road round the whole town, its legs RING_X / RING_Z out from the
+  // middle, with filleted corners of RING_R. The arterials run out to meet it, so every street
+  // ends at the ring instead of stopping in the sand.
+  const RING_X = 134;
+  const RING_Z = 126;
+  const RING_R = 18;
+  const EDGE_X = RING_X - ROAD_HALF; // where an east-west arterial meets the ring's inner face
+  const EDGE_Z = RING_Z - ROAD_HALF;
   const CORNER = 6.5; // a frontage stops short of its corner, so two rows never collide
 
   const layout = new Map();
@@ -311,7 +317,7 @@ export function buildWorld(scene) {
   addFrontage('h', HZ[0], 1, VX[0] + CORNER, VX[1] - CORNER, ['mosque', 'cinema']);
   addFrontage('h', HZ[0], 1, VX[1] + CORNER, VX[2] - CORNER, ['gem']);
   // the north edge of town is the open ground: the pyramids stand out there on their own
-  addFrontage('h', HZ[0], -1, -150, 150, ['pyramids']);
+  addFrontage('h', HZ[0], -1, -118, 118, ['pyramids']);
   addFrontage('h', HZ[1], -1, VX[0] + CORNER, VX[1] - CORNER, ['cafe', 'party']);
   addFrontage('h', HZ[1], -1, VX[1] + CORNER, VX[2] - CORNER, ['mall']);
   addFrontage('h', HZ[1], 1, VX[0] + CORNER, VX[1] - CORNER, ['rest', 'bday']);
@@ -1282,6 +1288,198 @@ export function buildWorld(scene) {
     }
   }
 
+  // ---------------------------------------------------------------- the ring and the radials
+  // A ring road closing round the whole town, and radials branching off it into the districts so
+  // he can drive a loop and then take a turning into the streets. Every arterial now runs out and
+  // dies into the ring instead of stopping in the sand.
+  const RAD_HALF = 3.8;
+  {
+    const arcTexBase = stoneTexture();
+    const ringArc = (sx, sz) => {
+      const start = sx === 1 ? (sz === 1 ? -Math.PI / 2 : 0) : (sz === 1 ? Math.PI : Math.PI / 2);
+      const g = new THREE.RingGeometry(RING_R - ROAD_HALF, RING_R + ROAD_HALF, 20, 1, start, Math.PI / 2);
+      g.rotateX(-Math.PI / 2);
+      const tex = arcTexBase.clone();
+      tex.needsUpdate = true;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 2.4);
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x9a9083, map: tex, roughness: 1 }));
+      m.position.set(sx * (RING_X - RING_R), 0, sz * (RING_Z - RING_R));
+      m.receiveShadow = true;
+      scene.add(m);
+      const c = { x: sx * (RING_X - RING_R), z: sz * (RING_Z - RING_R) };
+      walkables.push({ minX: c.x - RING_R - ROAD_HALF, maxX: c.x + RING_R + ROAD_HALF, minZ: c.z - RING_R - ROAD_HALF, maxZ: c.z + RING_R + ROAD_HALF, h: 0.06 });
+    };
+    // the four straight legs, stopping where each fillet begins
+    roadSlab(-(RING_X - RING_R), RING_X - RING_R, -RING_Z - ROAD_HALF, -RING_Z + ROAD_HALF);
+    roadSlab(-(RING_X - RING_R), RING_X - RING_R, RING_Z - ROAD_HALF, RING_Z + ROAD_HALF);
+    roadSlab(-RING_X - ROAD_HALF, -RING_X + ROAD_HALF, -(RING_Z - RING_R), RING_Z - RING_R);
+    roadSlab(RING_X - ROAD_HALF, RING_X + ROAD_HALF, -(RING_Z - RING_R), RING_Z - RING_R);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) ringArc(sx, sz);
+
+    // kerbs round the outside and the inside of the ring
+    const kIn = RING_X - RING_R + 0.6;
+    const kOut = RING_X - RING_R - 0.6;
+    [-1, 1].forEach((sz) => {
+      kerbRun(-kIn, sz * (RING_Z - ROAD_HALF - 0.18), kIn, sz * (RING_Z - ROAD_HALF - 0.18));
+      kerbRun(-kOut, sz * (RING_Z + ROAD_HALF + 0.18), kOut, sz * (RING_Z + ROAD_HALF + 0.18));
+    });
+    const kVIn = RING_Z - RING_R + 0.6;
+    const kVOut = RING_Z - RING_R - 0.6;
+    [-1, 1].forEach((sx) => {
+      kerbRun(sx * (RING_X - ROAD_HALF - 0.18), -kVIn, sx * (RING_X - ROAD_HALF - 0.18), kVIn);
+      kerbRun(sx * (RING_X + ROAD_HALF + 0.18), -kVOut, sx * (RING_X + ROAD_HALF + 0.18), kVOut);
+    });
+
+    // the radials: two off each side of the ring, running in to the outermost arterial
+    const radials = [];
+    for (const sx of [-1, 1]) {
+      const a = sx * (VX[2] + ROAD_HALF);
+      const b = sx * EDGE_X;
+      for (const z of [-22, 22]) {
+        radials.push([Math.min(a, b), Math.max(a, b), z - RAD_HALF, z + RAD_HALF]);
+      }
+    }
+    for (const sz of [-1, 1]) {
+      const a = sz * (HZ[2] + ROAD_HALF);
+      const b = sz * EDGE_Z;
+      for (const x of [-25, 25]) {
+        radials.push([x - RAD_HALF, x + RAD_HALF, Math.min(a, b), Math.max(a, b)]);
+      }
+    }
+    for (const r of radials) {
+      roadSlab(r[0], r[1], r[2], r[3]);
+      kerbRun(r[0], r[2] - 0.18, r[1], r[2] - 0.18);
+      kerbRun(r[0], r[3] + 0.18, r[1], r[3] + 0.18);
+    }
+
+    // paint: a centre line down the ring and the radials, and a gutter line at every kerb
+    const PG = [];
+    const GG = [];
+    const flatP = (arr, w, d, x, z) => {
+      const g = new THREE.BoxGeometry(w, 0.012, d);
+      g.translate(x, 0.066, z);
+      arr.push(g);
+    };
+    const DASH = 2.4;
+    const STEP = 5.0;
+    for (let x = -(RING_X - RING_R); x < RING_X - RING_R; x += STEP) {
+      const skip = VX.some((v) => Math.abs(v - x) < ROAD_HALF + 2.2);
+      if (!skip) {
+        flatP(PG, DASH, 0.15, x + DASH / 2, -RING_Z);
+        flatP(PG, DASH, 0.15, x + DASH / 2, RING_Z);
+      }
+    }
+    for (let z = -(RING_Z - RING_R); z < RING_Z - RING_R; z += STEP) {
+      const skip = HZ.some((h) => Math.abs(h - z) < ROAD_HALF + 2.2);
+      if (!skip) {
+        flatP(PG, 0.15, DASH, -RING_X, z + DASH / 2);
+        flatP(PG, 0.15, DASH, RING_X, z + DASH / 2);
+      }
+    }
+    for (const r of radials) {
+      const horiz = r[1] - r[0] > r[3] - r[2];
+      if (horiz) {
+        for (let x = r[0] + 1; x < r[1] - 1; x += STEP) flatP(PG, DASH, 0.15, x + DASH / 2, (r[2] + r[3]) / 2);
+        flatP(GG, r[1] - r[0], 0.28, (r[0] + r[1]) / 2, r[2] + 0.14);
+        flatP(GG, r[1] - r[0], 0.28, (r[0] + r[1]) / 2, r[3] - 0.14);
+      } else {
+        for (let z = r[2] + 1; z < r[3] - 1; z += STEP) flatP(PG, 0.15, DASH, (r[0] + r[1]) / 2, z + DASH / 2);
+        flatP(GG, 0.28, r[3] - r[2], r[0] + 0.14, (r[2] + r[3]) / 2);
+        flatP(GG, 0.28, r[3] - r[2], r[1] - 0.14, (r[2] + r[3]) / 2);
+      }
+    }
+    const pm = new THREE.Mesh(mergeGeometries(PG, false), new THREE.MeshStandardMaterial({ color: 0xe4dac0, roughness: 0.95 }));
+    pm.receiveShadow = true;
+    scene.add(pm);
+    const gm = new THREE.Mesh(mergeGeometries(GG, false), new THREE.MeshStandardMaterial({ color: 0x736c60, roughness: 1 }));
+    gm.receiveShadow = true;
+    scene.add(gm);
+  }
+
+  // ---------------------------------------------------------------- the tunnel
+  // On the north leg of the ring, where the road runs out toward the pyramids, it dives under a
+  // sandstone ridge. Both portals are built: piers, lintel, cornice, wing walls, a dark lining and
+  // lamps inside, so you drive into a hole in the rock and come out the other side.
+  {
+    const TCX = 30;
+    const TZ = -RING_Z;
+    const TLEN = 46;
+    const THW = ROAD_HALF;
+    const TH = 5.4;
+    const x0 = TCX - TLEN / 2;
+    const x1 = TCX + TLEN / 2;
+    const rockA = mat(0xd8c19b);
+    const rockB = mat(0xc2a87e);
+    const stoneP = mat(0xe4d0a8);
+    const add = (geo, m) => {
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      return mesh;
+    };
+    // the ridge itself: three stepped masses, so the silhouette reads as rock and not a building
+    const mouthHalf = THW + 0.45;
+    add(new THREE.BoxGeometry(TLEN, 9, 30 - mouthHalf).translate((x0 + x1) / 2, 4.5, TZ - (30 + mouthHalf) / 2), rockA);
+    add(new THREE.BoxGeometry(TLEN, 9, 30 - mouthHalf).translate((x0 + x1) / 2, 4.5, TZ + (30 + mouthHalf) / 2), rockA);
+    add(new THREE.BoxGeometry(TLEN, 9 - TH, mouthHalf * 2).translate((x0 + x1) / 2, (9 + TH) / 2, TZ), rockA);
+    add(new THREE.BoxGeometry(TLEN - 6, 5, 44).translate((x0 + x1) / 2, 11.5, TZ), rockA);
+    add(new THREE.BoxGeometry(TLEN - 16, 3.5, 26).translate((x0 + x1) / 2, 15.75, TZ), rockB);
+    for (let i = 0; i < 4; i += 1) {
+      add(new THREE.BoxGeometry(TLEN - 4, 0.5, 45 - i * 3).translate((x0 + x1) / 2, 9.6 + i * 1.2, TZ), rockB);
+    }
+    // boulders at the shoulders, so the ends do not stop square
+    [[-1, 24], [1, 24], [-1, -26], [1, -26], [-1, 14], [1, -14]].forEach(([sx, dz], i) => {
+      const r = 3.2 + (i % 3) * 0.9;
+      const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), i % 2 ? rockB : rockA);
+      b.position.set((x0 + x1) / 2 + sx * (TLEN / 2 + 1.2), r * 0.55, TZ + dz);
+      b.scale.set(1, 0.8, 1.1);
+      b.castShadow = true;
+      b.receiveShadow = true;
+      scene.add(b);
+    });
+    // the portals
+    [x0, x1].forEach((px, idx) => {
+      const dir = idx === 0 ? -1 : 1;
+      add(new THREE.BoxGeometry(2.2, 9.4, 3.4).translate(px, 4.7, TZ - THW - 1.7), stoneP);
+      add(new THREE.BoxGeometry(2.2, 9.4, 3.4).translate(px, 4.7, TZ + THW + 1.7), stoneP);
+      add(new THREE.BoxGeometry(2.2, 3.2, THW * 2 + 6.8).translate(px, TH + 1.6, TZ), stoneP);
+      add(new THREE.BoxGeometry(2.8, 0.9, THW * 2 + 9.2).translate(px, TH + 3.65, TZ), rockB);
+      add(new THREE.BoxGeometry(2.4, 0.62, THW * 2 + 6.2).translate(px, TH + 0.62, TZ), rockB);
+      // wing walls running back into the ridge
+      [-1, 1].forEach((sz) => {
+        const w = new THREE.BoxGeometry(9, 7.4, 0.9);
+        w.rotateY(sz * dir * 0.5);
+        w.translate(px + dir * 3.6, 3.7, TZ + sz * (THW + 4.2));
+        add(w, rockA);
+      });
+    });
+    // the dark inside: side walls, a ceiling and a floor shadow band, unlit so it stays dark
+    const dark = new THREE.MeshBasicMaterial({ color: 0x14100c });
+    const darkGeo = [
+      new THREE.BoxGeometry(TLEN, TH, 0.4).translate((x0 + x1) / 2, TH / 2, TZ - THW - 0.2),
+      new THREE.BoxGeometry(TLEN, TH, 0.4).translate((x0 + x1) / 2, TH / 2, TZ + THW + 0.2),
+      new THREE.BoxGeometry(TLEN, 0.4, THW * 2 + 0.8).translate((x0 + x1) / 2, TH + 0.2, TZ),
+    ];
+    const inner = new THREE.Mesh(mergeGeometries(darkGeo, false), dark);
+    scene.add(inner);
+    // lamps down both walls, and a lit band on the road so the tunnel reads as used
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb35c, emissiveIntensity: 1.3, roughness: 0.4 });
+    const lampGeo = [];
+    for (let x = x0 + 5; x < x1 - 3; x += 7.5) {
+      [-1, 1].forEach((sz) => {
+        lampGeo.push(new THREE.BoxGeometry(0.5, 0.16, 0.5).translate(x, TH - 0.9, TZ + sz * (THW - 0.1)));
+      });
+    }
+    scene.add(new THREE.Mesh(mergeGeometries(lampGeo, false), lampMat));
+    // the rock is solid: he cannot walk into it from the sides, but the carriageway stays open
+    addCollider((x0 + x1) / 2, TZ - (THW + 14), TLEN, 28, 0, 12);
+    addCollider((x0 + x1) / 2, TZ + (THW + 14), TLEN, 28, 0, 12);
+    addCollider((x0 + x1) / 2, TZ - (THW + 0.4), TLEN, 0.8, 0, TH);
+    addCollider((x0 + x1) / 2, TZ + (THW + 0.4), TLEN, 0.8, 0, TH);
+  }
+
   // a tiled window grid for the plain blocks that carry the street past the last place:
   // whichever face you see down the avenue now carries openings instead of bare plaster
   let farTex = null;
@@ -1530,6 +1728,25 @@ export function buildWorld(scene) {
   const placeBoxes = [...places.values()].map((v) =>
     new THREE.Box3().setFromObject(v.group).expandByScalar(0.7)
   );
+  // and nothing may be built on the ring, on a radial or on the tunnel's ridge: those corridors
+  // are reserved before the fillers are placed, so no house ends up standing in a road
+  const roadReserve = (ax, bx, az, bz) =>
+    placeBoxes.push(new THREE.Box3(new THREE.Vector3(ax, 0, az), new THREE.Vector3(bx, 14, bz)));
+  roadReserve(-RING_X - 9, RING_X + 9, -RING_Z - 9, -RING_Z + 9);
+  roadReserve(-RING_X - 9, RING_X + 9, RING_Z - 9, RING_Z + 9);
+  roadReserve(-RING_X - 9, -RING_X + 9, -RING_Z - 9, RING_Z + 9);
+  roadReserve(RING_X - 9, RING_X + 9, -RING_Z - 9, RING_Z + 9);
+  roadReserve(6, 54, -RING_Z - 32, -RING_Z + 32);
+  for (const sx of [-1, 1]) {
+    for (const z of [-22, 22]) {
+      roadReserve(Math.min(sx * (VX[2] + ROAD_HALF), sx * EDGE_X) - 3, Math.max(sx * (VX[2] + ROAD_HALF), sx * EDGE_X) + 3, z - RAD_HALF - 3, z + RAD_HALF + 3);
+    }
+  }
+  for (const sz of [-1, 1]) {
+    for (const x of [-25, 25]) {
+      roadReserve(x - RAD_HALF - 3, x + RAD_HALF + 3, Math.min(sz * (HZ[2] + ROAD_HALF), sz * EDGE_Z) - 3, Math.max(sz * (HZ[2] + ROAD_HALF), sz * EDGE_Z) + 3);
+    }
+  }
   // the villa's plot is ground the player walks on: the wall, the pool and the house stand in
   // it, so no filler block may be planted between its gate and its house either
   {
