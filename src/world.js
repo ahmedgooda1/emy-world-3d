@@ -121,7 +121,7 @@ const CFG = {
   wed: { w: 20, d: 16, h: 5, color: 0xe6d6b8, kind: 'garden', open: true, plot: 22 },
   flat: { w: 13, d: 11, h: 14, color: 0xd8c8ac, kind: 'tower' },
   train: { w: 24, d: 16, h: 11, color: 0xe2d3b6, kind: 'hall' },
-  airport: { w: 28, d: 18, h: 11, color: 0xded2c0, kind: 'hall' },
+  airport: { w: 28, d: 18, h: 11, color: 0xded2c0, kind: 'hall', style: 'airport' },
 };
 
 function windowMaterial(w, h, tint) {
@@ -1202,14 +1202,35 @@ export function buildWorld(scene) {
         break;
       }
       case 'gas': {
-        const canopy = box(12, 0.5, 8, 0xf2e6ca);
-        canopy.position.set(0, 4.6, 0);
-        group.add(canopy);
-        [-3, 3].forEach((x) => {
-          const pump = box(0.9, 1.8, 0.6, 0xd65c80);
-          pump.position.set(x, 0.9, 0);
-          group.add(pump);
+        // the canopy and the pumps stood at the middle of the block, behind the frontage, so a
+        // player only ever saw a shop with a petrol sign. The forecourt goes in front of the
+        // wall, where a station actually has it.
+        const fz = d / 2 + 1.2;
+        const can = box(11, 0.42, 4.6, 0xf2e6ca);
+        can.position.set(0, 4.5, fz);
+        group.add(can);
+        const band = box(11.1, 0.62, 0.3, 0xc94f6d);
+        band.position.set(0, 5.0, fz + 2.2);
+        group.add(band);
+        [[-4.6, -1.7], [4.6, -1.7], [-4.6, 1.7], [4.6, 1.7]].forEach(([x, z]) => {
+          const col = box(0.26, 4.3, 0.26, 0xe8d9b8);
+          col.position.set(x, 2.15, fz + z);
+          group.add(col);
         });
+        [-2.2, 2.2].forEach((x) => {
+          const pump = box(0.9, 1.7, 0.6, 0xd65c80);
+          pump.position.set(x, 0.85, fz);
+          group.add(pump);
+          const head = box(1.1, 0.3, 0.78, 0xf2e6ca);
+          head.position.set(x, 1.86, fz);
+          group.add(head);
+        });
+        const totem = box(0.9, 4.2, 0.5, 0x2b1b3a);
+        totem.position.set(-(w / 2 - 1.0), 2.1, fz + 1.9);
+        group.add(totem);
+        const totemFace = box(0.68, 1.5, 0.08, 0xe2b25f);
+        totemFace.position.set(-(w / 2 - 1.0), 3.2, fz + 2.16);
+        group.add(totemFace);
         break;
       }
       case 'garden': {
@@ -1261,10 +1282,61 @@ export function buildWorld(scene) {
         break;
       }
       case 'hall': {
-        const roof = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, w * 0.9, 16, 1, true, 0, Math.PI), mat(0xe8dcc0, { side: THREE.DoubleSide }));
+        // the vault used to sit at 0.8h in the middle of the block, so from the pavement there
+        // was no vault at all - just another painted wall. Raised onto the roof line it crowns
+        // the frontage and is the first thing you see coming down the street.
+        const vr = 5.2;
+        const roof = new THREE.Mesh(new THREE.CylinderGeometry(vr, vr, w * 0.86, 18, 1, true, 0, Math.PI), mat(0xe8dcc0, { side: THREE.DoubleSide }));
         roof.rotation.z = Math.PI / 2;
-        roof.position.set(0, h * 0.8, 0);
+        roof.position.set(0, h - 0.4, 0);
         group.add(roof);
+        [-1, 1].forEach((s) => {
+          const end = new THREE.Mesh(new THREE.CircleGeometry(vr, 18, 0, Math.PI), mat(0xe8dcc0));
+          end.rotation.y = (s * Math.PI) / 2;
+          end.position.set((s * w * 0.86) / 2, h - 0.4, 0);
+          group.add(end);
+        });
+        if (cfg.style === 'airport') {
+          // a terminal says so with the tower on the skyline behind the vault
+          const tx = w * 0.34;
+          const tz = -d * 0.2;
+          const shaft = box(3.4, h + 7.6, 3.4, 0xe4d8c2);
+          shaft.position.set(tx, (h + 7.6) / 2, tz);
+          group.add(shaft);
+          const collar = box(4.4, 0.5, 4.4, 0xd8c9ad);
+          collar.position.set(tx, h + 7.6, tz);
+          group.add(collar);
+          const cab = box(5.4, 2.6, 5.4, 0x2f4a55);
+          cab.position.set(tx, h + 9.2, tz);
+          group.add(cab);
+          const cabLip = box(6.0, 0.34, 6.0, 0xe8dcc0);
+          cabLip.position.set(tx, h + 10.6, tz);
+          group.add(cabLip);
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 8), mat(0x8c8377));
+          mast.position.set(tx, h + 12.4, tz);
+          group.add(mast);
+        } else {
+          // a station says so with the clock over the doors and a canopy on iron columns
+          const clockRim = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.34, 20), mat(0x2b1b3a));
+          clockRim.rotation.x = Math.PI / 2;
+          clockRim.position.set(0, h * 0.62, d / 2 + 0.16);
+          group.add(clockRim);
+          const face = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 0.12, 20), mat(0xf7f0dc));
+          face.rotation.x = Math.PI / 2;
+          face.position.set(0, h * 0.62, d / 2 + 0.34);
+          group.add(face);
+          const hand = box(0.1, 0.86, 0.08, 0x2b1b3a);
+          hand.position.set(0, h * 0.62 + 0.3, d / 2 + 0.42);
+          group.add(hand);
+          const can = box(w * 0.72, 0.26, 3.4, 0xe8dcc0);
+          can.position.set(0, 4.5, d / 2 + 1.5);
+          group.add(can);
+          [-1, 1].forEach((sx) => {
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.4, 10), mat(0x3a3a3f));
+            col.position.set(sx * (w * 0.36 - 0.5), 2.2, d / 2 + 2.6);
+            group.add(col);
+          });
+        }
         break;
       }
       default:
