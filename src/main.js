@@ -1591,7 +1591,7 @@ function updateStreet(dt) {
       emy.play('idle');
     } else if (dist > 0.35) {
       const edir = toGoal.normalize();
-      const espeed = Math.min(speed * 1.15, 6.2);
+      const espeed = Math.min(moveSpeed * 1.15, 6.2);
       moveCharacter(emy, edir, espeed, dt, world.colliders, world.heightAt);
       emy.play(running ? 'run' : 'walk');
       emy.mixer.timeScale = emy.current === 'run' ? 1.05 : 0.95 + Math.min(mag, 1) * 0.35;
