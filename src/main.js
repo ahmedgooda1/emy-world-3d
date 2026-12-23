@@ -146,17 +146,18 @@ const dayNight = createDayNight({ scene, sun, hemi, fill, bounce, sky, sunDisc, 
 const skyline = new THREE.Group();
 const farMat = new THREE.MeshBasicMaterial({ color: 0x7d5a52, fog: true });
 const farMat2 = new THREE.MeshBasicMaterial({ color: 0x66453f, fog: true });
-for (let i = 0; i < 120; i++) {
-  const a = (i / 120) * Math.PI * 2 + 0.11;
+for (let i = 0; i < 176; i++) {
+  const a = (i / 176) * Math.PI * 2 + 0.11;
   // keep the ring out of the street corridor: the avenue ends in its own receding blocks,
   // not on a single silhouette slab standing across the road
   if (Math.abs(Math.sin(a)) < 0.2) continue;
   // three staggered depths, so the horizon steps back in layers instead of standing as one wall
-  const r = 260 + ((i * 29) % 9) * 18;
-  const hgt = 8 + ((i * 37) % 22);
-  const bw = 9 + ((i * 13) % 16);
+  // the blocks touch, so the horizon reads as a city edge and not as boxes floating on sand
+  const r = 300 + ((i * 29) % 5) * 14;
+  const hgt = 12 + ((i * 37) % 24);
+  const bw = 18 + ((i * 13) % 10);
   const b = new THREE.Mesh(new THREE.BoxGeometry(bw, hgt, bw), i % 3 === 0 ? farMat2 : farMat);
-  b.position.set(Math.cos(a) * r, hgt / 2 - 1.5, Math.sin(a) * r);
+  b.position.set(Math.cos(a) * r, hgt / 2 - 2, Math.sin(a) * r);
   b.rotation.y = -a;
   skyline.add(b);
   if (i % 7 === 0) {

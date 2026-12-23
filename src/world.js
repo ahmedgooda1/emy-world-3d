@@ -117,7 +117,7 @@ const CFG = {
   zoo: { w: 24, d: 18, h: 5, color: 0xd6c6a4, kind: 'zoo', open: true, plot: 26 },
   station: { w: 16, d: 14, h: 6, color: 0xcfc6b4, kind: 'gas', open: true, plot: 20 },
   bday: { w: 13, d: 11, h: 7, color: 0xe8cdb4, kind: 'generic' },
-  tower: { w: 12, d: 12, h: 40, color: 0xe0d2b6, kind: 'cairoTower' },
+  tower: { w: 12, d: 12, h: 11, color: 0xe0d2b6, kind: 'cairoTower' },
   wed: { w: 20, d: 16, h: 5, color: 0xe6d6b8, kind: 'garden', open: true, plot: 22 },
   flat: { w: 13, d: 11, h: 14, color: 0xd8c8ac, kind: 'tower' },
   train: { w: 24, d: 16, h: 11, color: 0xe2d3b6, kind: 'hall' },
@@ -234,9 +234,15 @@ export function buildWorld(scene) {
   const animated = [];
 
   // ground
+  // the ground runs well past the skyline ring, so the distant city stands on sand and not on
+  // the edge of the world
+  const groundTex = sandTexture().clone();
+  groundTex.needsUpdate = true;
+  groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
+  groundTex.repeat.set(78, 78);
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(900, 900),
-    new THREE.MeshStandardMaterial({ color: PALETTE.sand, map: sandTexture(), roughness: 1 })
+    new THREE.PlaneGeometry(1760, 1760),
+    new THREE.MeshStandardMaterial({ color: PALETTE.sand, map: groundTex, roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.name = 'ground';
@@ -825,16 +831,59 @@ export function buildWorld(scene) {
         break;
       }
       case 'museum': {
+        // A portico, not a row of poles: the columns stand on a stylobate, carry an architrave
+        // and a frieze, and the whole thing is roofed back to the wall with a gable over it.
+        // Standing on the pavement you read a temple front, which is what the museum is.
         for (let i = 0; i < 4; i++) {
           const step = box(w * 0.9 - i * 1.6, 0.3, 1.4, 0xf0e3c6);
           step.position.set(0, 0.15 + i * 0.3, d / 2 + 1.6 - i * 1.2);
           group.add(step);
         }
+        const pz = d / 2 + 0.9;
+        const pH = h * 0.62;                       // column height
+        const y0 = 2.1;                            // top of the stylobate
+        const stylo = box(w * 0.88, y0, 3.2, 0xeee0c2);
+        stylo.position.set(0, y0 / 2, pz);
+        group.add(stylo);
+        const colX = (i) => -w * 0.36 + i * (w * 0.72) / 5;
         for (let i = 0; i < 6; i++) {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, h * 0.8, 10), mat(0xf2e6ca));
-          col.position.set(-w * 0.36 + i * (w * 0.72) / 5, h * 0.4, d / 2 + 0.9);
+          const x = colX(i);
+          const base = box(1.26, 0.3, 1.26, 0xf0e3c6);
+          base.position.set(x, y0 + 0.15, pz);
+          group.add(base);
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.52, pH, 12), mat(0xf2e6ca));
+          col.position.set(x, y0 + 0.3 + pH / 2, pz);
+          col.castShadow = true;
           group.add(col);
+          const cap = box(1.18, 0.34, 1.18, 0xf0e3c6);
+          cap.position.set(x, y0 + 0.3 + pH + 0.17, pz);
+          group.add(cap);
         }
+        const topY = y0 + 0.3 + pH + 0.34;
+        // architrave, frieze and cornice: three standing bands, each proud of the one below
+        const arch = box(w * 0.84, 0.62, 1.5, 0xf4e8cc);
+        arch.position.set(0, topY + 0.31, pz);
+        group.add(arch);
+        const frieze = box(w * 0.82, 0.5, 1.34, 0xe6d5b2);
+        frieze.position.set(0, topY + 0.87, pz);
+        group.add(frieze);
+        const cor = box(w * 0.9, 0.24, 1.74, 0xf4e8cc);
+        cor.position.set(0, topY + 1.24, pz);
+        group.add(cor);
+        // the portico roof runs back to the wall, so the columns hold something up
+        const proof = box(w * 0.88, 0.36, 3.4, 0xefe2c4);
+        proof.position.set(0, topY + 1.54, d / 2 + 0.1);
+        group.add(proof);
+        // the gable: a solid attic and two slopes on top of it
+        const attic = box(w * 0.86, 1.5, 3.0, 0xf4e8cc);
+        attic.position.set(0, topY + 2.47, d / 2 + 0.2);
+        group.add(attic);
+        [-1, 1].forEach((s) => {
+          const slope = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.26, 3.1), mat(0xe6d5b2));
+          slope.position.set(s * w * 0.2, topY + 3.5, d / 2 + 0.2);
+          slope.rotation.z = s * -0.34;
+          group.add(slope);
+        });
         break;
       }
       case 'pyramids': {
@@ -848,39 +897,116 @@ export function buildWorld(scene) {
         break;
       }
       case 'mosque': {
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(4.4, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xe9dcc0));
-        dome.position.set(0, h, 0);
+        // A mosque has to be a mosque from the pavement, not from a drone. The dome comes
+        // forward over the frontage on a drum, the two minarets stand at the front corners of
+        // the block where a player sees them flanking the door, and the entrance is a portal
+        // with a stone frame and a deep arch, not a window bay.
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.5, 2.6, 16), mat(0xefe3c8));
+        drum.position.set(0, h + 1.3, -1.2);
+        drum.castShadow = true;
+        group.add(drum);
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(4.45, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xe9dcc0));
+        dome.position.set(0, h + 2.6, -1.2);
+        dome.castShadow = true;
         group.add(dome);
-        const finial = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.6, 8), mat(PALETTE.gold));
-        finial.position.set(0, h + 4.7, 0);
+        const finial = new THREE.Mesh(new THREE.ConeGeometry(0.26, 1.8, 8), mat(PALETTE.gold));
+        finial.position.set(0, h + 2.6 + 4.6, -1.2);
         group.add(finial);
+        const mz = d / 2 - 0.1;
         [-1, 1].forEach((s) => {
-          const minaret = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 16, 8), mat(0xece0c4));
-          minaret.position.set(s * (w / 2 + 1.2), 8, d / 2 - 1);
-          group.add(minaret);
-          const cap = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.8, 8), mat(PALETTE.gold));
-          cap.position.set(s * (w / 2 + 1.2), 16.8, d / 2 - 1);
+          const mx = s * (w / 2 - 0.4);
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.82, 17.5, 10), mat(0xece0c4));
+          shaft.position.set(mx, 8.75, mz);
+          shaft.castShadow = true;
+          group.add(shaft);
+          const balcony = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.42, 12), mat(0xe4d4b2));
+          balcony.position.set(mx, 11.6, mz);
+          group.add(balcony);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.2, 10), mat(PALETTE.gold));
+          cap.position.set(mx, 18.6, mz);
           group.add(cap);
         });
+        // the portal: a framed opening standing proud of the plaster, with a dark reveal
+        const pw = 4.4;
+        const ph = 6.0;
+        const surround = box(pw + 1.5, ph + 1.0, 0.66, 0xe8d9b8);
+        surround.position.set(0, (ph + 1.0) / 2, d / 2 + 0.28);
+        group.add(surround);
+        const opening = box(pw, ph, 0.42, 0x1b2620);
+        opening.position.set(0, ph / 2, d / 2 + 0.62);
+        group.add(opening);
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(pw / 2, pw / 2, 0.42, 16, 1, false, 0, Math.PI), mat(0x1b2620));
+        head.rotation.x = Math.PI / 2;
+        head.rotation.z = Math.PI;
+        head.position.set(0, ph, d / 2 + 0.62);
+        group.add(head);
+        const keystone = box(0.9, 1.2, 0.72, 0xf0e3c6);
+        keystone.position.set(0, ph + 0.35, d / 2 + 0.3);
+        group.add(keystone);
         break;
       }
       case 'arches': {
+        // the university's arcade: piers carrying a real entablature and a parapet, with the
+        // wall of the hall set behind them and an arched opening in the middle of it
+        const az = d / 2 + 1.0;
+        const aH = h * 0.66;
         for (let i = 0; i < 5; i++) {
-          const arch = box(1.0, h * 0.7, 1.0, 0xf2e6ca);
-          arch.position.set(-w * 0.36 + i * (w * 0.72) / 4, h * 0.35, d / 2 + 1.0);
-          group.add(arch);
+          const x = -w * 0.36 + i * (w * 0.72) / 4;
+          const pier = box(1.05, aH, 1.05, 0xf2e6ca);
+          pier.position.set(x, aH / 2, az);
+          group.add(pier);
+          const cap = box(1.34, 0.26, 1.34, 0xe8d9b8);
+          cap.position.set(x, aH + 0.13, az);
+          group.add(cap);
         }
+        const wall = box(w * 0.82, aH, 0.42, 0xe9dcc0);
+        wall.position.set(0, aH / 2, az - 0.72);
+        group.add(wall);
+        const door = box(3.4, 3.2, 0.5, 0x2a2018);
+        door.position.set(0, 1.6, az - 0.66);
+        group.add(door);
+        const frame = box(4.2, 0.5, 0.6, 0xe8d9b8);
+        frame.position.set(0, 3.45, az - 0.66);
+        group.add(frame);
+        // entablature spanning the piers, then a cornice and a parapet
+        const ent = box(w * 0.84, 0.72, 1.4, 0xf4e8cc);
+        ent.position.set(0, aH + 0.62, az);
+        group.add(ent);
+        const corn = box(w * 0.9, 0.26, 1.7, 0xe8d9b8);
+        corn.position.set(0, aH + 1.11, az);
+        group.add(corn);
+        const par = box(w * 0.84, 0.85, 0.5, 0xf2e6ca);
+        par.position.set(0, aH + 1.66, az);
+        group.add(par);
         break;
       }
       case 'cairoTower': {
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 40, 12), mat(0xe6d9bd));
-        shaft.position.y = 20;
+        // the shaft was buried inside a 40 m box, so from the street the tower was a block.
+        // The block is now its podium; the shaft rises clear of it and the pod sits above the
+        // rooftops, which is the only way a tower reads from the pavement.
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 3.4, 34, 14), mat(0xe6d9bd));
+        shaft.position.y = 17;
+        shaft.castShadow = true;
         group.add(shaft);
-        const pod = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 3.4, 3.2, 12), mat(0xf0e4c8));
-        pod.position.y = 33;
+        // a ring of piers round the foot, so the base is not a bare cylinder on the pavement
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const leg = box(0.7, 6.4, 0.7, 0xf0e4c8);
+          leg.position.set(Math.cos(a) * 3.6, 3.2, Math.sin(a) * 3.6);
+          group.add(leg);
+        }
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.6, 16), mat(0xf0e4c8));
+        ring.position.y = 6.6;
+        group.add(ring);
+        const pod = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 3.5, 3.4, 16), mat(0xf0e4c8));
+        pod.position.y = 29;
+        pod.castShadow = true;
         group.add(pod);
-        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.2, 8, 8), mat(PALETTE.gold));
-        top.position.y = 39;
+        const podRing = new THREE.Mesh(new THREE.CylinderGeometry(5.0, 5.0, 0.35, 16), mat(0xd9c9a6));
+        podRing.position.y = 31;
+        group.add(podRing);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.1, 9, 8), mat(PALETTE.gold));
+        top.position.y = 36;
         group.add(top);
         break;
       }
@@ -1069,6 +1195,43 @@ export function buildWorld(scene) {
           chair.position.set(-6 + i * 4, 0.55, 5);
           group.add(chair);
         }
+        break;
+      }
+      case 'mall': {
+        // a mall says so with glass and a fascia band, not with an awning over a doorway
+        const gw = Math.min(w - 1.4, 13);
+        const gz = d / 2 + 0.06;
+        const glass = box(gw, 3.6, 0.12, 0x1d2a33);
+        glass.position.set(0, 2.3, gz);
+        group.add(glass);
+        const bays = Math.max(3, Math.round(gw / 1.4));
+        for (let m = 1; m < bays; m++) {
+          const mull = box(0.12, 3.6, 0.26, 0x3a2c1e);
+          mull.position.set(-gw / 2 + (gw / bays) * m, 2.3, gz + 0.06);
+          group.add(mull);
+        }
+        const transom = box(gw, 0.14, 0.26, 0x3a2c1e);
+        transom.position.set(0, 3.3, gz + 0.06);
+        group.add(transom);
+        const riser = box(gw, 0.5, 0.3, 0xc2a87e);
+        riser.position.set(0, 0.25, gz + 0.04);
+        group.add(riser);
+        // the fascia band, deep and standing proud, with the name across it
+        const fascia = box(w * 0.94, 1.1, 0.4, 0x2b1b3a);
+        fascia.position.set(0, 4.75, gz + 0.14);
+        group.add(fascia);
+        const trim = box(w * 0.94, 0.1, 0.3, 0xe2b25f);
+        trim.position.set(0, 4.2, gz + 0.1);
+        group.add(trim);
+        // a flat canopy over the doors, carried on two columns out on the pavement
+        const can = box(gw + 1.6, 0.24, 3.0, 0xf0e3c6);
+        can.position.set(0, 4.0, d / 2 + 1.5);
+        group.add(can);
+        [-1, 1].forEach((sx) => {
+          const col = box(0.26, 3.9, 0.26, 0xe8d9b8);
+          col.position.set(sx * (gw / 2 + 0.3), 1.95, d / 2 + 2.6);
+          group.add(col);
+        });
         break;
       }
       case 'hall': {
@@ -1456,7 +1619,7 @@ export function buildWorld(scene) {
       });
     });
     // the dark inside: side walls, a ceiling and a floor shadow band, unlit so it stays dark
-    const dark = new THREE.MeshBasicMaterial({ color: 0x14100c });
+    const dark = new THREE.MeshBasicMaterial({ color: 0x14100c, side: THREE.DoubleSide });
     const darkGeo = [
       new THREE.BoxGeometry(TLEN, TH, 0.4).translate((x0 + x1) / 2, TH / 2, TZ - THW - 0.2),
       new THREE.BoxGeometry(TLEN, TH, 0.4).translate((x0 + x1) / 2, TH / 2, TZ + THW + 0.2),
