@@ -1717,7 +1717,9 @@ export function buildWorld(scene) {
       });
     });
     // the dark inside: side walls, a ceiling and a floor shadow band, unlit so it stays dark
-    const dark = new THREE.MeshBasicMaterial({ color: 0x14100c, side: THREE.DoubleSide });
+    // dark enough to read as a bore, light enough that the walls and the ceiling have a shape
+    // instead of being a black void with lamps floating in it
+    const dark = new THREE.MeshBasicMaterial({ color: 0x2e2620, side: THREE.DoubleSide });
     const darkGeo = [
       new THREE.BoxGeometry(TLEN, TH, 0.4).translate((x0 + x1) / 2, TH / 2, TZ - THW - 0.2),
       new THREE.BoxGeometry(TLEN, TH, 0.4).translate((x0 + x1) / 2, TH / 2, TZ + THW + 0.2),
@@ -1734,6 +1736,14 @@ export function buildWorld(scene) {
       });
     }
     scene.add(new THREE.Mesh(mergeGeometries(lampGeo, false), lampMat));
+    // the carriageway inside is out of the sun: without this the road stayed bright tan all the
+    // way through and the bore read as a painted black wall over a sunlit street
+    const shade = new THREE.Mesh(
+      new THREE.BoxGeometry(TLEN - 2, 0.02, THW * 2),
+      new THREE.MeshBasicMaterial({ color: 0x2a231c, transparent: true, opacity: 0.82 })
+    );
+    shade.position.set((x0 + x1) / 2, 0.075, TZ);
+    scene.add(shade);
     // the rock is solid: he cannot walk into it from the sides, but the carriageway stays open
     addCollider((x0 + x1) / 2, TZ - (THW + 14), TLEN, 28, 0, 12);
     addCollider((x0 + x1) / 2, TZ + (THW + 14), TLEN, 28, 0, 12);

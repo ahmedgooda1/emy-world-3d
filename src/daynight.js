@@ -10,22 +10,22 @@ import * as THREE from 'three';
 export const START_HOUR = 11.4;
 
 const FIXED = {
-  sky: [0x2a6bb4, 0x6f9fd0, 0xb9d2e4, 0xe6eef2],
-  fog: 0xdde8ee,
-  fogNear: 130,
-  fogFar: 620,
-  sun: 0xfff5e2,
-  sunI: 2.65,
-  hemiSky: 0xb9d2ea,
-  hemiGround: 0x9a886c,
-  hemiI: 1.95,
-  fill: 0.45,
-  bounce: 0.85,
+  sky: [0x3f86c6, 0x86b4dc, 0xc6dcea, 0xeaf2f4],
+  fog: 0xe2ecf2,
+  fogNear: 140,
+  fogFar: 640,
+  sun: 0xfff6e6,
+  sunI: 2.7,
+  hemiSky: 0xcfe0f0,
+  hemiGround: 0xa08b6e,
+  hemiI: 2.0,
+  fill: 0.5,
+  bounce: 0.9,
   disc: 0xffffff,
   discO: 0.5,
   haze: 0xfff2d6,
   hazeO: 0.05,
-  exp: 1.1,
+  exp: 1.12,
   plate: 0xffffff,
 };
 
@@ -42,8 +42,9 @@ export function createDayNight({ scene, sun, hemi, fill, bounce, sky, sunDisc, s
     scene.fog.far = FIXED.fogFar;
     scene.background.setHex(FIXED.fog);
 
-    // the sun stands high and a little to the south-east: short shadows, every front lit
-    sunDir.set(-0.34, 0.9, -0.62).normalize();
+    // the sun stands high and in front of the fronts: every facade that faces the street is in
+    // direct light, the shadows fall behind the blocks and stay short, and the street is bright
+    sunDir.set(0.22, 0.9, 0.4).normalize();
     sun.color.setHex(FIXED.sun);
     sun.intensity = FIXED.sunI;
     hemi.color.setHex(FIXED.hemiSky);
