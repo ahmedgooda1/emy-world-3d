@@ -101,10 +101,10 @@ html, body {
 
 .joy-base {
   position: fixed;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
-  right: 24px;
-  width: 128px;
-  height: 128px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  right: 18px;
+  width: 168px;
+  height: 168px;
   border-radius: 50%;
   background: rgba(43, 27, 58, 0.42);
   border: 2px solid rgba(255, 217, 138, 0.5);
@@ -114,9 +114,9 @@ html, body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 56px;
-  height: 56px;
-  margin: -28px 0 0 -28px;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
   border-radius: 50%;
   background: rgba(255, 217, 138, 0.9);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);

@@ -641,7 +641,7 @@ const joyBase = el('joyBase');
 const joyKnob = el('joyKnob');
 let joyId = null;
 let joyCenter = { x: 0, y: 0 };
-const JOY_MAX = 46;
+const JOY_MAX = 62; // the ring is bigger, so his thumb has room before it hits the rim
 
 function setKnob(dx, dy) {
   joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
@@ -674,7 +674,7 @@ function endJoy(e) {
 joyBase.addEventListener('pointerup', endJoy);
 joyBase.addEventListener('pointercancel', endJoy);
 
-const JOY_DEAD = 7; // a thumb rests with a few pixels of wobble; that must not be a push
+const JOY_DEAD = 14; // a thumb rests with a few pixels of wobble; that must not be a push
 function moveJoy(e) {
   let dx = e.clientX - joyCenter.x;
   let dy = e.clientY - joyCenter.y;
@@ -1455,6 +1455,7 @@ function checkChapters() {
 const tmpDir = new THREE.Vector3();
 const moveDir = new THREE.Vector3(0, 0, 1);
 let moveSpeed = 0;
+let lastDryToast = 0;
 let lastStickAng = null;
 let emyLineIdx = 0;
 let emyLineTimer = 0;
@@ -1464,7 +1465,8 @@ function readInput() {
   let ix = input.x;
   let iy = input.y;
   let mag = Math.hypot(ix, iy);
-  if (mag < 0.12) {
+  // nothing moves until the stick is a quarter of the way out: a resting thumb is not a walk
+  if (mag < 0.26) {
     ix = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     iy = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
     mag = Math.hypot(ix, iy);
@@ -1517,7 +1519,10 @@ function updateStreet(dt) {
     cam.yaw = car.state.heading + Math.PI;
     setAction('انزل', () => toggleDrive());
     el('hornBtn').classList.remove('hidden');
-    if (state.fuel <= 0.01) toast('العربية مافيهاش بنزين', 2600);
+    if (state.fuel <= 0.01 && performance.now() - lastDryToast > 6000) {
+      lastDryToast = performance.now();
+      toast('العربية مافيهاش بنزين', 2600);
+    }
     return;
   }
 
@@ -1533,7 +1538,15 @@ function updateStreet(dt) {
     // and the character walked off in a direction he never asked for. Re-latching on a change of
     // direction gives him: push up walks where he is looking, keep holding walks straight even
     // though the camera swings, push another way turns him that way from where the camera is now.
-    const stickAng = Math.atan2(nx, ny);
+    // his thumb wanders a few degrees either side of the way he means to go, and that was the
+    // drift he felt. A push within 13 degrees of one of the eight clean directions is taken as
+    // that direction, so a walk is a straight line and the diagonals are really 45 degrees.
+    const rawAng = Math.atan2(nx, ny);
+    const SNAP = Math.PI / 4;
+    const nearest = Math.round(rawAng / SNAP) * SNAP;
+    const stickAng = Math.abs(rawAng - nearest) < 0.227 ? nearest : rawAng;
+    const snx = Math.sin(stickAng);
+    const sny = Math.cos(stickAng);
     if (lastStickAng === null) {
       inputYaw = cam.yaw;
     } else {
@@ -1546,7 +1559,7 @@ function updateStreet(dt) {
     if (inputYaw === null) inputYaw = cam.yaw;
     const forward = new THREE.Vector3(-Math.sin(inputYaw), 0, -Math.cos(inputYaw));
     const right = new THREE.Vector3(Math.cos(inputYaw), 0, -Math.sin(inputYaw));
-    tmpDir.copy(forward).multiplyScalar(ny).add(right.multiplyScalar(nx)).normalize();
+    tmpDir.copy(forward).multiplyScalar(sny).add(right.multiplyScalar(snx)).normalize();
     // the heading he is asking for eases in, so the first frame of a push is not a snap
     if (moveDir.lengthSq() < 0.01) moveDir.copy(tmpDir);
     else moveDir.lerp(tmpDir, Math.min(1, dt * 13)).normalize();
@@ -1555,8 +1568,10 @@ function updateStreet(dt) {
     inputYaw = null;
   }
 
-  running = mag > 0.86 || keys.has('shift');
-  const wantSpeed = moving ? (running ? 5.2 : 2.3) * Math.min(1, mag / 0.55) : 0;
+  running = mag > 0.9 || keys.has('shift');
+  // a light push is a careful step, not a jog: the ramp starts at 30% of the walk
+  const push = THREE.MathUtils.clamp((mag - 0.26) / 0.62, 0, 1);
+  const wantSpeed = moving ? (running ? 4.5 : 2.0) * (0.3 + 0.7 * push) : 0;
   // ease in and out: no instant full speed, and no dead stop that reads as a slide
   moveSpeed += (wantSpeed - moveSpeed) * Math.min(1, dt * (wantSpeed > moveSpeed ? 11 : 15));
   if (moveSpeed < 0.04) moveSpeed = 0;
@@ -1567,11 +1582,9 @@ function updateStreet(dt) {
     player.mixer.timeScale = THREE.MathUtils.clamp(moveSpeed / (moveSpeed > 3.4 ? 3.23 : 1.60), 0.6, 1.9);
     walked += moveSpeed * dt;
 
-    // the camera follows him: it swings in behind his heading on its own, fast enough to keep up
-    // with a turn, and it only holds off for a moment after he drags it by hand
-    if (performance.now() / 1000 - lastDragAt > 0.9) {
-      cam.yaw = lerpAngle(cam.yaw, player.root.rotation.y + Math.PI, Math.min(1, dt * 4.2));
-    }
+    // the camera no longer swings in behind him while he walks. It swam under his thumb, and
+    // because "up" is read against the camera, every swing turned a straight push into a curve.
+    // Now the yaw only changes when he drags it, so a direction means one thing the whole way.
 
     // Emy follows a step behind and to the side
     // she walks a step behind and to the side. The side offset was 0.7, which put her on the
@@ -1791,6 +1804,17 @@ function updateInterior(dt) {
       setAction('اركب الفلوكة', () => startRide());
     } else {
       setAction(place.hotspotLabel, () => {
+        // the pump said «عبّي بنزين» and only paid out coins, so he filled up, walked to the car
+        // and it was still dry. The station's own button fills the tank, and says so.
+        if (place.id === 'station') {
+          state.fuel = 100;
+          car.state.fuel = 100;
+          refreshHud();
+          sound.pickup(1);
+          toast('التانك مليان — العربية جاهزة تمشي', 3200);
+          saveGame();
+          return;
+        }
         state.coins += 2;
         state.love += 1;
         refreshHud();
@@ -1931,7 +1955,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, world,
+window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, get moveDir() { return moveDir; }, get moveSpeed() { return moveSpeed; }, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, world,
   get driving() { return driving; },
   get room() { return activeInterior; }, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 

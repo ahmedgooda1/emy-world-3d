@@ -2794,13 +2794,13 @@ export function buildWorld(scene) {
 
   // the street after dark: the lamps actually light their own patch of pavement, and their
   // glass burns brighter. Driven by the hour, so it costs nothing during the day.
-  let nightAmt = 0;
+  let nightAmt = -1; // -1 so the first setNight() applies: the lamps are built at night strength
   function setNight(f) {
     const n = Math.max(0, Math.min(1, f));
     if (Math.abs(n - nightAmt) < 0.01) return;
     nightAmt = n;
     for (const pool of lampPools) pool.material.opacity = 0.10 + n * 0.5;
-    for (const gl of lampGlasses) gl.material.emissiveIntensity = 1.15 + n * 1.6;
+    for (const gl of lampGlasses) gl.material.emissiveIntensity = 0.7 + n * 2.1;
   }
 
   // debug hooks: the collider list with each place's footprint, so a stray box inside a plot can
