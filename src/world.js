@@ -927,22 +927,48 @@ export function buildWorld(scene) {
           group.add(cap);
         });
         // the portal: a framed opening standing proud of the plaster, with a dark reveal
-        const pw = 4.4;
-        const ph = 6.0;
-        const surround = box(pw + 1.5, ph + 1.0, 0.66, 0xe8d9b8);
-        surround.position.set(0, (ph + 1.0) / 2, d / 2 + 0.28);
+        const pw = 3.8;
+        const ph = 4.6;                       // height of the straight jambs
+        const springY = ph;                   // where the arch springs
+        const r = pw / 2;
+        const fz = d / 2 + 0.34;
+        // the surround: jambs and spandrel, with the arched head cut out of it by the void below
+        const surround = box(pw + 1.6, springY + 0.6, 0.66, 0xe8d9b8);
+        surround.position.set(0, (springY + 0.6) / 2, fz);
         group.add(surround);
-        const opening = box(pw, ph, 0.42, 0x1b2620);
-        opening.position.set(0, ph / 2, d / 2 + 0.62);
-        group.add(opening);
-        const head = new THREE.Mesh(new THREE.CylinderGeometry(pw / 2, pw / 2, 0.42, 16, 1, false, 0, Math.PI), mat(0x1b2620));
-        head.rotation.x = Math.PI / 2;
-        head.rotation.z = Math.PI;
-        head.position.set(0, ph, d / 2 + 0.62);
-        group.add(head);
-        const keystone = box(0.9, 1.2, 0.72, 0xf0e3c6);
-        keystone.position.set(0, ph + 0.35, d / 2 + 0.3);
+        const spandrel = box(pw + 1.6, 1.6, 0.66, 0xe8d9b8);
+        spandrel.position.set(0, springY + r + 0.8, fz);
+        group.add(spandrel);
+        // the void: jambs and a semicircular head, both as dark panels set back inside
+        const voidJamb = box(pw, springY, 0.42, 0x1b2620);
+        voidJamb.position.set(0, springY / 2, fz + 0.3);
+        group.add(voidJamb);
+        // the arch head as real voussoirs, each a block turned to the radius: a ring of stone
+        // over the opening with the dark of the door behind it
+        const NV = 9;
+        for (let v = 0; v < NV; v++) {
+          const a = Math.PI * (v + 0.5) / NV;      // 0 = east, PI = west
+          const vo = box(0.62, 0.7, 0.6, v % 2 ? 0xe8d9b8 : 0xf0e3c6);
+          vo.position.set(Math.cos(a) * (r + 0.3), springY + Math.sin(a) * (r + 0.3), fz + 0.3);
+          vo.rotation.z = a - Math.PI / 2;
+          group.add(vo);
+        }
+        // the dark inside the arch, as a fan of thin panels so the head reads as a hole
+        const NV2 = 9;
+        for (let v = 0; v < NV2; v++) {
+          const a = Math.PI * (v + 0.5) / NV2;
+          const panel = box(0.7, 0.66, 0.2, 0x1b2620);
+          panel.position.set(Math.cos(a) * (r - 0.1), springY + Math.sin(a) * (r - 0.1), fz + 0.42);
+          panel.rotation.z = a - Math.PI / 2;
+          group.add(panel);
+        }
+        const keystone = box(0.8, 1.0, 0.72, 0xf0e3c6);
+        keystone.position.set(0, springY + r + 0.5, fz + 0.32);
         group.add(keystone);
+        // a stone step at the threshold
+        const thresh = box(pw + 1.8, 0.24, 1.2, 0xdcc9a4);
+        thresh.position.set(0, 0.12, fz + 0.7);
+        group.add(thresh);
         break;
       }
       case 'arches': {
