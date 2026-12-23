@@ -1955,7 +1955,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, get moveDir() { return moveDir; }, get moveSpeed() { return moveSpeed; }, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, world,
+window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, get moveDir() { return moveDir; }, get moveSpeed() { return moveSpeed; }, updateStreet, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, world,
   get driving() { return driving; },
   get room() { return activeInterior; }, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
