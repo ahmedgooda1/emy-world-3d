@@ -19,7 +19,7 @@ const VX = [-50, 0, 50];
 
 const SKIN = [0xe9be97, 0xd9a878, 0xbf8a5e, 0xf0cba6, 0xa8714a];
 const SHIRT = [0x7fa8d8, 0xc4553f, 0xe6e0d2, 0x4b6a8a, 0x8f9b6b, 0xd9a24a, 0x6b5a8f, 0xb8c4cc, 0x2f5f4f];
-const TROUSER = [0x3e4c6b, 0x2f3a46, 0x5a5147, 0x1f2a33, 0x6d6558, 0x8a8172];
+const TROUSER = [0x3e4c6b, 0x2f3a46, 0x5a5147, 0x1f2a33, 0x6d6558, 0x4a4038];
 const HAIR = [0x2a2420, 0x4a3020, 0x1b1613, 0x6d452e, 0x8a8a8a];
 
 function paint(geo, hex) {
@@ -56,28 +56,28 @@ function buildFigure(look) {
   torso.translate(0, 0.65, 0);
   parts.push(paint(torso, look.shirt));
 
-  const shoulders = new THREE.SphereGeometry(0.098, 12, 8);
-  shoulders.scale(1.16, 0.62, 0.92);
+  const shoulders = new THREE.SphereGeometry(0.092, 12, 8);
+  shoulders.scale(1.5, 0.60, 0.94);
   shoulders.translate(0, 0.795, 0);
   parts.push(paint(shoulders, look.shirt));
 
   for (const s of [1, -1]) {
-    const arm = new THREE.CapsuleGeometry(0.036, 0.24, 3, 8);
+    const arm = new THREE.CapsuleGeometry(0.040, 0.24, 3, 8);
     arm.rotateZ(s * 0.07);
     // one arm a touch forward and one back, so a figure standing still does not read as a doll
     // with both arms pinned to its sides
     arm.rotateX(s * 0.11);
-    arm.translate(s * 0.112, 0.665, s * 0.012);
+    arm.translate(s * 0.122, 0.665, s * 0.012);
     parts.push(paint(arm, look.sleeve === 'short' ? look.skin : look.shirt));
     if (look.sleeve === 'short') {
       // the sleeve cap, so a short-sleeved shirt does not read as a bare arm from the shoulder
-      const cap = new THREE.SphereGeometry(0.048, 10, 8);
+      const cap = new THREE.SphereGeometry(0.052, 10, 8);
       cap.scale(1, 1.15, 1);
-      cap.translate(s * 0.108, 0.775, 0);
+      cap.translate(s * 0.120, 0.775, 0);
       parts.push(paint(cap, look.shirt));
     }
-    const hand = new THREE.SphereGeometry(0.037, 10, 8);
-    hand.translate(s * 0.118, 0.527, 0);
+    const hand = new THREE.SphereGeometry(0.039, 10, 8);
+    hand.translate(s * 0.128, 0.527, 0);
     parts.push(paint(hand, look.skin));
   }
 
@@ -85,27 +85,31 @@ function buildFigure(look) {
   neck.translate(0, 0.835, 0);
   parts.push(paint(neck, look.skin));
 
-  const head = new THREE.SphereGeometry(0.097, 14, 10);
-  head.scale(0.94, 1.06, 1);
-  head.translate(0, 0.90, 0);
+  // a head that is too big is what makes a small figure read as a doll, so this one is 0.085
+  // against a body 1.0 tall: about 24 cm at the scale a walker stands at
+  const head = new THREE.SphereGeometry(0.085, 14, 10);
+  head.scale(0.95, 1.06, 1);
+  head.translate(0, 0.895, 0);
   parts.push(paint(head, look.skin));
 
   // eyes, merged into the head so they cost nothing but a few triangles: a blank ball of a
   // head is the one thing that gives a crowd figure away when he walks up to it
   for (const s of [1, -1]) {
-    const eye = new THREE.SphereGeometry(0.0115, 8, 6);
-    eye.translate(s * 0.033, 0.912, 0.086);
+    const eye = new THREE.SphereGeometry(0.0095, 8, 6);
+    eye.translate(s * 0.029, 0.902, 0.076);
     parts.push(paint(eye, 0x241a14));
   }
 
-  const hair = new THREE.SphereGeometry(0.099, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62);
-  hair.scale(0.97, 1.06, 1.02);
-  hair.translate(0, 0.905, 0);
+  // the hair is a cap that stops above the eyes. It used to run past the equator, which put a
+  // black ball over the whole face and left the eyes poking through it.
+  const hair = new THREE.SphereGeometry(0.088, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.46);
+  hair.scale(0.98, 1.04, 1.02);
+  hair.translate(0, 0.898, -0.004);
   parts.push(paint(hair, look.hair));
   if (look.long) {
-    const back = new THREE.SphereGeometry(0.093, 12, 8);
-    back.scale(0.95, 0.85, 0.8);
-    back.translate(0, 0.875, -0.028);
+    const back = new THREE.SphereGeometry(0.084, 12, 8);
+    back.scale(0.95, 0.9, 0.7);
+    back.translate(0, 0.872, -0.030);
     parts.push(paint(back, look.hair));
   }
 
