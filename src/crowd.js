@@ -209,21 +209,31 @@ export function buildCrowd({ scene, world }) {
   const standers = [];
   if (cafe) {
     const e = cafe.entrance;
+    const c = cafe.center;
+    // stand them on the walk between the door and the kerb, whatever way the cafe faces:
+    // u points at the door, p runs along the front
+    let ux = c.x - e.x;
+    let uz = c.z - e.z;
+    const l = Math.hypot(ux, uz) || 1;
+    ux /= l;
+    uz /= l;
+    const px = -uz;
+    const pz = ux;
     const spots = [
-      [-1.7, 0.9, 1.1],
-      [1.5, 1.15, -1.2],
-      [-0.3, 2.1, 0.2],
+      [-1.8, 0.7, 0.85],
+      [1.7, 0.5, -0.95],
+      [0.1, 2.0, 0.12],
     ];
     for (let i = 0; i < spots.length; i++) {
-      const [ox, oz, face] = spots[i];
+      const [side, depth, face] = spots[i];
       const girl = i === 1;
       const fig = buildFigure(makeLook(n + 4, girl));
       const height = 1.36 + i * 0.03;
       fig.root.scale.setScalar(height);
-      const x = e.x + ox;
-      const z = e.z + oz;
+      const x = e.x + px * side + ux * depth;
+      const z = e.z + pz * side + uz * depth;
       fig.root.position.set(x, groundAt(x, z), z);
-      fig.root.rotation.y = face;
+      fig.root.rotation.y = Math.atan2(-ux, -uz) + face;
       // one of them is leaning on the wall, the other two are talking to each other
       if (i === 2) fig.upper.rotation.z = 0.03;
       scene.add(fig.root);
