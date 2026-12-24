@@ -662,6 +662,34 @@ export function buildWorld(scene) {
         const seedNum = [...p.id].reduce((a, c) => a + c.charCodeAt(0), 7);
         buildCairoFacade(group, { w, h, d, kind: cfg.kind, seed: seedNum, mat });
       }
+      // ---- the street level of a painted front
+      // A painted plate is flat: from a few paces down the pavement it greys into a smear with
+      // nothing for the eye to catch, and every block reads like the last one. So each front
+      // gets a built base in front of it - a stone plinth and pilasters that break the wall into
+      // bays. It sits 30 cm proud of the plate and covers none of it, and it stays in the stone
+      // family the plates are painted in, so it reads as relief rather than as a new colour.
+      if (p.facade && h > 0 && !openPlot) {
+        const STONE_T = [0xe6d3ac, 0xdfc9a0, 0xe9d9b6, 0xd8c49b, 0xe3cfae, 0xd2bd93];
+        const sd = [...p.id].reduce((a, c) => a + c.charCodeAt(0), 3);
+        const stone = STONE_T[sd % STONE_T.length];
+        const zf = d / 2;
+        const geos = [];
+        const bx = (bw, bh, bd, x, y, z) => {
+          const g = new THREE.BoxGeometry(bw, bh, bd);
+          g.translate(x, y, z);
+          geos.push(g);
+        };
+        bx(w + 0.18, 0.46, 0.34, 0, 0.23, zf + 0.17);
+        const bays = Math.max(2, Math.round(w / 4.4));
+        for (let i = 0; i <= bays; i++) {
+          bx(0.42, 3.9, 0.30, -w / 2 + (w / bays) * i, 2.35, zf + 0.15);
+        }
+        const mesh = new THREE.Mesh(mergeGeometries(geos, false), mat(stone));
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+
       // a building on a north-south street stands a quarter turn from the ones on an east-west
       // street, so its footprint is the same rectangle with width and depth swapped
       const quarter = Math.abs(Math.sin(facing)) > 0.5;
