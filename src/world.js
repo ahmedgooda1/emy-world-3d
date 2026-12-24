@@ -96,7 +96,7 @@ const CFG = {
   pyramids: { w: 38, d: 28, h: 0, color: PALETTE.sand, kind: 'pyramids', open: true, plot: 42 },
   mosque: { w: 16, d: 16, h: 9, color: 0xeadfc4, kind: 'mosque' },
   uni: { w: 20, d: 14, h: 10, color: 0xe0cba8, kind: 'arches' },
-  dorm: { w: 14, d: 12, h: 18, color: 0xd9c6a6, kind: 'tower' },
+  dorm: { w: 14, d: 12, h: 18, color: 0xd9c6a6, kind: 'tower', style: 'dorm' },
   ashrafco: { w: 14, d: 12, h: 7, color: 0xc9bba6, kind: 'warehouse' },
   // the villa is the one house on the row with a plot: a wide front, set back behind a
   // walled courtyard with a gate, trees and the pool, so you walk in rather than stand at a door
@@ -113,13 +113,13 @@ const CFG = {
   // the party is a real building now: its painted front is the entrance, same pipeline as
   // the park gate and the marina
   party: { w: 26, d: 16, h: 7.5, kind: 'party', band: 1.6 },
-  rest: { w: 14, d: 12, h: 7, color: 0xdcb894, kind: 'generic' },
+  rest: { w: 14, d: 12, h: 7, color: 0xdcb894, kind: 'generic', style: 'rest' },
   zoo: { w: 24, d: 18, h: 5, color: 0xd6c6a4, kind: 'zoo', open: true, plot: 26 },
   station: { w: 16, d: 14, h: 6, color: 0xcfc6b4, kind: 'gas', open: true, plot: 20 },
-  bday: { w: 13, d: 11, h: 7, color: 0xe8cdb4, kind: 'generic' },
+  bday: { w: 13, d: 11, h: 7, color: 0xe8cdb4, kind: 'generic', style: 'bday' },
   tower: { w: 12, d: 12, h: 11, color: 0xe0d2b6, kind: 'cairoTower' },
   wed: { w: 20, d: 16, h: 5, color: 0xe6d6b8, kind: 'garden', open: true, plot: 22 },
-  flat: { w: 13, d: 11, h: 14, color: 0xd8c8ac, kind: 'tower' },
+  flat: { w: 13, d: 11, h: 14, color: 0xd8c8ac, kind: 'tower', style: 'flats' },
   train: { w: 24, d: 16, h: 11, color: 0xe2d3b6, kind: 'hall' },
   airport: { w: 28, d: 18, h: 11, color: 0xded2c0, kind: 'hall', style: 'airport' },
 };
@@ -1037,11 +1037,47 @@ export function buildWorld(scene) {
         break;
       }
       case 'warehouse': {
-        for (let i = 0; i < 3; i++) {
-          const can = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.2, 10), mat([0xd65c80, 0x6fa8d6, 0xffd98a][i]));
-          can.position.set(-3 + i * 2.2, 0.6, d / 2 + 2.2);
-          group.add(can);
-        }
+        // a factory: a gate with a sliding leaf, a loading dock under its own canopy, and the
+        // chimney that tells you what the place is from the far end of the street
+        const wz = d / 2;
+        const gx = 2.6;
+        [-1, 1].forEach((sx) => {
+          const pier = box(1.0, 3.6, 1.2, 0xd8c9a8);
+          pier.position.set(gx + sx * 2.9, 1.8, wz + 0.5);
+          group.add(pier);
+        });
+        const lintel = box(6.8, 0.5, 1.2, 0xd8c9a8);
+        lintel.position.set(gx, 3.85, wz + 0.5);
+        group.add(lintel);
+        const leaf = box(5.0, 2.9, 1.2, 0x3f5a44);
+        leaf.position.set(gx, 1.45, wz + 0.3);
+        group.add(leaf);
+        const rib = box(4.8, 0.12, 1.3, 0x2f4433);
+        rib.position.set(gx, 2.25, wz + 0.3);
+        group.add(rib);
+        // the loading dock, left of the gate, with a roller shutter and a canopy over it
+        const dx = -4.3;
+        const dock = box(4.0, 1.0, 2.4, 0xcbb894);
+        dock.position.set(dx, 0.5, wz + 1.2);
+        group.add(dock);
+        const shutter = box(3.4, 3.0, 1.2, 0x9aa3a0);
+        shutter.position.set(dx, 2.5, wz + 0.3);
+        group.add(shutter);
+        const dcan = box(4.4, 0.26, 2.2, 0xe2d3b6);
+        dcan.position.set(dx, 4.3, wz + 1.4);
+        group.add(dcan);
+        [-1, 1].forEach((sx) => {
+          const post = box(0.22, 4.2, 0.22, 0x8a7a5c);
+          post.position.set(dx + sx * 1.9, 2.1, wz + 2.2);
+          group.add(post);
+        });
+        const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.25, 12, 12), mat(0xb9a488));
+        chim.position.set(-w * 0.28, 6, -d * 0.2);
+        chim.castShadow = true;
+        group.add(chim);
+        const chimBand = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.5, 12), mat(0x8f7f66));
+        chimBand.position.set(-w * 0.28, 11.6, -d * 0.2);
+        group.add(chimBand);
         break;
       }
       case 'villa': {
@@ -1164,8 +1200,41 @@ export function buildWorld(scene) {
         break;
       }
       case 'nile': {
-        // the painted jetty plate is the marina's front now, so the stand-in props are gone:
-        // no boat floating on a flat blue plane, no sign hanging on a post
+        // the embankment edge: a stone parapet with its coping, broken by steps down to the
+        // water, with lamps along it. The painted plate is the marina behind; without the edge
+        // in front of it the river had no bank and the frontage read as a flat picture
+        const nz = d / 2;
+        const gap = 2.8;
+        const segW = (w - gap) / 2;
+        [-1, 1].forEach((sx) => {
+          const cxL = sx * (gap / 2 + segW / 2);
+          const wall = box(segW, 1.05, 0.55, 0xcfc0a2);
+          wall.position.set(cxL, 0.52, nz + 0.9);
+          group.add(wall);
+          const cop = box(segW + 0.2, 0.18, 0.8, 0xe8dcc0);
+          cop.position.set(cxL, 1.14, nz + 0.9);
+          group.add(cop);
+          // the parapet is solid: he must not walk off the edge into the river
+          const a = toWorld(cxL - segW / 2, nz + 0.9);
+          const b = toWorld(cxL + segW / 2, nz + 0.9);
+          addCollider((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(b.x - a.x) + 0.9, Math.abs(b.z - a.z) + 0.9, 0, 1.25);
+        });
+        for (let i = 0; i < 3; i++) {
+          const st = box(gap, 0.16, 0.8, 0xd8c9a8);
+          st.position.set(0, 0.08 + i * 0.16, nz + 1.0 + i * 0.7);
+          group.add(st);
+        }
+        [-1, 1].forEach((sx) => {
+          [0.3, 0.74].forEach((f) => {
+            const px = sx * (gap / 2 + segW * f);
+            const post = box(0.16, 3.2, 0.16, 0x2b1b3a);
+            post.position.set(px, 1.6, nz + 1.35);
+            group.add(post);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mat(0xffd98a, { emissive: 0xffb35c, emissiveIntensity: 0.9 }));
+            head.position.set(px, 3.35, nz + 1.35);
+            group.add(head);
+          });
+        });
         break;
       }
       case 'stage': {
@@ -1198,6 +1267,51 @@ export function buildWorld(scene) {
           const wall = new THREE.Mesh(new THREE.BoxGeometry(ww || 0.4, 1.2, dd || 0.4), wallMat);
           wall.position.set(x, 0.6, z);
           group.add(wall);
+        });
+        // a gate you walk through, a ticket window beside it, and cage fronts you can see into
+        const zz = d / 2;
+        [-1, 1].forEach((sx) => {
+          const pier = box(1.2, 4.2, 1.2, 0xd8c9a8);
+          pier.position.set(sx * 3.0, 2.1, zz + 0.6);
+          group.add(pier);
+          const cap = box(1.5, 0.24, 1.5, 0xe8dcc0);
+          cap.position.set(sx * 3.0, 4.3, zz + 0.6);
+          group.add(cap);
+        });
+        const beam = box(7.2, 0.7, 1.2, 0xd8c9a8);
+        beam.position.set(0, 4.7, zz + 0.6);
+        group.add(beam);
+        const plate = box(5.0, 0.9, 0.5, 0x2b1b3a);
+        plate.position.set(0, 5.5, zz + 0.6);
+        group.add(plate);
+        const plateTrim = box(5.1, 0.09, 0.56, 0xe2b25f);
+        plateTrim.position.set(0, 5.05, zz + 0.6);
+        group.add(plateTrim);
+        const kiosk = box(2.0, 2.4, 1.6, 0xe2d3b6);
+        kiosk.position.set(6.4, 1.2, zz + 0.9);
+        group.add(kiosk);
+        const kwin = box(1.3, 0.8, 0.14, 0x2a2018);
+        kwin.position.set(6.4, 1.55, zz + 1.72);
+        group.add(kwin);
+        const kroof = box(2.4, 0.18, 1.9, 0xcdbb98);
+        kroof.position.set(6.4, 2.48, zz + 0.9);
+        group.add(kroof);
+        // three cages down the wall on the left: a dark inside behind a screen of bars
+        [-10.0, -7.2, -4.6].forEach((cx) => {
+          const back = box(2.2, 2.2, 0.5, 0x1d1a16);
+          back.position.set(cx, 1.1, zz + 0.35);
+          group.add(back);
+          for (let b = 0; b < 7; b++) {
+            const bar = box(0.07, 2.2, 0.07, 0x4a4a4a);
+            bar.position.set(cx - 0.99 + b * 0.33, 1.1, zz + 0.66);
+            group.add(bar);
+          }
+          const rail = box(2.3, 0.12, 0.12, 0x4a4a4a);
+          rail.position.set(cx, 2.24, zz + 0.66);
+          group.add(rail);
+          const sill = box(2.3, 0.2, 0.5, 0xcdbb98);
+          sill.position.set(cx, 0.1, zz + 0.55);
+          group.add(sill);
         });
         break;
       }
@@ -1234,13 +1348,148 @@ export function buildWorld(scene) {
         break;
       }
       case 'garden': {
-        const arch = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.25, 6, 16, Math.PI), mat(PALETTE.rose));
-        arch.position.set(0, 2.6, 0);
+        // a wedding hall: a lit arch at the door, a carpet run up to it under a marquee, and
+        // lanterns on the piers
+        const gz = d / 2;
+        const carpet = box(3.2, 0.06, 5.6, 0x8e2b3a);
+        carpet.position.set(0, 0.05, gz + 3.0);
+        group.add(carpet);
+        [-1, 1].forEach((sx) => {
+          const pier = box(0.9, 3.4, 0.9, 0xf0e3c6);
+          pier.position.set(sx * 2.6, 1.7, gz + 1.0);
+          group.add(pier);
+          const lan = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), mat(0xffd98a, { emissive: 0xffb35c, emissiveIntensity: 1.1 }));
+          lan.position.set(sx * 2.6, 3.7, gz + 1.0);
+          group.add(lan);
+        });
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.16, 6, 18, Math.PI), mat(0xffd98a, { emissive: 0xffb35c, emissiveIntensity: 0.8 }));
+        arch.position.set(0, 3.3, gz + 1.0);
         group.add(arch);
-        for (let i = 0; i < 4; i++) {
-          const chair = box(0.8, 0.1, 0.8, 0xf6ecd8);
-          chair.position.set(-6 + i * 4, 0.55, 5);
-          group.add(chair);
+        const marq = box(8.0, 0.28, 4.6, 0xf6ecd8);
+        marq.position.set(0, 4.4, gz + 2.6);
+        group.add(marq);
+        const band = box(8.1, 0.4, 0.3, 0xc94f6d);
+        band.position.set(0, 4.15, gz + 4.85);
+        group.add(band);
+        [[-3.4, 0.6], [3.4, 0.6], [-3.4, 4.5], [3.4, 4.5]].forEach(([px, pz]) => {
+          const post = box(0.2, 4.3, 0.2, 0xe8d9b8);
+          post.position.set(px, 2.15, gz + pz);
+          group.add(post);
+        });
+        break;
+      }
+      case 'generic': {
+        if (cfg.style === 'rest') {
+          // a rest house: a deep veranda on posts with a rail, and a table and chairs out on it
+          const vz = d / 2 + 1.6;
+          const roof = box(w * 0.86, 0.24, 3.4, 0xe8dcc0);
+          roof.position.set(0, 3.4, vz);
+          group.add(roof);
+          const trim = box(w * 0.88, 0.16, 0.3, 0xb08a52);
+          trim.position.set(0, 3.24, vz + 1.72);
+          group.add(trim);
+          [-1, 1].forEach((sx) => {
+            const post = box(0.24, 3.3, 0.24, 0xf0e3c6);
+            post.position.set(sx * (w * 0.4), 1.65, vz + 1.4);
+            group.add(post);
+            const rail = box(w * 0.3, 0.9, 0.12, 0xd9c9a6);
+            rail.position.set(sx * (w * 0.24), 0.95, vz + 1.5);
+            group.add(rail);
+            const cap = box(w * 0.32, 0.1, 0.2, 0xe8d9b8);
+            cap.position.set(sx * (w * 0.24), 1.42, vz + 1.5);
+            group.add(cap);
+          });
+          const table = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 12), mat(0xf6ecd8));
+          table.position.set(-1.6, 0.75, vz + 0.4);
+          group.add(table);
+          const tleg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.75, 8), mat(0x8a7a5c));
+          tleg.position.set(-1.6, 0.37, vz + 0.4);
+          group.add(tleg);
+          [-1, 1].forEach((sx) => {
+            const seat = box(0.5, 0.08, 0.5, 0xf6ecd8);
+            seat.position.set(-1.6 + sx * 1.15, 0.45, vz + 0.4);
+            group.add(seat);
+            const back = box(0.5, 0.5, 0.08, 0xf6ecd8);
+            back.position.set(-1.6 + sx * 1.15, 0.72, vz + 0.4 + sx * 0.2);
+            group.add(back);
+          });
+        } else if (cfg.style === 'bday') {
+          // a birthday place: a striped awning, bunting on a slack line, balloons at the door
+          const bz = d / 2 + 1.0;
+          const aw = Math.min(w - 1.2, 9);
+          const awning = box(aw, 0.26, 2.4, 0xe8dcc0);
+          awning.position.set(0, 3.5, bz + 0.5);
+          group.add(awning);
+          const stripes = 6;
+          for (let i = 0; i < stripes; i++) {
+            const st = box(aw / stripes, 0.3, 2.42, i % 2 ? 0xd65c80 : 0xf6ecd8);
+            st.position.set(-aw / 2 + (aw / stripes) * (i + 0.5), 3.5, bz + 0.5);
+            group.add(st);
+          }
+          for (let i = 0; i < 9; i++) {
+            const flag = box(0.42, 0.42, 0.06, [0xd65c80, 0xffd98a, 0x6fa8d6][i % 3]);
+            flag.position.set(-aw / 2 + 0.5 + i * ((aw - 1) / 8), 2.95 - Math.abs(i - 4) * 0.07, bz + 1.55);
+            flag.rotation.z = Math.PI / 4;
+            group.add(flag);
+          }
+          [[-3.2, 2.9, 0], [-2.3, 3.25, 1], [3.0, 3.0, 0], [3.8, 2.7, 1]].forEach(([bx, by, k], i) => {
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), mat([0xd65c80, 0xffd98a, 0x6fa8d6, 0xc98ad6][i % 4]));
+            b.position.set(bx, by, bz + 1.1 + k * 0.25);
+            group.add(b);
+            const str = box(0.03, by - 1.9, 0.03, 0x8a7a5c);
+            str.position.set(bx, (by + 1.9) / 2 - 0.15, bz + 1.1 + k * 0.25);
+            group.add(str);
+          });
+        }
+        break;
+      }
+      case 'tower': {
+        const balc = (y, xs) => {
+          xs.forEach((bx) => {
+            const slab = box(2.6, 0.16, 1.1, 0xe8dcc0);
+            slab.position.set(bx, y, d / 2 + 0.5);
+            group.add(slab);
+            const rail = box(2.6, 0.09, 0.12, 0x8a7a5c);
+            rail.position.set(bx, y + 0.95, d / 2 + 1.0);
+            group.add(rail);
+            [-1.1, -0.35, 0.35, 1.1].forEach((ox) => {
+              const bar = box(0.07, 0.95, 0.07, 0x8a7a5c);
+              bar.position.set(bx + ox, y + 0.5, d / 2 + 1.0);
+              group.add(bar);
+            });
+          });
+        };
+        if (cfg.style === 'dorm') {
+          // a dormitory: an entrance porch with its name board, balcony rows above
+          const pz = d / 2 + 0.9;
+          [-1, 1].forEach((sx) => {
+            const pier = box(0.8, 3.7, 1.0, 0xefe2c4);
+            pier.position.set(sx * 2.4, 1.85, pz);
+            group.add(pier);
+          });
+          const can = box(6.4, 0.34, 2.6, 0xf4e8cc);
+          can.position.set(0, 3.85, pz + 0.2);
+          group.add(can);
+          const board = box(5.6, 0.9, 0.5, 0x2b1b3a);
+          board.position.set(0, 4.6, pz + 0.1);
+          group.add(board);
+          const btrim = box(5.7, 0.09, 0.56, 0xe2b25f);
+          btrim.position.set(0, 4.2, pz + 0.1);
+          group.add(btrim);
+          balc(6.6, [-3.4, 3.4]);
+          balc(9.6, [-3.4, 3.4]);
+          balc(12.6, [-3.4, 3.4]);
+        } else {
+          // flats: balconies all the way up, each with its own rail, and a canopy at the door
+          const can = box(3.6, 0.22, 1.5, 0xf0e3c6);
+          can.position.set(0, 2.95, d / 2 + 1.1);
+          group.add(can);
+          [4.4, 7.4, 10.4].forEach((y) => balc(y, [-2.6, 2.6]));
+          [[-1.3, 6.1], [4.0, 9.1]].forEach(([ax, ay]) => {
+            const ac = box(0.8, 0.55, 0.5, 0xd8d2c4);
+            ac.position.set(ax, ay, d / 2 + 0.35);
+            group.add(ac);
+          });
         }
         break;
       }
