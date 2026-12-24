@@ -64,7 +64,10 @@ function buildFigure(look) {
   for (const s of [1, -1]) {
     const arm = new THREE.CapsuleGeometry(0.036, 0.24, 3, 8);
     arm.rotateZ(s * 0.07);
-    arm.translate(s * 0.112, 0.665, 0);
+    // one arm a touch forward and one back, so a figure standing still does not read as a doll
+    // with both arms pinned to its sides
+    arm.rotateX(s * 0.11);
+    arm.translate(s * 0.112, 0.665, s * 0.012);
     parts.push(paint(arm, look.sleeve === 'short' ? look.skin : look.shirt));
     if (look.sleeve === 'short') {
       // the sleeve cap, so a short-sleeved shirt does not read as a bare arm from the shoulder
@@ -86,6 +89,14 @@ function buildFigure(look) {
   head.scale(0.94, 1.06, 1);
   head.translate(0, 0.90, 0);
   parts.push(paint(head, look.skin));
+
+  // eyes, merged into the head so they cost nothing but a few triangles: a blank ball of a
+  // head is the one thing that gives a crowd figure away when he walks up to it
+  for (const s of [1, -1]) {
+    const eye = new THREE.SphereGeometry(0.0115, 8, 6);
+    eye.translate(s * 0.033, 0.912, 0.086);
+    parts.push(paint(eye, 0x241a14));
+  }
 
   const hair = new THREE.SphereGeometry(0.099, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62);
   hair.scale(0.97, 1.06, 1.02);
