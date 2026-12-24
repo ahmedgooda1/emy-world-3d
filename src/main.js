@@ -4,6 +4,7 @@ import { PLACES, TOUR, COPY, byId } from './data/places.js';
 import { CHAPTERS, chapterOf, currentChapter, chapterProgress, chapterComplete, nextChapter, TOTAL_STOPS } from './data/chapters.js';
 import { buildWorld } from './world.js';
 import { createCharacter } from './character.js';
+import { buildCrowd } from './crowd.js';
 import { PEOPLE, JOBS } from './data/people.js';
 import { createCar } from './car.js';
 import * as talk from './dialogue.js';
@@ -300,7 +301,7 @@ const STREET_FOLK = [
 ];
 
 const streetPeople = STREET_FOLK.map((def) => {
-  const ch = createCharacter({ top: def.look.top, lower: def.look.lower, girl: def.look.girl, hair: def.look.hair, height: 0.97 });
+  const ch = createCharacter({ top: def.look.top, lower: def.look.lower, girl: def.look.girl, hair: def.look.hair, height: 1.42 });
   const x = def.x;
   const z = def.z;
   ch.root.position.set(x, world.heightAt ? world.heightAt(x, z) : 0, z);
@@ -316,6 +317,11 @@ const streetPeople = STREET_FOLK.map((def) => {
   ch.root.add(marker);
   return { def, char: ch, marker };
 });
+
+// ---------------------------------------------------------------- the crowd
+// People walking the pavements and crossing at the zebras, and three standing about the cafe
+// door. Each is three meshes with the colours baked in, so the whole crowd costs one material.
+const crowd = buildCrowd({ scene, world });
 
 function openStreetTalk(per) {
   sound.talk();
@@ -1684,6 +1690,8 @@ function updateStreet(dt) {
     if (d < folkD) { folkD = d; nearFolk = f; }
   }
 
+  crowd.update(dt);
+
   // nearest place: walk up and the enter button appears
   let nearest = null;
   let best = 1e9;
@@ -1955,7 +1963,7 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, get moveDir() { return moveDir; }, get moveSpeed() { return moveSpeed; }, updateStreet, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, world,
+window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, get moveDir() { return moveDir; }, get moveSpeed() { return moveSpeed; }, updateStreet, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, crowd, world,
   get driving() { return driving; },
   get room() { return activeInterior; }, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 

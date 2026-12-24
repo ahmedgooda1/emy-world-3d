@@ -1,0 +1,282 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+// ---------------------------------------------------------------- people on the street
+// The player's rig is 1.49 units (1.7 m) and carries thirty-odd meshes of collar, placket and
+// buttons. Ten of those walking about would cost more draw calls than the block of buildings
+// behind them, and at ten metres none of that detail survives anyway. So a walker here is three
+// meshes: an upper body, and two legs that swing. Every colour is baked into vertex colours, so
+// the whole crowd shares one material.
+//
+// They walk the pavements and cross on the zebras: a circuit goes down one side of a street,
+// over at the crossing set back from the junction, and back along the other side.
+
+const ROAD_HALF = 5.2;
+const PAVE = 6.5; // the middle of the walk between the kerb and the shopfronts
+const ZEBRA = 7.8; // where the crossings sit, set back from each junction
+const HZ = [-44, 0, 44];
+const VX = [-50, 0, 50];
+
+const SKIN = [0xe9be97, 0xd9a878, 0xbf8a5e, 0xf0cba6, 0xa8714a];
+const SHIRT = [0x7fa8d8, 0xc4553f, 0xe6e0d2, 0x4b6a8a, 0x8f9b6b, 0xd9a24a, 0x6b5a8f, 0xb8c4cc, 0x2f5f4f];
+const TROUSER = [0x3e4c6b, 0x2f3a46, 0x5a5147, 0x1f2a33, 0x6d6558, 0x8a8172];
+const HAIR = [0x2a2420, 0x4a3020, 0x1b1613, 0x6d452e, 0x8a8a8a];
+
+function paint(geo, hex) {
+  const c = new THREE.Color(hex);
+  const n = geo.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    arr[i * 3] = c.r;
+    arr[i * 3 + 1] = c.g;
+    arr[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return geo;
+}
+
+let SHARED = null;
+function shared() {
+  if (SHARED) return SHARED;
+  // one material for every figure: white, multiplied by the vertex colours
+  SHARED = {
+    mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }),
+  };
+  return SHARED;
+}
+
+// a figure in local units, about 1.0 tall, so the root scale sets the real height
+function buildFigure(look) {
+  const { mat } = shared();
+  const root = new THREE.Group();
+
+  // ---- the upper body, in one mesh: torso, shoulders, arms, neck, head, hair
+  const parts = [];
+  const torso = new THREE.CylinderGeometry(0.100, 0.086, 0.30, 12, 1);
+  torso.translate(0, 0.65, 0);
+  parts.push(paint(torso, look.shirt));
+
+  const shoulders = new THREE.SphereGeometry(0.098, 12, 8);
+  shoulders.scale(1.16, 0.62, 0.92);
+  shoulders.translate(0, 0.795, 0);
+  parts.push(paint(shoulders, look.shirt));
+
+  for (const s of [1, -1]) {
+    const arm = new THREE.CapsuleGeometry(0.036, 0.24, 3, 8);
+    arm.rotateZ(s * 0.07);
+    arm.translate(s * 0.112, 0.665, 0);
+    parts.push(paint(arm, look.sleeve === 'short' ? look.skin : look.shirt));
+    if (look.sleeve === 'short') {
+      // the sleeve cap, so a short-sleeved shirt does not read as a bare arm from the shoulder
+      const cap = new THREE.SphereGeometry(0.048, 10, 8);
+      cap.scale(1, 1.15, 1);
+      cap.translate(s * 0.108, 0.775, 0);
+      parts.push(paint(cap, look.shirt));
+    }
+    const hand = new THREE.SphereGeometry(0.037, 10, 8);
+    hand.translate(s * 0.118, 0.527, 0);
+    parts.push(paint(hand, look.skin));
+  }
+
+  const neck = new THREE.CylinderGeometry(0.036, 0.042, 0.06, 10);
+  neck.translate(0, 0.835, 0);
+  parts.push(paint(neck, look.skin));
+
+  const head = new THREE.SphereGeometry(0.097, 14, 10);
+  head.scale(0.94, 1.06, 1);
+  head.translate(0, 0.90, 0);
+  parts.push(paint(head, look.skin));
+
+  const hair = new THREE.SphereGeometry(0.099, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  hair.scale(0.97, 1.06, 1.02);
+  hair.translate(0, 0.905, 0);
+  parts.push(paint(hair, look.hair));
+  if (look.long) {
+    const back = new THREE.SphereGeometry(0.093, 12, 8);
+    back.scale(0.95, 0.85, 0.8);
+    back.translate(0, 0.875, -0.028);
+    parts.push(paint(back, look.hair));
+  }
+
+  const upper = new THREE.Mesh(mergeGeometries(parts, false), mat);
+  upper.castShadow = true;
+  root.add(upper);
+
+  // ---- the legs, each hanging from a pivot at the hip so the swing is a real swing
+  const legs = [];
+  for (const s of [1, -1]) {
+    const legParts = [];
+    const thigh = new THREE.CapsuleGeometry(0.055, 0.30, 3, 8);
+    thigh.translate(0, -0.19, 0);
+    legParts.push(paint(thigh, look.trouser));
+    const shoe = new THREE.BoxGeometry(0.085, 0.045, 0.155);
+    shoe.translate(0, -0.375, 0.026);
+    legParts.push(paint(shoe, look.shoe));
+    const g = new THREE.Group();
+    g.position.set(s * 0.052, 0.50, 0);
+    const mesh = new THREE.Mesh(mergeGeometries(legParts, false), mat);
+    mesh.castShadow = true;
+    g.add(mesh);
+    root.add(g);
+    legs.push(g);
+  }
+
+  return { root, upper, legs };
+}
+
+function pick(arr, i) {
+  return arr[i % arr.length];
+}
+
+function makeLook(i, girl) {
+  return {
+    skin: pick(SKIN, i * 3 + 1),
+    shirt: pick(SHIRT, i * 5 + 2),
+    trouser: pick(TROUSER, i * 2 + (girl ? 1 : 0)),
+    hair: pick(HAIR, i * 4 + (girl ? 0 : 2)),
+    shoe: 0x3b2f26,
+    sleeve: i % 3 === 0 ? 'short' : 'long',
+    long: girl,
+  };
+}
+
+export function buildCrowd({ scene, world }) {
+  // ---- routes: a circuit down one side of a street, across at the zebra, back on the other
+  const ewLoop = (hz, vxA, vxB) => [
+    [vxA + ZEBRA, hz + PAVE],
+    [vxB - ZEBRA, hz + PAVE],
+    [vxB - ZEBRA, hz - PAVE],
+    [vxA + ZEBRA, hz - PAVE],
+  ];
+  const nsLoop = (vx, hzA, hzB) => [
+    [vx + PAVE, hzA + ZEBRA],
+    [vx + PAVE, hzB - ZEBRA],
+    [vx - PAVE, hzB - ZEBRA],
+    [vx - PAVE, hzA + ZEBRA],
+  ];
+
+  const circuits = [
+    // the main street, the one he starts on, gets the most life
+    { pts: ewLoop(HZ[1], VX[0], VX[1]), walkers: 3 },
+    { pts: ewLoop(HZ[1], VX[1], VX[2]), walkers: 2 },
+    { pts: nsLoop(VX[1], HZ[1], HZ[2]), walkers: 2 },
+    { pts: ewLoop(HZ[2], VX[0], VX[1]), walkers: 2 },
+    { pts: nsLoop(VX[0], HZ[0], HZ[1]), walkers: 2 },
+    { pts: ewLoop(HZ[0], VX[1], VX[2]), walkers: 1 },
+  ];
+
+  const walkers = [];
+  let n = 0;
+
+  const groundAt = (x, z) => {
+    const h = world.heightAt ? world.heightAt(x, z) : 0;
+    return Number.isFinite(h) ? h : 0;
+  };
+
+  for (const c of circuits) {
+    const pts = c.pts;
+    const h = pts.map(([x, z]) => groundAt(x, z));
+    const len = pts.map((p, i) => {
+      const q = pts[(i + 1) % pts.length];
+      return Math.hypot(q[0] - p[0], q[1] - p[1]);
+    });
+    for (let k = 0; k < c.walkers; k++) {
+      const girl = n % 3 === 1;
+      const look = makeLook(n, girl);
+      const fig = buildFigure(look);
+      const height = 1.34 + ((n * 7) % 5) * 0.035 + (girl ? -0.04 : 0);
+      fig.root.scale.setScalar(height);
+      scene.add(fig.root);
+      walkers.push({
+        fig,
+        pts,
+        h,
+        len,
+        seg: 0,
+        t: (k + 0.15 + n * 0.27) % 1,
+        speed: 1.05 + ((n * 3) % 4) * 0.09,
+        phase: n * 1.7,
+        yaw: 0,
+        y: h[0],
+        kind: 'walk',
+      });
+      n += 1;
+    }
+  }
+
+  // ---- the ones who are not going anywhere: a few standing about the cafe door, talking
+  const cafe = world.places.get('cafe');
+  const standers = [];
+  if (cafe) {
+    const e = cafe.entrance;
+    const spots = [
+      [-1.7, 0.9, 1.1],
+      [1.5, 1.15, -1.2],
+      [-0.3, 2.1, 0.2],
+    ];
+    for (let i = 0; i < spots.length; i++) {
+      const [ox, oz, face] = spots[i];
+      const girl = i === 1;
+      const fig = buildFigure(makeLook(n + 4, girl));
+      const height = 1.36 + i * 0.03;
+      fig.root.scale.setScalar(height);
+      const x = e.x + ox;
+      const z = e.z + oz;
+      fig.root.position.set(x, groundAt(x, z), z);
+      fig.root.rotation.y = face;
+      // one of them is leaning on the wall, the other two are talking to each other
+      if (i === 2) fig.upper.rotation.z = 0.03;
+      scene.add(fig.root);
+      standers.push({ fig, t: i * 2.1, y: fig.root.position.y });
+      n += 1;
+    }
+  }
+
+  const tmpDir = new THREE.Vector3();
+
+  function update(dt) {
+    for (const w of walkers) {
+      const seg = w.seg;
+      const l = w.len[seg] || 1;
+      w.t += (w.speed * dt) / l;
+      while (w.t >= 1) {
+        w.t -= 1;
+        w.seg = (w.seg + 1) % w.pts.length;
+      }
+      const a = w.pts[w.seg];
+      const b = w.pts[(w.seg + 1) % w.pts.length];
+      const x = a[0] + (b[0] - a[0]) * w.t;
+      const z = a[1] + (b[1] - a[1]) * w.t;
+      const y = w.h[w.seg] + (w.h[(w.seg + 1) % w.pts.length] - w.h[w.seg]) * w.t;
+
+      tmpDir.set(b[0] - a[0], 0, b[1] - a[1]).normalize();
+      const want = Math.atan2(tmpDir.x, tmpDir.z);
+      // round the corners instead of pivoting on the spot
+      let d = want - w.yaw;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      w.yaw += d * Math.min(1, dt * 5.5);
+
+      w.phase += dt * (5.2 + w.speed * 1.6);
+      const swing = Math.sin(w.phase) * 0.46;
+      w.fig.legs[0].rotation.x = swing;
+      w.fig.legs[1].rotation.x = -swing;
+      w.fig.upper.rotation.x = 0.045;
+      w.fig.root.position.set(x, y + Math.abs(Math.sin(w.phase)) * 0.022, z);
+      w.fig.root.rotation.y = w.yaw;
+    }
+
+    for (const s of standers) {
+      s.t += dt;
+      s.fig.upper.rotation.y = Math.sin(s.t * 0.55) * 0.10;
+      s.fig.root.position.y = s.y + Math.sin(s.t * 1.3) * 0.006;
+    }
+  }
+
+  return {
+    update,
+    walkers,
+    standers,
+    count: walkers.length + standers.length,
+  };
+}
