@@ -704,12 +704,13 @@ export function buildWorld(scene) {
         blade.position.set(-w * 0.36, 3.42, zf + 0.72);
         blade.rotation.y = Math.PI / 2;
         group.add(blade);
-        const bArm = box(0.07, 0.07, 1.3, 0x3a3026);
-        bArm.position.set(-w * 0.36, 3.78, zf + 0.68);
-        group.add(bArm);
-        const bDrop = box(0.05, 0.18, 0.05, 0x3a3026);
-        bDrop.position.set(-w * 0.36, 3.62, zf + 1.28);
-        group.add(bDrop);
+        // the bracket is one merged mesh, not two boxes: on a phone every extra draw call counts
+        const armGeo = new THREE.BoxGeometry(0.07, 0.07, 1.3);
+        armGeo.translate(-w * 0.36, 3.78, zf + 0.68);
+        const dropGeo = new THREE.BoxGeometry(0.05, 0.18, 0.05);
+        dropGeo.translate(-w * 0.36, 3.62, zf + 1.28);
+        const bracket = new THREE.Mesh(mergeGeometries([armGeo, dropGeo], false), mat(0x3a3026));
+        group.add(bracket);
       }
 
       // a building on a north-south street stands a quarter turn from the ones on an east-west
@@ -2288,12 +2289,11 @@ export function buildWorld(scene) {
       board.position.set(ux2, 3.4, bd / 2 + 0.66);
       board.rotation.y = Math.PI / 2;
       g.add(board);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.24), mat(0x3a3026));
-      arm.position.set(ux2, 3.76, bd / 2 + 0.62);
-      g.add(arm);
-      const drop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.18, 0.05), mat(0x3a3026));
-      drop.position.set(ux2, 3.6, bd / 2 + 1.2);
-      g.add(drop);
+      const armG = new THREE.BoxGeometry(0.07, 0.07, 1.24);
+      armG.translate(ux2, 3.76, bd / 2 + 0.62);
+      const dropG = new THREE.BoxGeometry(0.05, 0.18, 0.05);
+      dropG.translate(ux2, 3.6, bd / 2 + 1.2);
+      g.add(new THREE.Mesh(mergeGeometries([armG, dropG], false), mat(0x3a3026)));
     }
     // the roof edge is a wall standing on the slab with a coping over it, so the top of the
     // building has thickness you can see from the street

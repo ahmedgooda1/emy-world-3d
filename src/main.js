@@ -1593,7 +1593,7 @@ function updateStreet(dt) {
   running = mag > 0.9 || keys.has('shift');
   // a light push is a careful step, not a jog: the ramp starts at 30% of the walk
   const push = THREE.MathUtils.clamp((mag - 0.26) / 0.62, 0, 1);
-  const wantSpeed = moving ? (running ? 5.0 : 2.35) * (0.3 + 0.7 * push) : 0;
+  const wantSpeed = moving ? (running ? 4.8 : 2.15) * (0.3 + 0.7 * push) : 0;
   // ease in and out: no instant full speed, and no dead stop that reads as a slide
   moveSpeed += (wantSpeed - moveSpeed) * Math.min(1, dt * (wantSpeed > moveSpeed ? 11 : 15));
   if (moveSpeed < 0.04) moveSpeed = 0;
