@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#2B1B3A" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>عالم إيمي</title>
+    <script type="module" crossorigin src="/emy-world-3d/preview/assets/index-CAZDvPuH.js"></script>
+    <link rel="stylesheet" crossorigin href="/emy-world-3d/preview/assets/index-Bh9Y9szF.css">
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="chapterCard" class="chapter-card hidden">
+      <div class="chapter-kicker" id="chapterKicker">الفصل الأول</div>
+      <div class="chapter-name" id="chapterName"></div>
+      <div class="chapter-line" id="chapterLine"></div>
+    </div>
+
+    <div id="hud" class="hud">
+      <div class="chip"><span id="coins">٠</span> 🪙</div>
+      <div class="chip" id="stops">محطة ٠ / ١٣</div>
+      <div class="chip chapter-chip" id="chapter">الفصل ١</div>
+      <div class="chip" id="love">القرب: أصحاب</div>
+      <div class="chip found-chip"><span id="found">٠ / ١٢</span> ✨</div>
+      <div class="chip job-chip hidden" id="jobChip">⏱</div>
+    </div>
+
+    <div id="sideBtns">
+      <button id="placesBtn" class="round-btn">الأماكن</button>
+      <button id="hornBtn" class="round-btn hidden">كلاكس</button>
+      <button id="camBtn" class="round-btn">أول شخص</button>
+      <button id="exitBtn" class="round-btn hidden">اخرج</button>
+    </div>
+
+    <button id="actionBtn" class="action hidden"></button>
+
+    <div id="joyBase" class="joy-base"><div id="joyKnob" class="joy-knob"></div></div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <div id="placesPanel" class="panel hidden">
+      <div class="panel-head">
+        <span>الأماكن</span>
+        <button id="closePlaces" class="link-btn">قفل</button>
+      </div>
+      <div id="placesList" class="places-list"></div>
+      <button id="callCarBtn" class="round-btn call-car">استدعاء العربية</button>
+    </div>
+
+    <div id="overlay" class="overlay hidden">
+      <div class="card">
+        <h1 id="ovTitle"></h1>
+        <div id="ovLines"></div>
+        <div class="row" id="ovButtons"></div>
+      </div>
+    </div>
+
+    <div id="loading" class="overlay">
+      <div class="loading-card">
+        <div class="spinner"></div>
+        <div class="loading-text">عالم إيمي</div>
+      </div>
+    </div>
+
+  </body>
+</html>
