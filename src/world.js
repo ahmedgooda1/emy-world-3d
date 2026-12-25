@@ -1894,6 +1894,57 @@ export function buildWorld(scene) {
     }
   }
 
+  // ---------------------------------------------------------------- the pavement
+  // The strip between the kerb and the shopfronts was bare ground: the road was tiled and the
+  // walk he stands on every day was sand. A Cairo pavement is interlocking pavers laid to the
+  // kerb, so every street gets one, in the same pavers as the courtyards, with the UVs baked so
+  // a paver is the same size on every band and the whole town costs one draw call.
+  {
+    const PAVE_TOP = 0.15;
+    const tex = pavingTexture().clone();
+    tex.needsUpdate = true;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 1);
+    const geos = [];
+    const band = (x0, x1, z0, z1) => {
+      const w = x1 - x0;
+      const dd = z1 - z0;
+      if (w < 0.5 || dd < 0.5) return;
+      const g = new THREE.BoxGeometry(w, PAVE_TOP, dd);
+      g.translate((x0 + x1) / 2, PAVE_TOP / 2, (z0 + z1) / 2);
+      const uv = g.attributes.uv;
+      const su = Math.max(1, w / 2.4);
+      const sv = Math.max(1, dd / 2.4);
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+      uv.needsUpdate = true;
+      geos.push(g);
+      walkables.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, h: PAVE_TOP });
+    };
+    // east-west streets: a band down each side, broken where a north-south road crosses it
+    for (const z of HZ) {
+      const cuts = VX.flatMap((v) => [v - ROAD_HALF, v + ROAD_HALF]);
+      const stops = [-EDGE_X, ...cuts, EDGE_X];
+      for (let i = 0; i < stops.length; i += 2) {
+        band(stops[i], stops[i + 1], z + ROAD_HALF, z + ROAD_HALF + WALK);
+        band(stops[i], stops[i + 1], z - ROAD_HALF - WALK, z - ROAD_HALF);
+      }
+    }
+    // north-south streets: between the east-west bands, so no two slabs share a top face
+    for (const x of VX) {
+      const stops = [-EDGE_Z, ...HZ.flatMap((h) => [h + ROAD_HALF + WALK, h - ROAD_HALF - WALK]).sort((a, b) => a - b), EDGE_Z];
+      for (let i = 0; i < stops.length; i += 2) {
+        band(x + ROAD_HALF, x + ROAD_HALF + WALK, stops[i], stops[i + 1]);
+        band(x - ROAD_HALF - WALK, x - ROAD_HALF, stops[i], stops[i + 1]);
+      }
+    }
+    const pave = new THREE.Mesh(
+      mergeGeometries(geos, false),
+      new THREE.MeshStandardMaterial({ color: 0xc2ac8a, map: tex, roughness: 1 })
+    );
+    pave.receiveShadow = true;
+    scene.add(pave);
+  }
+
   // ---------------------------------------------------------------- the ring and the radials
   // A ring road closing round the whole town, and radials branching off it into the districts so
   // he can drive a loop and then take a turning into the streets. Every arterial now runs out and
