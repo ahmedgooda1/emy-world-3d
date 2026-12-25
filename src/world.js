@@ -688,6 +688,28 @@ export function buildWorld(scene) {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         group.add(mesh);
+
+        // and its hanging sign, out over the pavement where it can be read walking along the
+        // wall instead of face on. It goes at the end of the front away from the door.
+        const BG2 = ['#FFF6E2', '#F6E3C8', '#E8F0E6', '#F7E0E4', '#E6ECF6', '#FBF0D2'];
+        const FG2 = ['#2B1B3A', '#3A2418', '#1E3A2B', '#3A1E2B', '#1E2B3A', '#3A2E1E'];
+        const blade = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.05, 0.62),
+          new THREE.MeshBasicMaterial({
+            map: signTexture(p.name, { w: 256, h: 96, bg: BG2[sd % BG2.length], fg: FG2[sd % FG2.length] }),
+            side: THREE.DoubleSide,
+            toneMapped: false,
+          })
+        );
+        blade.position.set(-w * 0.36, 3.42, zf + 0.72);
+        blade.rotation.y = Math.PI / 2;
+        group.add(blade);
+        const bArm = box(0.07, 0.07, 1.3, 0x3a3026);
+        bArm.position.set(-w * 0.36, 3.78, zf + 0.68);
+        group.add(bArm);
+        const bDrop = box(0.05, 0.18, 0.05, 0x3a3026);
+        bDrop.position.set(-w * 0.36, 3.62, zf + 1.28);
+        group.add(bDrop);
       }
 
       // a building on a north-south street stands a quarter turn from the ones on an east-west
@@ -2241,6 +2263,37 @@ export function buildWorld(scene) {
       m.castShadow = true;
       m.receiveShadow = true;
       g.add(m);
+    }
+
+    // A board out over the pavement. Walking along a wall you see it edge-on and nothing on it
+    // reads; a sign at right angles to the wall is what a street is actually read by, and it is
+    // the one thing that carries from one end of a block to the other. Half the blocks get one,
+    // each with its own shop name and colour, so no two stretches of pavement read alike.
+    if (Math.abs(seed) % 2 === 0) {
+      const SHOPS = ['بقالة', 'صيدلية', 'حلاق', 'كشري', 'عصير', 'فرن', 'مكوجي', 'مكتبة', 'جزار', 'سوبر ماركت'];
+      const BG = ['#FFF6E2', '#F6E3C8', '#E8F0E6', '#F7E0E4', '#E6ECF6', '#FBF0D2'];
+      const FG = ['#2B1B3A', '#3A2418', '#1E3A2B', '#3A1E2B', '#1E2B3A', '#3A2E1E'];
+      const pick = Math.abs(seed * 3);
+      const tex = signTexture(SHOPS[pick % SHOPS.length], {
+        w: 256,
+        h: 96,
+        bg: BG[pick % BG.length],
+        fg: FG[pick % FG.length],
+      });
+      const ux2 = (seed % 4 < 2 ? 1 : -1) * Math.max(0, bw / 2 - 1.8);
+      const board = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.05, 0.62),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false })
+      );
+      board.position.set(ux2, 3.4, bd / 2 + 0.66);
+      board.rotation.y = Math.PI / 2;
+      g.add(board);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.24), mat(0x3a3026));
+      arm.position.set(ux2, 3.76, bd / 2 + 0.62);
+      g.add(arm);
+      const drop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.18, 0.05), mat(0x3a3026));
+      drop.position.set(ux2, 3.6, bd / 2 + 1.2);
+      g.add(drop);
     }
     // the roof edge is a wall standing on the slab with a coping over it, so the top of the
     // building has thickness you can see from the street
