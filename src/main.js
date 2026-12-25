@@ -19,6 +19,11 @@ await document.fonts.load('700 64px Tajawal').catch(() => {});
 const el = (id) => document.getElementById(id);
 const SAVE_KEY = 'emyworld3d.save.v1';
 const AR_NUM = (n) => Number(n).toLocaleString('ar-EG', { useGrouping: false });
+// a job from one of the locals is paid by how fast it lands: a parcel carried across town
+// inside the window pays full, a late one still pays something
+const JOB_MS = 240000;
+const JOB_PAY = 25;
+const JOB_LATE_PAY = 8;
 
 const state = { coins: 0, love: 0, stopsDone: 0, visited: [], found: [], inside: null, introSeen: false, chaptersDone: [], chapterSeen: 0, jobsTaken: [], jobsDone: [], carrying: [], entered: [], fuel: 100, carX: 0, carZ: 2.6, carHeading: -Math.PI / 2 };
 // nothing is written until the run has a state worth keeping, so a background tab
@@ -793,6 +798,33 @@ function refreshHud() {
   el('found').textContent = frac(state.found.length, FOUND_TOTAL);
 }
 
+// the job chip: what he is carrying, where it goes and how long is left. It is the only place
+// the clock shows, so a delivery has a visible deadline instead of a rule he has to remember.
+let lastChip = '';
+function updateJobChip() {
+  const chip = el('jobChip');
+  if (!chip) return;
+  const parcel = state.carrying[0];
+  if (!parcel) {
+    if (lastChip !== '') {
+      chip.classList.add('hidden');
+      lastChip = '';
+    }
+    return;
+  }
+  const to = byId(parcel.to);
+  const left = parcel.due ? Math.max(0, parcel.due - Date.now()) : 0;
+  const mm = Math.floor(left / 60000);
+  const ss = Math.floor((left % 60000) / 1000);
+  const clock = `${AR_NUM(mm)}:${String(AR_NUM(ss)).padStart(2, '٠')}`;
+  const txt = left > 0 ? `⏱ ${clock} · ${to ? to.name : parcel.to}` : `⏱ خلص الوقت · ${to ? to.name : parcel.to}`;
+  if (txt !== lastChip) {
+    chip.textContent = txt;
+    chip.classList.remove('hidden');
+    lastChip = txt;
+  }
+}
+
 const AR_ORD = ['الأول', 'التاني', 'التالت', 'الرابع', 'الخامس'];
 let chapterCardTimer = 0;
 function showChapterCard(kicker, name, line, ms = 5200) {
@@ -1425,23 +1457,29 @@ function openTalk(per) {
 
 function takeJob(job, fromId) {
   if (!state.jobsTaken.includes(job.id)) state.jobsTaken.push(job.id);
-  state.carrying.push({ jobId: job.id, to: job.to, item: job.item, from: fromId });
+  state.carrying.push({ jobId: job.id, to: job.to, item: job.item, from: fromId, due: Date.now() + JOB_MS });
   sound.pickup(2);
   refreshHud();
   saveGame();
   talk.say(`خد ${job.item}. ${PEOPLE[job.to] ? PEOPLE[job.to].name : job.to} مستني.`, [{ label: 'ماشي', primary: true, onClick: () => talk.close() }]);
-  toast(`شغل جديد: وصّل ${job.item} لـ${PEOPLE[job.to] ? PEOPLE[job.to].name : job.to}`, 4200);
+  toast(`شغل جديد: وصّل ${job.item} لـ${PEOPLE[job.to] ? PEOPLE[job.to].name : job.to} — ${AR_NUM(JOB_PAY)} عملة في ٤ دقايق`, 5200);
 }
 
 function deliver(parcel) {
+  const late = parcel.due ? Date.now() > parcel.due : false;
+  const pay = late ? JOB_LATE_PAY : JOB_PAY;
   state.carrying = state.carrying.filter((c) => c.jobId !== parcel.jobId);
   if (!state.jobsDone.includes(parcel.jobId)) state.jobsDone.push(parcel.jobId);
-  state.coins += 10;
-  state.love += 1;
+  state.coins += pay;
+  state.love += late ? 1 : 2;
   refreshHud();
+  updateJobChip();
   saveGame();
-  sound.pickup(5);
-  talk.say(`وصلت ${parcel.item}. خد ١٠ عملات، ومتشكرين.`, [{ label: 'العفو', primary: true, onClick: () => talk.close() }]);
+  sound.pickup(late ? 3 : 6);
+  const line = late
+    ? `وصلت ${parcel.item}، بس اتأخرت. خد ${AR_NUM(pay)} عملات، والمرة الجاية بدري.`
+    : `وصلت ${parcel.item} في وقته. خد ${AR_NUM(pay)} عملة، ومتشكرين.`;
+  talk.say(line, [{ label: 'العفو', primary: true, onClick: () => talk.close() }]);
 }
 
 function checkChapters() {
@@ -1707,6 +1745,7 @@ function updateStreet(dt) {
   }
 
   crowd.update(dt);
+  updateJobChip();
   // the road under the ridge has a tail on it, an open street has none
   if (world.inTunnel) sound.setReverb(world.inTunnel(player.root.position.x, player.root.position.z) || world.inTunnel(car.root.position.x, car.root.position.z));
 
