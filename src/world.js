@@ -3160,6 +3160,98 @@ export function buildWorld(scene) {
     }
   }
 
+
+  // A pavement in Cairo is never empty: a bin by every other door, and outside the cafes a
+  // parasol over a small round table with two chairs. These are the things he walks past at
+  // shoulder height, so they matter more to the street than another facade does.
+  function streetBin(x, z) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.23, 0.78, 12), mat(0x3f5c49));
+    body.position.y = 0.39;
+    g.add(body);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.08, 12), mat(0x2b3f32));
+    rim.position.y = 0.80;
+    g.add(rim);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 0.06, 12), mat(0x2b3f32));
+    foot.position.y = 0.03;
+    g.add(foot);
+    g.position.set(x, 0.15, z);
+    scene.add(g);
+    addCollider(x, z, 0.6, 0.6);
+  }
+
+  const CAFE_CLOTH = [0xe4d3ae, 0xb4483f, 0x3f6b6b, 0xc98b3f, 0xd9d2c2];
+  function cafeSet(x, z, ry, cloth) {
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 14), mat(0xf2e8d4));
+    top.position.y = 0.74;
+    g.add(top);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 8), mat(0x8a7f6a));
+    stem.position.y = 0.36;
+    g.add(stem);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.05, 12), mat(0x6f6555));
+    base.position.y = 0.03;
+    g.add(base);
+    [-1, 1].forEach((sx) => {
+      const cx = sx * 0.78;
+      const seat = box(0.42, 0.05, 0.42, 0x9c7a52);
+      seat.position.set(cx, 0.45, 0);
+      g.add(seat);
+      const back = box(0.06, 0.46, 0.42, 0x8a6a44);
+      back.position.set(cx + sx * 0.19, 0.67, 0);
+      g.add(back);
+      [-1, 1].forEach((sz) => {
+        const leg = box(0.05, 0.45, 0.05, 0x6b4f31);
+        leg.position.set(cx, 0.22, sz * 0.17);
+        g.add(leg);
+      });
+    });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.35, 8), mat(0x7d7466));
+    pole.position.y = 1.17;
+    g.add(pole);
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.42, 8), mat(cloth, { roughness: 1, flatShading: true }));
+    canopy.position.y = 2.22;
+    g.add(canopy);
+    const trim = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.05, 8), mat(cloth, { roughness: 1 }));
+    trim.position.y = 2.0;
+    g.add(trim);
+    g.position.set(x, 0.15, z);
+    g.rotation.y = ry;
+    scene.add(g);
+    addCollider(x, z, 2.0, 1.2);
+  }
+
+  {
+    let dseed = 31;
+    const drnd = () => { dseed = (dseed * 1103515245 + 12345) & 0x7fffffff; return dseed / 0x7fffffff; };
+    for (const dr of doors) {
+      if (drnd() > 0.55) continue;
+      const along = (drnd() > 0.5 ? 1 : -1) * (1.7 + drnd() * 0.6);
+      const nearH = HZ.reduce((a, h) => (Math.abs(h - dr.z) < Math.abs(a - dr.z) ? h : a), HZ[0]);
+      const alongX = Math.abs(dr.z - nearH) < 9;
+      const bx = alongX ? dr.x + along : dr.x + (drnd() > 0.5 ? 0.9 : -0.9);
+      const bz = alongX ? dr.z + (dr.z > 0 ? 0.9 : -0.9) : dr.z + along;
+      streetBin(bx, bz);
+    }
+  }
+
+  {
+    let cseed = 91;
+    const crnd = () => { cseed = (cseed * 1103515245 + 12345) & 0x7fffffff; return cseed / 0x7fffffff; };
+    for (const z of HZ) {
+      for (let x = -EDGE_X + 12; x < EDGE_X - 12; x += 9) {
+        if (VX.some((v) => Math.abs(v - x) < ROAD_HALF + 5)) continue;
+        for (const side of [-1, 1]) {
+          if (crnd() > 0.4) continue;
+          const cx = x + (crnd() - 0.5) * 3;
+          const cz = z + side * (ROAD_HALF + 2.1);
+          if (!clearOfDoors(cx, cz, 2.4)) continue;
+          cafeSet(cx, cz, side > 0 ? 0 : Math.PI, CAFE_CLOTH[Math.floor(crnd() * CAFE_CLOTH.length)]);
+        }
+      }
+    }
+  }
+
   // parked cars are parked (they read as green boxes at phone distance); they come
   // back when they are modelled properly
 
