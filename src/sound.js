@@ -40,6 +40,7 @@ export function unlock() {
       meter.fftSize = 1024;
       master.connect(meter);
       meterBuf = new Float32Array(meter.fftSize);
+      buildReverb();
       buildAmbient();
       if (ambZone) applyZone(ambZone, 0.8);
     }
@@ -47,6 +48,40 @@ export function unlock() {
   } catch (e) {
     // a phone that refuses audio must not take the game down with it
   }
+}
+
+// ---------------------------------------------------------------- the tunnel
+// A synthesised impulse: noise with a fast decay. Nothing in the town has any tail, so a road
+// under a rock ridge sounded exactly like an open street. Inside the tunnel the one-shots go
+// through this as well as straight out.
+function buildReverb() {
+  const len = Math.floor(ctx.sampleRate * 1.15);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) {
+      const t = i / len;
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.4);
+    }
+  }
+  const conv = ctx.createConvolver();
+  conv.buffer = buf;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.0001;
+  const send = ctx.createGain();
+  send.gain.value = 1;
+  send.connect(conv);
+  conv.connect(wet);
+  wet.connect(master);
+  reverb = { send, conv, wet };
+}
+
+let reverb = null;
+
+export function setReverb(on) {
+  if (!ctx || !reverb || on === revOn) return;
+  revOn = on;
+  reverb.wet.gain.setTargetAtTime(on ? 0.55 : 0.0001, ctx.currentTime, 0.22);
 }
 
 // ---------------------------------------------------------------- one-shot voices
@@ -57,6 +92,10 @@ const SURFACE = {
   carpet: { filter: 'lowpass', freq: 400, q: 0.6, decay: 0.07, gain: 0.5, thump: 110, thumpGain: 0.11 },
   sand: { filter: 'highpass', freq: 1700, q: 0.6, decay: 0.125, gain: 0.55, thump: 90, thumpGain: 0.07 },
   street: { filter: 'bandpass', freq: 880, q: 0.7, decay: 0.1, gain: 1.1, thump: 100, thumpGain: 0.15 },
+  // outdoors, by what he is actually standing on: asphalt is dull and heavy, paving rings, sand
+  // gives way under the foot
+  road: { filter: 'lowpass', freq: 620, q: 0.6, decay: 0.09, gain: 0.95, thump: 104, thumpGain: 0.17 },
+  pave: { filter: 'bandpass', freq: 1280, q: 0.75, decay: 0.1, gain: 1.08, thump: 132, thumpGain: 0.13 },
 };
 
 const PLACE_SURFACE = {
@@ -99,6 +138,7 @@ function noiseHit(spec, when, level) {
   src.connect(f);
   f.connect(g);
   g.connect(master);
+  if (reverb) g.connect(reverb.send);
   src.start(when, Math.random() * 1.2);
   src.stop(when + spec.decay + 0.02);
   if (spec.thump) {
@@ -127,24 +167,29 @@ function tone(freq, when, dur, level, type = 'sine', endFreq = null) {
   g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   o.connect(g);
   g.connect(master);
+  if (reverb) g.connect(reverb.send);
   o.start(when);
   o.stop(when + dur + 0.02);
 }
 
+let lastSurface = null;
+let revOn = false;
 let stepAcc = 0;
 let stepSide = 0;
 let steps = 0;
 let doors = 0;
 
-// distance walked this frame, in metres, plus which room he is in
-export function moved(dist, placeId) {
+// distance walked this frame, in metres, plus which room he is in and, outdoors, what is
+// under his feet (road, pavement or sand)
+export function moved(dist, placeId, surface) {
   if (!ctx || dist <= 0) return;
   stepAcc += dist;
   if (stepAcc < 0.66) return;
   stepAcc = 0;
   stepSide = 1 - stepSide;
   steps++;
-  const surf = placeId ? PLACE_SURFACE[placeId] || 'stone' : 'street';
+  lastSurface = surface || null;
+  const surf = placeId ? PLACE_SURFACE[placeId] || 'stone' : surface || 'street';
   const spec = SURFACE[surf];
   const when = ctx.currentTime + 0.005;
   noiseHit(spec, when, 1.5 + Math.random() * 0.4);
@@ -178,6 +223,7 @@ export function horn() {
   g.gain.setValueAtTime(0.16, t + 0.30);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
   g.connect(master);
+  if (reverb) g.connect(reverb.send);
   for (const f of [392, 494, 784]) {
     const o = ctx.createOscillator();
     o.type = 'square';
@@ -373,7 +419,7 @@ export function peakSince() {
 }
 
 export function current() {
-  return { unlocked: !!ctx, state: ctx ? ctx.state : 'none', zone: ambZone, steps, doors, rate: ctx ? ctx.sampleRate : 0 };
+  return { unlocked: !!ctx, state: ctx ? ctx.state : 'none', zone: ambZone, steps, doors, surface: lastSurface, reverb: revOn, rate: ctx ? ctx.sampleRate : 0 };
 }
 
 // peak level of what the master bus is actually putting out, measured off the live graph. This is

@@ -3153,5 +3153,26 @@ export function buildWorld(scene) {
     });
   } catch (e) { /* headless build: no window */ }
 
-  return { colliders, walkables, places, interiors, heightAt, update, ready, setNight, rides };
+  // What he is walking on, for the step sound: asphalt on a road, paving on a walk, sand off
+  // the edge of town. Outdoors used to sound like one surface everywhere.
+  const surfaceAt = (x, z) => {
+    const ax = Math.abs(x);
+    const az = Math.abs(z);
+    // the ring and the tunnel under the ridge are asphalt as well
+    if (Math.abs(az - RING_Z) < ROAD_HALF && ax < RING_X + 1) return 'road';
+    if (Math.abs(ax - RING_X) < ROAD_HALF && az < RING_Z + 1) return 'road';
+    for (const hz of HZ) {
+      if (Math.abs(z - hz) < ROAD_HALF && ax < EDGE_X + 1) return 'road';
+    }
+    for (const vx of VX) {
+      if (Math.abs(x - vx) < ROAD_HALF && az < EDGE_Z + 1) return 'road';
+    }
+    // everything inside the ring is paved; past it the town ends in sand
+    if (ax < RING_X && az < RING_Z) return 'pave';
+    return 'sand';
+  };
+  // inside the tunnel under the ridge on the north leg
+  const inTunnel = (x, z) => Math.abs(x - 30) < 23 && Math.abs(z + RING_Z) < ROAD_HALF + 0.5;
+
+  return { colliders, walkables, places, interiors, heightAt, surfaceAt, inTunnel, update, ready, setNight, rides };
 }

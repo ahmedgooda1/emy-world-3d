@@ -1691,6 +1691,8 @@ function updateStreet(dt) {
   }
 
   crowd.update(dt);
+  // the road under the ridge has a tail on it, an open street has none
+  if (world.inTunnel) sound.setReverb(world.inTunnel(player.root.position.x, player.root.position.z) || world.inTunnel(car.root.position.x, car.root.position.z));
 
   // nearest place: walk up and the enter button appears
   let nearest = null;
@@ -1868,7 +1870,7 @@ function tick() {
     lastStepAt.set(pp.x, 0, pp.z);
     // in the car or on a ride his feet are not on the ground, so the footstep loop stops dead:
     // the engine is the only thing he should hear moving
-    if (!driving && !parkRide) sound.moved(d, mode === 'interior' ? state.inside : null);
+    if (!driving && !parkRide) sound.moved(d, mode === 'interior' ? state.inside : null, world.surfaceAt ? world.surfaceAt(player.root.position.x, player.root.position.z) : null);
   }
 
   sound.tick();
