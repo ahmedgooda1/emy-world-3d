@@ -223,6 +223,27 @@ function car(color) {
   return g;
 }
 
+// one shared texture for every lit doorway: dark at the head, warm at the sill, so an opening
+// reads as a way in from the far end of the street instead of a painted rectangle
+let doorGlowTex = null;
+function doorwayGlow() {
+  if (doorGlowTex) return doorGlowTex;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, '#241a12');
+  grad.addColorStop(0.42, '#523218');
+  grad.addColorStop(0.78, '#a06a34');
+  grad.addColorStop(1, '#d69a52');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 128);
+  doorGlowTex = new THREE.CanvasTexture(c);
+  doorGlowTex.colorSpace = THREE.SRGBColorSpace;
+  return doorGlowTex;
+}
+
 export function buildWorld(scene) {
   const colliders = [];
   // rooms that are walked into rather than opened with a button. The camera needs their
@@ -704,6 +725,30 @@ export function buildWorld(scene) {
         blade.position.set(-w * 0.36, 3.42, zf + 0.72);
         blade.rotation.y = Math.PI / 2;
         group.add(blade);
+        // the doorway: jambs, a lintel and a step standing proud of the plate, with a warm
+        // opening behind them. This is how he tells from down the street which fronts he can
+        // walk into, so every place that has an inside gets one.
+        const dg = [];
+        const dbox = (bw, bh, bd, x, y, z) => {
+          const g = new THREE.BoxGeometry(bw, bh, bd);
+          g.translate(x, y, z);
+          dg.push(g);
+        };
+        dbox(2.9, 0.2, 1.25, 0, 0.1, zf + 0.62);
+        dbox(0.3, 3.2, 0.42, -1.25, 1.6, zf + 0.2);
+        dbox(0.3, 3.2, 0.42, 1.25, 1.6, zf + 0.2);
+        dbox(2.9, 0.42, 0.46, 0, 3.3, zf + 0.21);
+        const porch = new THREE.Mesh(mergeGeometries(dg, false), mat(stone));
+        porch.castShadow = true;
+        porch.receiveShadow = true;
+        group.add(porch);
+        const open = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.2, 2.86),
+          new THREE.MeshBasicMaterial({ map: doorwayGlow(), toneMapped: false })
+        );
+        open.position.set(0, 1.55, zf + 0.44);
+        group.add(open);
+
         // the bracket is one merged mesh, not two boxes: on a phone every extra draw call counts
         const armGeo = new THREE.BoxGeometry(0.07, 0.07, 1.3);
         armGeo.translate(-w * 0.36, 3.78, zf + 0.68);
