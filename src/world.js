@@ -744,7 +744,7 @@ export function buildWorld(scene) {
         group.add(porch);
         const open = new THREE.Mesh(
           new THREE.PlaneGeometry(2.2, 2.86),
-          new THREE.MeshBasicMaterial({ map: doorwayGlow(), toneMapped: false })
+          new THREE.MeshBasicMaterial({ map: doorwayGlow(), side: THREE.DoubleSide, toneMapped: false })
         );
         open.position.set(0, 1.55, zf + 0.44);
         group.add(open);
