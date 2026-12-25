@@ -1745,7 +1745,6 @@ function updateStreet(dt) {
   }
 
   crowd.update(dt);
-  updateJobChip();
   // the road under the ridge has a tail on it, an open street has none
   if (world.inTunnel) sound.setReverb(world.inTunnel(player.root.position.x, player.root.position.z) || world.inTunnel(car.root.position.x, car.root.position.z));
 
@@ -1917,6 +1916,8 @@ function tick() {
     updateParkRide();
   } else if (mode === 'street') updateStreet(dt);
   else updateInterior(dt);
+  // the job clock runs wherever he is, indoors or out
+  updateJobChip();
   if (forcePyaw !== null) player.root.rotation.y = forcePyaw;
 
   {
