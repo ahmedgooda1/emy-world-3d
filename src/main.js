@@ -813,7 +813,10 @@ function updateJobChip() {
     return;
   }
   const to = byId(parcel.to);
-  const left = parcel.due ? Math.max(0, parcel.due - Date.now()) : 0;
+  // a parcel picked up before the clock existed has no deadline on it: give it one now rather
+  // than showing a timer that has already run out
+  if (!parcel.due) parcel.due = Date.now() + JOB_MS;
+  const left = Math.max(0, parcel.due - Date.now());
   const mm = Math.floor(left / 60000);
   const ss = Math.floor((left % 60000) / 1000);
   const clock = `${AR_NUM(mm)}:${String(AR_NUM(ss)).padStart(2, '٠')}`;
