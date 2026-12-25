@@ -522,6 +522,22 @@ function updateCamera(dt) {
     return;
   }
   player.root.visible = true;
+  // The camera falls in behind him as he walks, so it turns with him instead of him having to
+  // swing it by hand. Dragging it still takes over, and it stays where he put it for a moment
+  // before easing back in. Pushing straight ahead is a fixed point of this: the camera settling
+  // behind him does not turn the world under the stick, so a straight walk stays straight.
+  {
+    const sinceDrag = performance.now() / 1000 - lastDragAt;
+    if (mode === 'street' && moveSpeed > 0.3 && dragId === null && sinceDrag > 1.6) {
+      let dy = player.root.rotation.y + Math.PI - cam.yaw;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      // the further he is off the back of the camera the faster it comes round, so a turn
+      // reads as the camera following him and not as the world swinging
+      const k = Math.min(1, Math.abs(dy) / 1.2);
+      cam.yaw += dy * Math.min(1, dt * (1.4 + 2.2 * k));
+    }
+  }
   // a room the player has walked into: the camera has to stay inside it, or it backs out
   // through the wall and looks at the house from the street
   // only a room he is actually inside counts: the villa's footprint also holds the first-floor
@@ -1577,7 +1593,7 @@ function updateStreet(dt) {
   running = mag > 0.9 || keys.has('shift');
   // a light push is a careful step, not a jog: the ramp starts at 30% of the walk
   const push = THREE.MathUtils.clamp((mag - 0.26) / 0.62, 0, 1);
-  const wantSpeed = moving ? (running ? 4.5 : 2.0) * (0.3 + 0.7 * push) : 0;
+  const wantSpeed = moving ? (running ? 5.0 : 2.35) * (0.3 + 0.7 * push) : 0;
   // ease in and out: no instant full speed, and no dead stop that reads as a slide
   moveSpeed += (wantSpeed - moveSpeed) * Math.min(1, dt * (wantSpeed > moveSpeed ? 11 : 15));
   if (moveSpeed < 0.04) moveSpeed = 0;
