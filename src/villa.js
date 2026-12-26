@@ -22,8 +22,18 @@ export const VILLA = {
   gateHole: { u0: 0.4167, u1: 0.6185, vTop: 0.453 },
 };
 
+// One material per colour, shared: the villa is over a thousand small parts (balusters,
+// tiles, rails), and a fresh material on each of them meant a fresh draw call on each of them.
+// The street's merge can only fold meshes together when they already share a material.
+const VILLA_MATS = new Map();
 function mat(color, extra = {}) {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.02, ...extra });
+  const key = color + JSON.stringify(extra);
+  let m = VILLA_MATS.get(key);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.02, ...extra });
+    VILLA_MATS.set(key, m);
+  }
+  return m;
 }
 
 function box(w, h, d, color, extra) {

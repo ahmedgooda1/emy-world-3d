@@ -9,16 +9,31 @@ const W = 18;
 const D = 22;
 const H = 9;
 
+// shared materials: the wheel alone is hundreds of parts, and one material each is one draw
+// call each
+const PARK_MATS = new Map();
 function m(color, extra = {}) {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.1, ...extra });
+  const key = color + JSON.stringify(extra);
+  let out = PARK_MATS.get(key);
+  if (!out) {
+    out = new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.1, ...extra });
+    PARK_MATS.set(key, out);
+  }
+  return out;
 }
 function glow(color, intensity = 1) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    emissive: color,
-    emissiveIntensity: intensity,
-    roughness: 0.6,
-  });
+  const key = 'glow' + color + intensity;
+  let out = PARK_MATS.get(key);
+  if (!out) {
+    out = new THREE.MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: intensity,
+      roughness: 0.6,
+    });
+    PARK_MATS.set(key, out);
+  }
+  return out;
 }
 
 export function buildPark(place) {
