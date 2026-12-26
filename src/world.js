@@ -2983,6 +2983,9 @@ export function buildWorld(scene) {
   // ---------------------------------------------------------------- street life
   const WOOD = 0x8a6a44;
   const WOOD_D = 0x6b4f31;
+  const benchSpots = [];
+  const cartSpots = [];
+
   function crate(x, z, size = 0.62, ry = 0) {
     const g = new THREE.Group();
     const b = box(size, size, size, WOOD);
@@ -3020,6 +3023,7 @@ export function buildWorld(scene) {
     g.rotation.y = ry;
     scene.add(g);
     addCollider(x, z, 1.7, 0.6);
+    benchSpots.push({ x, z, ry });
     return g;
   }
 
@@ -3053,6 +3057,7 @@ export function buildWorld(scene) {
     g.rotation.y = ry;
     scene.add(g);
     addCollider(x, z, 2.0, 1.2);
+    cartSpots.push({ x, z, ry });
     return g;
   }
 
@@ -3209,11 +3214,13 @@ export function buildWorld(scene) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.35, 8), mat(0x7d7466));
     pole.position.y = 1.17;
     g.add(pole);
-    const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.42, 8), mat(cloth, { roughness: 1, flatShading: true }));
-    canopy.position.y = 2.22;
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.62, 0.34, 4), mat(cloth, { roughness: 1, flatShading: true }));
+    canopy.rotation.y = Math.PI / 4;
+    canopy.position.y = 2.26;
     g.add(canopy);
-    const trim = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.05, 8), mat(cloth, { roughness: 1 }));
-    trim.position.y = 2.0;
+    const trim = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.05, 4), mat(cloth, { roughness: 1 }));
+    trim.rotation.y = Math.PI / 4;
+    trim.position.y = 2.08;
     g.add(trim);
     g.position.set(x, 0.15, z);
     g.rotation.y = ry;
@@ -3362,5 +3369,5 @@ export function buildWorld(scene) {
   // inside the tunnel under the ridge on the north leg
   const inTunnel = (x, z) => Math.abs(x - 30) < 23 && Math.abs(z + RING_Z) < ROAD_HALF + 0.5;
 
-  return { colliders, walkables, places, interiors, heightAt, surfaceAt, inTunnel, update, ready, setNight, rides };
+  return { colliders, walkables, places, interiors, heightAt, surfaceAt, inTunnel, update, ready, setNight, rides, benchSpots, cartSpots };
 }

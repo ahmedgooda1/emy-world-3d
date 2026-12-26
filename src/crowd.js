@@ -155,6 +155,31 @@ function makeLook(i, girl) {
   };
 }
 
+// A figure on a bench: the same body, lowered onto the seat with the legs hanging down in
+// front of it, merged into one mesh so a sitter costs a single draw call. The rig has no knee,
+// so this reads as sitting from any distance a player sees it from.
+function seatedFigure(look) {
+  const fig = buildFigure(look);
+  fig.legs[0].rotation.x = -0.30;
+  fig.legs[1].rotation.x = -0.22;
+  fig.upper.rotation.x = -0.05;
+  fig.root.updateMatrixWorld(true);
+  const geos = [];
+  fig.root.traverse((o) => {
+    if (o.isMesh) {
+      const g = o.geometry.clone();
+      g.applyMatrix4(o.matrixWorld);
+      geos.push(g);
+    }
+  });
+  const { mat } = shared();
+  const mesh = new THREE.Mesh(mergeGeometries(geos, false), mat);
+  mesh.castShadow = true;
+  const root = new THREE.Group();
+  root.add(mesh);
+  return { root, mesh };
+}
+
 export function buildCrowd({ scene, world }) {
   // ---- routes: a circuit down one side of a street, across at the zebra, back on the other
   const ewLoop = (hz, vxA, vxB) => [
@@ -257,6 +282,41 @@ export function buildCrowd({ scene, world }) {
     }
   }
 
+  // ---- the ones sitting down, and the one working his cart
+  const sitters = [];
+  const benchSpots = world.benchSpots || [];
+  for (let i = 0; i < benchSpots.length; i++) {
+    if (i % 2) continue; // every other bench has someone on it
+    const b = benchSpots[i];
+    const girl = i % 4 === 0;
+    const fig = seatedFigure(makeLook(n + 9, girl));
+    fig.root.scale.setScalar(1.30);
+    fig.root.position.set(b.x, groundAt(b.x, b.z) - 0.10, b.z);
+    fig.root.rotation.y = b.ry;
+    scene.add(fig.root);
+    sitters.push({ mesh: fig.mesh, t: i * 1.3, y: fig.root.position.y });
+    n += 1;
+  }
+
+  const vendors = [];
+  const cartSpots = world.cartSpots || [];
+  for (let i = 0; i < cartSpots.length; i++) {
+    if (i % 2) continue;
+    const c = cartSpots[i];
+    const lx = 1.45;
+    const lz = -0.15;
+    const x = c.x + lx * Math.cos(c.ry) + lz * Math.sin(c.ry);
+    const z = c.z - lx * Math.sin(c.ry) + lz * Math.cos(c.ry);
+    const fig = buildFigure(makeLook(n + 13, false));
+    fig.root.scale.setScalar(1.38);
+    fig.root.position.set(x, groundAt(x, z), z);
+    fig.root.rotation.y = c.ry - Math.PI / 2; // turned in to face his cart
+    fig.upper.rotation.x = 0.10; // leaning over it
+    scene.add(fig.root);
+    vendors.push({ fig, t: i * 0.9, y: fig.root.position.y });
+    n += 1;
+  }
+
   const tmpDir = new THREE.Vector3();
 
   function update(dt) {
@@ -291,6 +351,20 @@ export function buildCrowd({ scene, world }) {
       w.fig.root.rotation.y = w.yaw;
     }
 
+    for (const s of sitters) {
+      s.t += dt;
+      // a small sway, and the head turning as if watching the street
+      s.mesh.rotation.y = Math.sin(s.t * 0.33) * 0.22;
+      s.mesh.position.y = Math.sin(s.t * 0.8) * 0.004;
+    }
+
+    for (const v of vendors) {
+      v.t += dt;
+      v.fig.upper.rotation.y = Math.sin(v.t * 0.7) * 0.16;
+      v.fig.upper.rotation.x = 0.10 + Math.sin(v.t * 0.5) * 0.02;
+      v.fig.root.position.y = v.y + Math.sin(v.t * 1.1) * 0.004;
+    }
+
     for (const s of standers) {
       s.t += dt;
       s.fig.upper.rotation.y = Math.sin(s.t * 0.55) * 0.10;
@@ -302,6 +376,8 @@ export function buildCrowd({ scene, world }) {
     update,
     walkers,
     standers,
-    count: walkers.length + standers.length,
+    sitters,
+    vendors,
+    count: walkers.length + standers.length + sitters.length + vendors.length,
   };
 }
