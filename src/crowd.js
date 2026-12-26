@@ -224,6 +224,143 @@ function buildScooter(bodyHex) {
   return root;
 }
 
+// The bus: a white minibus with a stripe, merged into one mesh. It runs the main street in the
+// near lane, pulls in at the stop, sits there while the waiters get on, and pulls away again.
+// Local axes: the length runs along +z with the nose at +z, so rotation.y = -PI/2 puts the nose
+// on -x and the kerb side on +x.
+function buildBus() {
+  const parts = [];
+  const W = 2.1;
+  const CREAM = 0xe9e3d4;
+  const DARK = 0x3a3a3a;
+  const GLASS = 0x33414a;
+
+  const body = new THREE.BoxGeometry(W, 2.3, 8.6);
+  body.translate(0, 1.55, 0);
+  parts.push(paint(body, CREAM));
+
+  // the blue stripe, carried round the nose and the tail the way the minibuses here have it
+  const stripeSide = new THREE.BoxGeometry(W + 0.04, 0.34, 8.5);
+  stripeSide.translate(0, 1.42, 0);
+  parts.push(paint(stripeSide, 0x2f6f9a));
+  [-4.32, 4.32].forEach((sz) => {
+    const wrap = new THREE.BoxGeometry(W - 0.02, 0.34, 0.06);
+    wrap.translate(0, 1.42, sz);
+    parts.push(paint(wrap, 0x2f6f9a));
+  });
+
+  // side windows, then cream pillars so the glazing reads as separate windows and not a band
+  const windows = new THREE.BoxGeometry(W + 0.04, 0.8, 7.0);
+  windows.translate(0, 2.06, -0.2);
+  parts.push(paint(windows, GLASS));
+  [-2.65, -1.35, -0.05, 1.25].forEach((pz) => {
+    const pil = new THREE.BoxGeometry(W + 0.06, 0.86, 0.15);
+    pil.translate(0, 2.06, pz);
+    parts.push(paint(pil, CREAM));
+  });
+
+  const roof = new THREE.BoxGeometry(W - 0.1, 0.14, 8.5);
+  roof.translate(0, 2.75, 0);
+  parts.push(paint(roof, 0xd8d2c2));
+  // luggage rack on the roof, the way the minibuses on the street carry things
+  const rack = new THREE.BoxGeometry(1.55, 0.1, 3.1);
+  rack.translate(0, 2.92, -1.1);
+  parts.push(paint(rack, 0x4a4640));
+
+  // ---- nose: two windscreen panes in a cream frame, a board above, lamps and a grille below
+  const screen = new THREE.BoxGeometry(1.9, 0.94, 0.06);
+  screen.translate(0, 1.99, 4.33);
+  parts.push(paint(screen, 0x2b3840));
+  [[0, 2.46, 2.0, 0.1], [0, 1.52, 2.0, 0.1]].forEach(([fx, fy, fw, fh]) => {
+    const rail = new THREE.BoxGeometry(fw, fh, 0.07);
+    rail.translate(fx, fy, 4.35);
+    parts.push(paint(rail, CREAM));
+  });
+  [-0.98, 0, 0.98].forEach((mx) => {
+    const mull = new THREE.BoxGeometry(0.1, 1.04, 0.07);
+    mull.translate(mx, 1.99, 4.35);
+    parts.push(paint(mull, CREAM));
+  });
+  const board = new THREE.BoxGeometry(1.42, 0.26, 0.06);
+  board.translate(0, 2.6, 4.33);
+  parts.push(paint(board, 0x2b2b28));
+  const boardFace = new THREE.BoxGeometry(1.24, 0.17, 0.05);
+  boardFace.translate(0, 2.6, 4.36);
+  parts.push(paint(boardFace, 0xf0e6cc));
+  // lamps in dark bezels so they read against the cream
+  [-0.68, 0.68].forEach((hx) => {
+    const bezel = new THREE.BoxGeometry(0.5, 0.32, 0.06);
+    bezel.translate(hx, 1.2, 4.32);
+    parts.push(paint(bezel, 0x2b2b28));
+    const lamp = new THREE.BoxGeometry(0.38, 0.2, 0.06);
+    lamp.translate(hx, 1.2, 4.36);
+    parts.push(paint(lamp, 0xf2e4c0));
+  });
+  const grille = new THREE.BoxGeometry(0.84, 0.26, 0.06);
+  grille.translate(0, 1.2, 4.33);
+  parts.push(paint(grille, 0x2b2b28));
+  const bumper = new THREE.BoxGeometry(W + 0.02, 0.26, 0.2);
+  bumper.translate(0, 0.6, 4.36);
+  parts.push(paint(bumper, DARK));
+  // wing mirrors on arms
+  [-1, 1].forEach((sx) => {
+    const arm = new THREE.BoxGeometry(0.34, 0.05, 0.05);
+    arm.translate(sx * (W / 2 + 0.15), 2.22, 3.96);
+    parts.push(paint(arm, 0x2b2b28));
+    const glass = new THREE.BoxGeometry(0.06, 0.34, 0.2);
+    glass.translate(sx * (W / 2 + 0.3), 2.16, 3.96);
+    parts.push(paint(glass, 0x2b2b28));
+  });
+
+  // ---- tail
+  const rear = new THREE.BoxGeometry(1.7, 0.7, 0.06);
+  rear.translate(0, 2.12, -4.33);
+  parts.push(paint(rear, 0x2b3840));
+  [-0.74, 0.74].forEach((tx) => {
+    const bezel = new THREE.BoxGeometry(0.34, 0.4, 0.06);
+    bezel.translate(tx, 1.0, -4.32);
+    parts.push(paint(bezel, 0x2b2b28));
+    const lamp = new THREE.BoxGeometry(0.24, 0.3, 0.06);
+    lamp.translate(tx, 1.0, -4.36);
+    parts.push(paint(lamp, 0x8c2a20));
+  });
+  const plate = new THREE.BoxGeometry(0.52, 0.16, 0.05);
+  plate.translate(0, 0.74, -4.36);
+  parts.push(paint(plate, 0xf0e6cc));
+  const rearBumper = new THREE.BoxGeometry(W + 0.02, 0.24, 0.18);
+  rearBumper.translate(0, 0.58, -4.36);
+  parts.push(paint(rearBumper, DARK));
+
+  // ---- door on the kerb side (+x), just behind the front wheel
+  const doorway = new THREE.BoxGeometry(0.1, 1.66, 1.2);
+  doorway.translate(W / 2 + 0.01, 1.3, 2.5);
+  parts.push(paint(doorway, 0x2f3740));
+  const step = new THREE.BoxGeometry(0.34, 0.1, 0.95);
+  step.translate(W / 2 - 0.12, 0.38, 2.5);
+  parts.push(paint(step, 0x4a4640));
+
+  // ---- wheels with hubs, so they read as wheels and not as blobs
+  const wheel = () => new THREE.CylinderGeometry(0.44, 0.44, 0.24, 14);
+  const hub = () => new THREE.CylinderGeometry(0.19, 0.19, 0.26, 12);
+  [[-1.0, 2.9], [1.0, 2.9], [-1.0, -2.9], [1.0, -2.9]].forEach(([wx, wz]) => {
+    const w = wheel();
+    w.rotateZ(Math.PI / 2);
+    w.translate(wx, 0.44, wz);
+    parts.push(paint(w, 0x241f1b));
+    const hb = hub();
+    hb.rotateZ(Math.PI / 2);
+    hb.translate(wx, 0.44, wz);
+    parts.push(paint(hb, 0xb9b2a4));
+  });
+
+  const { mat } = shared();
+  const mesh = new THREE.Mesh(mergeGeometries(parts, false), mat);
+  mesh.castShadow = true;
+  const root = new THREE.Group();
+  root.add(mesh);
+  return root;
+}
+
 export function buildCrowd({ scene, world }) {
   // ---- routes: a circuit down one side of a street, across at the zebra, back on the other
   const ewLoop = (hz, vxA, vxB) => [
@@ -363,7 +500,7 @@ export function buildCrowd({ scene, world }) {
 
   // ---- scooters on the road, going somewhere: the street moves without the player
   const riders = [];
-  const LANE = 2.7;
+  const LANE = 2.35;
   const scooterRuns = [
     { pts: [[-44, -LANE], [44, -LANE], [44, LANE], [-44, LANE]], n: 2 },
     { pts: [[-LANE, -40], [-LANE, 40], [LANE, 40], [LANE, -40]], n: 2 },
@@ -393,6 +530,37 @@ export function buildCrowd({ scene, world }) {
         yaw: 0,
       });
       ri += 1;
+    }
+  }
+
+  // ---- the bus on its stop, and the two people waiting for it
+  const stop = world.busStop;
+  let bus = null;
+  const waiters = [];
+  if (stop) {
+    const busRoot = buildBus();
+    scene.add(busRoot);
+    bus = {
+      root: busRoot,
+      x: stop.x + 34,
+      z: stop.laneZ,
+      speed: 7.2,
+      state: 'run',
+      wait: 0,
+      dir: -1,
+    };
+    bus.root.position.set(bus.x, 0, bus.z);
+    bus.root.rotation.y = -Math.PI / 2;
+    for (let i = 0; i < 2; i++) {
+      const fig = buildFigure(makeLook(n + 31 + i, i === 1));
+      fig.root.scale.setScalar(1.36 + i * 0.02);
+      const wx = stop.x - 1.1 + i * 1.3;
+      const wz = stop.z - 0.15;
+      fig.root.position.set(wx, groundAt(wx, wz), wz);
+      fig.root.rotation.y = Math.PI; // facing the road
+      scene.add(fig.root);
+      waiters.push({ fig, t: i * 1.9, y: fig.root.position.y });
+      n += 1;
     }
   }
 
@@ -428,6 +596,41 @@ export function buildCrowd({ scene, world }) {
       w.fig.upper.rotation.x = 0.045;
       w.fig.root.position.set(x, y + Math.abs(Math.sin(w.phase)) * 0.022, z);
       w.fig.root.rotation.y = w.yaw;
+    }
+
+    if (bus) {
+      const ACC = 2.6;
+      const BRAKE = 3.4;
+      const CRUISE = 7.2;
+      if (bus.state === 'run') {
+        bus.speed = Math.min(CRUISE, bus.speed + ACC * dt);
+        // start braking early enough to stop on the mark
+        const toStop = (bus.x - stop.x) * bus.dir;
+        if (toStop > 0 && toStop < (bus.speed * bus.speed) / (2 * BRAKE) + 1.2) bus.state = 'brake';
+      } else if (bus.state === 'brake') {
+        bus.speed = Math.max(0, bus.speed - BRAKE * dt);
+        const toStop = (bus.x - stop.x) * bus.dir;
+        if (toStop <= 0.25 || bus.speed < 0.05) {
+          bus.x = stop.x;
+          bus.speed = 0;
+          bus.state = 'dwell';
+          bus.wait = 6.5;
+        }
+      } else {
+        bus.wait -= dt;
+        if (bus.wait <= 0) bus.state = 'run';
+      }
+      bus.x += bus.dir * bus.speed * dt;
+      if (bus.x < -46) bus.x = 46;
+      bus.root.position.set(bus.x, 0, bus.z);
+    }
+
+    for (const w of waiters) {
+      w.t += dt;
+      w.fig.upper.rotation.y = Math.sin(w.t * 0.4) * 0.16;
+      w.fig.root.position.y = w.y + Math.sin(w.t * 1.2) * 0.005;
+      // look down the road when the bus is coming in
+      if (bus && bus.state !== 'dwell') w.fig.upper.rotation.y = bus.dir < 0 ? -0.5 : 0.5;
     }
 
     for (const r of riders) {
@@ -479,6 +682,8 @@ export function buildCrowd({ scene, world }) {
     sitters,
     vendors,
     riders,
-    count: walkers.length + standers.length + sitters.length + vendors.length + riders.length,
+    bus,
+    waiters,
+    count: walkers.length + standers.length + sitters.length + vendors.length + riders.length + waiters.length,
   };
 }

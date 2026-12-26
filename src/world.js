@@ -3259,6 +3259,55 @@ export function buildWorld(scene) {
     }
   }
 
+
+  // A bus stop on the main street: a shelter with a bench under it and a sign on a pole. The
+  // bus itself lives with the crowd, because it moves; the stop is furniture and merges away.
+  const busStop = { x: -14, z: HZ[1] + ROAD_HALF + 1.9, laneZ: HZ[1] + ROAD_HALF - 1.25 };
+  {
+    const { x, z } = busStop;
+    const g = new THREE.Group();
+    // two posts and a flat roof, open to the street
+    [-1, 1].forEach((sx) => {
+      const post = box(0.12, 2.35, 0.12, 0x3f4a52);
+      post.position.set(sx * 1.5, 1.17, 0.55);
+      g.add(post);
+    });
+    const roof = box(3.4, 0.12, 1.7, 0x3f4a52);
+    roof.position.set(0, 2.4, 0);
+    g.add(roof);
+    const back = box(3.4, 1.9, 0.09, 0x6b7a86);
+    back.position.set(0, 1.35, -0.72);
+    g.add(back);
+    // the ad panel on the back wall, and a bench along it
+    const ad = box(1.5, 1.0, 0.05, 0xe8d9b6);
+    ad.position.set(0.6, 1.5, -0.66);
+    g.add(ad);
+    const seat = box(2.2, 0.09, 0.42, 0x8a6a44);
+    seat.position.set(-0.4, 0.52, -0.42);
+    g.add(seat);
+    [-1.2, 0.4].forEach((lx) => {
+      const leg = box(0.1, 0.5, 0.36, 0x6b4f31);
+      leg.position.set(lx, 0.26, -0.42);
+      g.add(leg);
+    });
+    // the sign on its pole, at the kerb end
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), mat(0x8a8f94));
+    pole.position.set(1.95, 1.3, 0.5);
+    g.add(pole);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 16), mat(0x2f6f9a));
+    disc.rotation.x = Math.PI / 2;
+    disc.position.set(1.95, 2.45, 0.5);
+    g.add(disc);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 16), mat(0xe8d9b6));
+    band.rotation.x = Math.PI / 2;
+    band.position.set(1.95, 2.45, 0.5);
+    g.add(band);
+    g.position.set(x, 0.15, z);
+    g.rotation.y = Math.PI; // open side faces the kerb
+    scene.add(g);
+    addCollider(x, z + 0.5, 3.2, 0.9);
+  }
+
   // parked cars are parked (they read as green boxes at phone distance); they come
   // back when they are modelled properly
 
@@ -3369,5 +3418,5 @@ export function buildWorld(scene) {
   // inside the tunnel under the ridge on the north leg
   const inTunnel = (x, z) => Math.abs(x - 30) < 23 && Math.abs(z + RING_Z) < ROAD_HALF + 0.5;
 
-  return { colliders, walkables, places, interiors, heightAt, surfaceAt, inTunnel, update, ready, setNight, rides, benchSpots, cartSpots };
+  return { colliders, walkables, places, interiors, heightAt, surfaceAt, inTunnel, update, ready, setNight, rides, benchSpots, cartSpots, busStop };
 }
