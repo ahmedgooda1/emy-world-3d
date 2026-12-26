@@ -3339,24 +3339,70 @@ export function buildWorld(scene) {
   };
 
   // ---- static geometry merge -------------------------------------------------------
-  // One mesh per material for everything static. Painted fronts keep their own mesh and their
-  // own texture; anything transparent, animated (userData.dynamic) or shader-driven is left alone.
+  // Three passes, because one was not enough on the west side:
+  //  1. identical materials (same map included) fold into one mesh;
+  //  2. parts that differ only by colour get the colour baked into their vertices and fold
+  //     together under one white material, which is how the crowd already works;
+  //  3. anything transparent, animated (userData.dynamic) or shader-driven is left alone.
   scene.updateMatrixWorld(true);
-  const buckets = new Map();
-  scene.traverse((o) => {
-    if (!o.isMesh || !o.geometry || o.userData.dynamic) return;
+
+  // every material parameter that changes what a merged mesh looks like
+  const sigOf = (m) =>
+    [
+      m.type,
+      m.color ? m.color.getHexString() : '',
+      m.roughness === undefined ? '' : m.roughness,
+      m.metalness === undefined ? '' : m.metalness,
+      m.emissive ? m.emissive.getHexString() : '',
+      m.emissiveIntensity === undefined ? '' : m.emissiveIntensity,
+      m.side,
+      m.map ? m.map.uuid : '',
+      m.alphaTest,
+      m.toneMapped,
+      m.depthWrite,
+      m.vertexColors ? 1 : 0,
+    ].join('|');
+
+  // the same signature without the colour: what is left when colour moves into the vertices
+  const colourlessSig = (m) =>
+    [
+      m.type,
+      m.roughness === undefined ? '' : m.roughness,
+      m.metalness === undefined ? '' : m.metalness,
+      m.emissive ? m.emissive.getHexString() : '',
+      m.emissiveIntensity === undefined ? '' : m.emissiveIntensity,
+      m.side,
+      m.flatShading ? 1 : 0,
+      m.toneMapped,
+    ].join('|');
+
+  const takeable = (o) => {
+    if (!o.isMesh || !o.geometry || o.userData.dynamic) return null;
     const m = o.material;
-    if (!m || Array.isArray(m) || m.transparent || m.uniforms || m.map) return;
-    if (!o.geometry.getAttribute('uv') || !o.geometry.getAttribute('normal')) return;
-    if (!buckets.has(m.uuid)) buckets.set(m.uuid, { mat: m, geos: [], meshes: [] });
-    const b = buckets.get(m.uuid);
+    if (!m || Array.isArray(m) || m.transparent || m.uniforms) return null;
+    if (!o.geometry.getAttribute('uv') || !o.geometry.getAttribute('normal')) return null;
+    return m;
+  };
+
+  const cloneIn = (o) => {
     const g = o.geometry.clone();
     g.applyMatrix4(o.matrixWorld);
-    b.geos.push(g);
-    b.meshes.push(o);
-  });
+    return g;
+  };
+
   let mergedMeshes = 0;
   let savedCalls = 0;
+
+  const buckets = new Map();
+  scene.traverse((o) => {
+    const m = takeable(o);
+    if (!m) return;
+    const key = sigOf(m) + '|' + (o.geometry.index ? 'i' : 'n');
+    if (!buckets.has(key)) buckets.set(key, { mat: m, geos: [], meshes: [] });
+    const b = buckets.get(key);
+    b.geos.push(cloneIn(o));
+    b.meshes.push(o);
+  });
   buckets.forEach(({ mat: m, geos, meshes }) => {
     if (geos.length < 2) { geos.forEach((g) => g.dispose()); return; }
     const geom = mergeGeometries(geos, false);
@@ -3371,7 +3417,77 @@ export function buildWorld(scene) {
     mergedMeshes += meshes.length;
     savedCalls += meshes.length - 1;
   });
-  scene.userData.mergeReport = { mergedMeshes, savedCalls };
+
+  // ---- second pass: colour baked into the vertices ---------------------------------
+  // The villa and the park paint several hundred parts in several hundred close colours,
+  // each part with its own material, so the pass above cannot fold them. Bake each part's
+  // colour into its vertices and merge them under one white material per shading setup.
+  const bake = (g, color) => {
+    const n = g.attributes.position.count;
+    const arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      arr[i * 3] = color.r;
+      arr[i * 3 + 1] = color.g;
+      arr[i * 3 + 2] = color.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  };
+  const bakeable = (m) =>
+    m && m.color && !m.map && !m.vertexColors && (m.type === 'MeshStandardMaterial' || m.type === 'MeshBasicMaterial');
+  const colourBins = new Map();
+  scene.traverse((o) => {
+    const m = takeable(o);
+    if (!m || !bakeable(m)) return;
+    const key = colourlessSig(m) + '|' + (o.geometry.index ? 'i' : 'n');
+    if (!colourBins.has(key)) colourBins.set(key, { sample: m, geos: [], meshes: [] });
+    const b = colourBins.get(key);
+    const g = cloneIn(o);
+    for (const name of Object.keys(g.attributes)) {
+      if (name !== 'position' && name !== 'normal' && name !== 'uv' && name !== 'color') g.deleteAttribute(name);
+    }
+    bake(g, m.color);
+    b.geos.push(g);
+    b.meshes.push(o);
+  });
+  let bakedMeshes = 0;
+  colourBins.forEach(({ sample, geos, meshes }) => {
+    if (geos.length < 2) { geos.forEach((g) => g.dispose()); return; }
+    const geom = mergeGeometries(geos, false);
+    if (!geom) { geos.forEach((g) => g.dispose()); return; }
+    geos.forEach((g) => g.dispose());
+    // an unlit part has to stay unlit: a sign or a glow turned into a lit material goes grey
+    const m =
+      sample.type === 'MeshBasicMaterial'
+        ? new THREE.MeshBasicMaterial({
+            vertexColors: true,
+            color: 0xffffff,
+            side: sample.side,
+            toneMapped: sample.toneMapped,
+            flatShading: sample.flatShading,
+          })
+        : new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            color: 0xffffff,
+            roughness: sample.roughness,
+            metalness: sample.metalness,
+            emissive: sample.emissive ? sample.emissive.clone() : undefined,
+            emissiveIntensity: sample.emissiveIntensity,
+            side: sample.side,
+            toneMapped: sample.toneMapped,
+            flatShading: sample.flatShading,
+          });
+    const mesh = new THREE.Mesh(geom, m);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = 'merged-static-baked';
+    scene.add(mesh);
+    meshes.forEach((o) => { if (o.parent) o.parent.remove(o); });
+    bakedMeshes += meshes.length;
+    mergedMeshes += meshes.length;
+    savedCalls += meshes.length - 1;
+  });
+
+  scene.userData.mergeReport = { mergedMeshes, bakedMeshes, savedCalls };
 
   const update = (dt) => animated.forEach((fn) => fn(dt));
   if (pendingTex === 0) readyResolve();
