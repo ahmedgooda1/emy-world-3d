@@ -158,10 +158,10 @@ function makeLook(i, girl) {
 // A figure on a bench: the same body, lowered onto the seat with the legs hanging down in
 // front of it, merged into one mesh so a sitter costs a single draw call. The rig has no knee,
 // so this reads as sitting from any distance a player sees it from.
-function seatedFigure(look) {
+function seatedFigure(look, kneeA = -0.30, kneeB = -0.22) {
   const fig = buildFigure(look);
-  fig.legs[0].rotation.x = -0.30;
-  fig.legs[1].rotation.x = -0.22;
+  fig.legs[0].rotation.x = kneeA;
+  fig.legs[1].rotation.x = kneeB;
   fig.upper.rotation.x = -0.05;
   fig.root.updateMatrixWorld(true);
   const geos = [];
@@ -178,6 +178,50 @@ function seatedFigure(look) {
   const root = new THREE.Group();
   root.add(mesh);
   return { root, mesh };
+}
+
+// A scooter, merged into one mesh in vertex colours so a rider on the road costs two draw
+// calls: the bike and the person on it. The street has to move on its own, or a player who
+// stands still is standing in a photograph.
+function buildScooter(bodyHex) {
+  const parts = [];
+  const wheel = () => new THREE.CylinderGeometry(0.27, 0.27, 0.11, 12);
+  const rear = wheel();
+  rear.rotateZ(Math.PI / 2);
+  rear.translate(0, 0.27, -0.52);
+  parts.push(paint(rear, 0x2a2420));
+  const front = wheel();
+  front.rotateZ(Math.PI / 2);
+  front.translate(0, 0.27, 0.62);
+  parts.push(paint(front, 0x2a2420));
+  const deck = new THREE.BoxGeometry(0.34, 0.09, 0.95);
+  deck.translate(0, 0.40, -0.02);
+  parts.push(paint(deck, 0x4a4038));
+  // the front: one column from the deck up to the bars, and the leg shield in front of the
+  // rider's knees, so there is no gap between the deck and the handlebars
+  const body = new THREE.BoxGeometry(0.32, 0.66, 0.28);
+  body.translate(0, 0.72, 0.44);
+  parts.push(paint(body, bodyHex));
+  const shield = new THREE.BoxGeometry(0.36, 0.44, 0.10);
+  shield.rotateX(-0.12);
+  shield.translate(0, 0.62, 0.60);
+  parts.push(paint(shield, bodyHex));
+  const nose = new THREE.BoxGeometry(0.30, 0.16, 0.30);
+  nose.translate(0, 0.44, 0.55);
+  parts.push(paint(nose, bodyHex));
+  const bar = new THREE.CylinderGeometry(0.028, 0.028, 0.60, 8);
+  bar.rotateZ(Math.PI / 2);
+  bar.translate(0, 1.04, 0.58);
+  parts.push(paint(bar, 0x3a3a3a));
+  const seat = new THREE.BoxGeometry(0.32, 0.14, 0.62);
+  seat.translate(0, 0.80, -0.30);
+  parts.push(paint(seat, 0x2f2a26));
+  const { mat } = shared();
+  const mesh = new THREE.Mesh(mergeGeometries(parts, false), mat);
+  mesh.castShadow = true;
+  const root = new THREE.Group();
+  root.add(mesh);
+  return root;
 }
 
 export function buildCrowd({ scene, world }) {
@@ -317,6 +361,41 @@ export function buildCrowd({ scene, world }) {
     n += 1;
   }
 
+  // ---- scooters on the road, going somewhere: the street moves without the player
+  const riders = [];
+  const LANE = 2.7;
+  const scooterRuns = [
+    { pts: [[-44, -LANE], [44, -LANE], [44, LANE], [-44, LANE]], n: 2 },
+    { pts: [[-LANE, -40], [-LANE, 40], [LANE, 40], [LANE, -40]], n: 2 },
+  ];
+  const BODY = [0xc4553f, 0x2f5f4f, 0x8f9b6b, 0xd9a24a];
+  let ri = 0;
+  for (const run of scooterRuns) {
+    const pts = run.pts;
+    const len = pts.map((p, i) => {
+      const q = pts[(i + 1) % pts.length];
+      return Math.hypot(q[0] - p[0], q[1] - p[1]);
+    });
+    for (let k = 0; k < run.n; k++) {
+      const bike = buildScooter(BODY[ri % BODY.length]);
+      const rider = seatedFigure(makeLook(ri + 21, false), -1.05, -0.95);
+      rider.root.scale.setScalar(1.33);
+      rider.root.position.set(0, 0.12, -0.28);
+      bike.add(rider.root);
+      scene.add(bike);
+      riders.push({
+        bike,
+        pts,
+        len,
+        seg: 0,
+        t: (k * 0.5 + ri * 0.17) % 1,
+        speed: 5.4 + (ri % 3) * 0.7,
+        yaw: 0,
+      });
+      ri += 1;
+    }
+  }
+
   const tmpDir = new THREE.Vector3();
 
   function update(dt) {
@@ -351,6 +430,27 @@ export function buildCrowd({ scene, world }) {
       w.fig.root.rotation.y = w.yaw;
     }
 
+    for (const r of riders) {
+      const l = r.len[r.seg] || 1;
+      r.t += (r.speed * dt) / l;
+      while (r.t >= 1) {
+        r.t -= 1;
+        r.seg = (r.seg + 1) % r.pts.length;
+      }
+      const a = r.pts[r.seg];
+      const b = r.pts[(r.seg + 1) % r.pts.length];
+      const x = a[0] + (b[0] - a[0]) * r.t;
+      const z = a[1] + (b[1] - a[1]) * r.t;
+      tmpDir.set(b[0] - a[0], 0, b[1] - a[1]).normalize();
+      const want = Math.atan2(tmpDir.x, tmpDir.z);
+      let d = want - r.yaw;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      r.yaw += d * Math.min(1, dt * 3.2);
+      r.bike.position.set(x, 0, z);
+      r.bike.rotation.y = r.yaw;
+    }
+
     for (const s of sitters) {
       s.t += dt;
       // a small sway, and the head turning as if watching the street
@@ -378,6 +478,7 @@ export function buildCrowd({ scene, world }) {
     standers,
     sitters,
     vendors,
-    count: walkers.length + standers.length + sitters.length + vendors.length,
+    riders,
+    count: walkers.length + standers.length + sitters.length + vendors.length + riders.length,
   };
 }
