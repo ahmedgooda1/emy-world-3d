@@ -304,11 +304,11 @@ function buildBus() {
   parts.push(paint(bumper, DARK));
   // wing mirrors on arms
   [-1, 1].forEach((sx) => {
-    const arm = new THREE.BoxGeometry(0.34, 0.05, 0.05);
-    arm.translate(sx * (W / 2 + 0.15), 2.22, 3.96);
+    const arm = new THREE.BoxGeometry(0.3, 0.08, 0.08);
+    arm.translate(sx * (W / 2 + 0.13), 2.18, 3.96);
     parts.push(paint(arm, 0x2b2b28));
-    const glass = new THREE.BoxGeometry(0.06, 0.34, 0.2);
-    glass.translate(sx * (W / 2 + 0.3), 2.16, 3.96);
+    const glass = new THREE.BoxGeometry(0.07, 0.3, 0.2);
+    glass.translate(sx * (W / 2 + 0.26), 2.02, 3.96);
     parts.push(paint(glass, 0x2b2b28));
   });
 
@@ -533,10 +533,96 @@ export function buildCrowd({ scene, world }) {
     }
   }
 
-  // ---- the bus on its stop, and the two people waiting for it
+  // ---- the bus on its stop, and the two people waiting for it. They walk to the door and
+  // climb aboard when it stops, two people get off when it pulls away, and the stop refills.
   const stop = world.busStop;
+  const DOOR_BACK = 2.5; // the door sits this far behind the nose
+  const DOOR_Z = 0.95; // and this far in from the bus centre on the kerb side
   let bus = null;
   const waiters = [];
+  const peds = [];
+  const shelterSpots = stop
+    ? [{ x: stop.x - 1.1, z: stop.z - 0.15 }, { x: stop.x + 0.2, z: stop.z - 0.15 }]
+    : [];
+  let waiterSeed = 0;
+
+  // one step of a walk toward a target: true once he is there
+  function stepPed(ped, tx, tz, dt, speed) {
+    const dx = tx - ped.x;
+    const dz = tz - ped.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.1) return true;
+    const s = Math.min(speed * dt, d);
+    ped.x += (dx / d) * s;
+    ped.z += (dz / d) * s;
+    const want = Math.atan2(dx, dz);
+    let a = want - ped.yaw;
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    ped.yaw += a * Math.min(1, dt * 6);
+    ped.phase += dt * (5.2 + speed * 1.6);
+    const swing = Math.sin(ped.phase) * 0.46;
+    ped.fig.legs[0].rotation.x = swing;
+    ped.fig.legs[1].rotation.x = -swing;
+    ped.fig.upper.rotation.x = 0.05;
+    ped.fig.root.position.set(ped.x, groundAt(ped.x, ped.z) + Math.abs(Math.sin(ped.phase)) * 0.022, ped.z);
+    ped.fig.root.rotation.y = ped.yaw;
+    return false;
+  }
+
+  function spawnWaiter(fromX) {
+    const i = waiterSeed++;
+    const fig = buildFigure(makeLook(n + 31 + i, i % 2 === 1));
+    fig.root.scale.setScalar(1.36 + (i % 2) * 0.02);
+    const home = shelterSpots[i % 2];
+    const x = fromX == null ? home.x : fromX;
+    const z = home.z;
+    fig.root.position.set(x, groundAt(x, z), z);
+    fig.root.rotation.y = Math.PI; // facing the road
+    scene.add(fig.root);
+    const w = {
+      fig,
+      t: i * 1.9,
+      y: fig.root.position.y,
+      x,
+      z,
+      yaw: Math.PI,
+      phase: 0,
+      home,
+      mode: fromX == null ? 'wait' : 'arrive',
+      target: null,
+      from: null,
+      bt: 0,
+    };
+    waiters.push(w);
+    return w;
+  }
+
+  // someone getting off: down the step onto the pavement, then away along it
+  function alight(x, busZ) {
+    const i = waiterSeed++;
+    const fig = buildFigure(makeLook(n + 47 + i, i % 2 === 1));
+    fig.root.scale.setScalar(1.34 + (i % 2) * 0.03);
+    const z0 = busZ + DOOR_Z;
+    const z1 = busZ + 1.9;
+    fig.root.position.set(x, 0.62, z0);
+    scene.add(fig.root);
+    peds.push({
+      fig,
+      x,
+      z: z0,
+      yaw: 0,
+      phase: 0,
+      mode: 'down',
+      bt: 0,
+      y0: 0.62,
+      y1: groundAt(x, z1),
+      z0,
+      z1,
+      goal: { x: x + (i % 2 === 0 ? 9 : -9), z: busZ + 2.7 },
+    });
+  }
+
   if (stop) {
     const busRoot = buildBus();
     scene.add(busRoot);
@@ -548,20 +634,14 @@ export function buildCrowd({ scene, world }) {
       state: 'run',
       wait: 0,
       dir: -1,
+      prev: 'run',
     };
     bus.root.position.set(bus.x, 0, bus.z);
     bus.root.rotation.y = -Math.PI / 2;
-    for (let i = 0; i < 2; i++) {
-      const fig = buildFigure(makeLook(n + 31 + i, i === 1));
-      fig.root.scale.setScalar(1.36 + i * 0.02);
-      const wx = stop.x - 1.1 + i * 1.3;
-      const wz = stop.z - 0.15;
-      fig.root.position.set(wx, groundAt(wx, wz), wz);
-      fig.root.rotation.y = Math.PI; // facing the road
-      scene.add(fig.root);
-      waiters.push({ fig, t: i * 1.9, y: fig.root.position.y });
-      n += 1;
-    }
+    spawnWaiter();
+    spawnWaiter();
+    n += 2;
+    stop.refill = null;
   }
 
   const tmpDir = new THREE.Vector3();
@@ -615,22 +695,107 @@ export function buildCrowd({ scene, world }) {
           bus.speed = 0;
           bus.state = 'dwell';
           bus.wait = 6.5;
+          bus.dropDone = false;
         }
       } else {
         bus.wait -= dt;
+        // the doors are open a moment longer than the climb aboard takes: the two getting off
+        // step down onto the pavement while it is still standing there
+        if (!bus.dropDone && bus.wait < 1.5) {
+          bus.dropDone = true;
+          alight(stop.x - DOOR_BACK - 0.45, bus.z);
+          alight(stop.x - DOOR_BACK + 0.45, bus.z);
+        }
         if (bus.wait <= 0) bus.state = 'run';
       }
       bus.x += bus.dir * bus.speed * dt;
       if (bus.x < -46) bus.x = 46;
       bus.root.position.set(bus.x, 0, bus.z);
+      const prevState = bus.prev;
+      bus.prev = bus.state;
+      if (prevState !== 'dwell' && bus.state === 'dwell') {
+        // the doors open: whoever is waiting walks up to them
+        for (const w of waiters) {
+          if (w.mode === 'wait') {
+            w.mode = 'go';
+            w.target = { x: stop.x - DOOR_BACK + (w.home.x > stop.x ? 0.5 : -0.5), z: bus.z + 1.75 };
+          }
+        }
+      } else if (prevState === 'dwell' && bus.state !== 'dwell') {
+        // it pulls out, and the stop fills up again behind it
+        stop.refill = 7;
+      }
     }
 
-    for (const w of waiters) {
+    for (let i = waiters.length - 1; i >= 0; i--) {
+      const w = waiters[i];
       w.t += dt;
-      w.fig.upper.rotation.y = Math.sin(w.t * 0.4) * 0.16;
-      w.fig.root.position.y = w.y + Math.sin(w.t * 1.2) * 0.005;
-      // look down the road when the bus is coming in
-      if (bus && bus.state !== 'dwell') w.fig.upper.rotation.y = bus.dir < 0 ? -0.5 : 0.5;
+      if (w.mode === 'wait') {
+        w.fig.upper.rotation.y = Math.sin(w.t * 0.4) * 0.16;
+        w.fig.root.position.y = w.y + Math.sin(w.t * 1.2) * 0.005;
+        // look down the road when the bus is coming in
+        if (bus && bus.state !== 'dwell') w.fig.upper.rotation.y = bus.dir < 0 ? -0.5 : 0.5;
+      } else if (w.mode === 'arrive') {
+        if (stepPed(w, w.home.x, w.home.z, dt, 1.15)) {
+          w.mode = 'wait';
+          w.fig.legs[0].rotation.x = 0;
+          w.fig.legs[1].rotation.x = 0;
+          w.fig.upper.rotation.x = 0;
+          w.fig.root.position.set(w.home.x, groundAt(w.home.x, w.home.z), w.home.z);
+          w.fig.root.rotation.y = Math.PI;
+          w.x = w.home.x;
+          w.z = w.home.z;
+          w.y = w.fig.root.position.y;
+        }
+      } else if (w.mode === 'go') {
+        if (stepPed(w, w.target.x, w.target.z, dt, 1.25)) {
+          w.mode = 'board';
+          w.bt = 0;
+          w.from = { x: w.x, z: w.z, y: groundAt(w.x, w.z) };
+        }
+      } else if (w.mode === 'board') {
+        w.bt += dt / 0.8;
+        const k = Math.min(1, w.bt);
+        const z = w.from.z + (bus.z + DOOR_Z - w.from.z) * k;
+        const y = w.from.y + (0.6 - w.from.y) * k;
+        w.fig.legs[0].rotation.x = -0.62 * k;
+        w.fig.legs[1].rotation.x = -0.34 * k;
+        w.fig.upper.rotation.x = 0.06;
+        w.fig.root.position.set(w.x, y, z);
+        if (k >= 1) {
+          scene.remove(w.fig.root);
+          waiters.splice(i, 1);
+        }
+      }
+    }
+
+    if (stop && stop.refill != null) {
+      stop.refill -= dt;
+      if (stop.refill <= 0) {
+        stop.refill = null;
+        spawnWaiter(stop.x + 7.5);
+        spawnWaiter(stop.x + 8.6);
+        n += 2;
+      }
+    }
+
+    for (let i = peds.length - 1; i >= 0; i--) {
+      const p = peds[i];
+      if (p.mode === 'down') {
+        p.bt += dt / 0.75;
+        const k = Math.min(1, p.bt);
+        p.fig.root.position.set(p.x, p.y0 + (p.y1 - p.y0) * k, p.z0 + (p.z1 - p.z0) * k);
+        p.fig.root.rotation.y = 0;
+        if (k >= 1) {
+          p.mode = 'away';
+          p.z = p.z1;
+        }
+      } else if (p.mode === 'away') {
+        if (stepPed(p, p.goal.x, p.goal.z, dt, 1.2)) {
+          scene.remove(p.fig.root);
+          peds.splice(i, 1);
+        }
+      }
     }
 
     for (const r of riders) {
@@ -684,6 +849,7 @@ export function buildCrowd({ scene, world }) {
     riders,
     bus,
     waiters,
-    count: walkers.length + standers.length + sitters.length + vendors.length + riders.length + waiters.length,
+    peds,
+    count: walkers.length + standers.length + sitters.length + vendors.length + riders.length + waiters.length + peds.length,
   };
 }
