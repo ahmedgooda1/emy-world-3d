@@ -224,48 +224,39 @@ function buildScooter(bodyHex) {
   return root;
 }
 
-// The bus: a white minibus with a stripe, merged into one mesh. It runs the main street in the
-// near lane, pulls in at the stop, sits there while the waiters get on, and pulls away again.
+// T// The bus: a white minibus with a stripe. It runs the main street in the near lane, pulls in at
+// the stop, sits there while the waiters get on, and pulls away again. The sides are built as
+// panels rather than one solid box, because the windows are real openings with glass in them and
+// you can see the seats and the people inside from the pavement.
 // Local axes: the length runs along +z with the nose at +z, so rotation.y = -PI/2 puts the nose
 // on -x and the kerb side on +x.
-function buildBus() {
+function buildBus(seed) {
   const parts = [];
   const W = 2.1;
   const CREAM = 0xe9e3d4;
   const DARK = 0x3a3a3a;
-  const GLASS = 0x33414a;
 
-  const body = new THREE.BoxGeometry(W, 2.3, 8.6);
-  body.translate(0, 1.55, 0);
-  parts.push(paint(body, CREAM));
-
-  // the blue stripe, carried round the nose and the tail the way the minibuses here have it
-  const stripeSide = new THREE.BoxGeometry(W + 0.04, 0.34, 8.5);
-  stripeSide.translate(0, 1.42, 0);
-  parts.push(paint(stripeSide, 0x2f6f9a));
-  [-4.32, 4.32].forEach((sz) => {
-    const wrap = new THREE.BoxGeometry(W - 0.02, 0.34, 0.06);
-    wrap.translate(0, 1.42, sz);
-    parts.push(paint(wrap, 0x2f6f9a));
+  // ---- shell: lower panels, stripe, upper rail, front and rear walls, floor pan, roof
+  const side = (w, h, d, x, y, z, color) => {
+    const b = new THREE.BoxGeometry(w, h, d);
+    b.translate(x, y, z);
+    parts.push(paint(b, color));
+  };
+  [-1, 1].forEach((s) => {
+    side(0.1, 0.9, 8.6, s * 1.0, 0.85, 0, CREAM); // up to the window sill
+    side(0.06, 0.34, 8.5, s * 1.06, 0.98, 0, 0x2f6f9a); // the stripe, under the windows
+    side(0.1, 0.4, 8.6, s * 1.0, 2.5, 0, CREAM); // the rail above the windows
+    [-2.65, -1.35, -0.05, 1.25].forEach((pz) => {
+      side(0.13, 1.06, 0.15, s * 1.0, 1.8, pz, CREAM); // window pillars
+    });
   });
-
-  // side windows, then cream pillars so the glazing reads as separate windows and not a band
-  const windows = new THREE.BoxGeometry(W + 0.04, 0.8, 7.0);
-  windows.translate(0, 2.06, -0.2);
-  parts.push(paint(windows, GLASS));
-  [-2.65, -1.35, -0.05, 1.25].forEach((pz) => {
-    const pil = new THREE.BoxGeometry(W + 0.06, 0.86, 0.15);
-    pil.translate(0, 2.06, pz);
-    parts.push(paint(pil, CREAM));
-  });
-
-  const roof = new THREE.BoxGeometry(W - 0.1, 0.14, 8.5);
-  roof.translate(0, 2.75, 0);
-  parts.push(paint(roof, 0xd8d2c2));
-  // luggage rack on the roof, the way the minibuses on the street carry things
-  const rack = new THREE.BoxGeometry(1.55, 0.1, 3.1);
-  rack.translate(0, 2.92, -1.1);
-  parts.push(paint(rack, 0x4a4640));
+  side(W, 2.3, 0.14, 0, 1.55, 4.23, CREAM); // nose wall
+  side(W, 2.3, 0.14, 0, 1.55, -4.23, CREAM); // tail wall
+  side(2.06, 0.1, 8.5, 0, 0.45, 0, DARK); // floor pan
+  side(2.0, 0.14, 8.5, 0, 2.75, 0, 0xd8d2c2); // roof
+  side(1.55, 0.1, 3.1, 0, 2.92, -1.1, 0x4a4640); // luggage rack
+  // stripe carried round the nose and the tail
+  [-4.32, 4.32].forEach((sz) => side(W - 0.02, 0.34, 0.06, 0, 0.98, sz, 0x2f6f9a));
 
   // ---- nose: two windscreen panes in a cream frame, a board above, lamps and a grille below
   const screen = new THREE.BoxGeometry(1.9, 0.94, 0.06);
@@ -287,7 +278,6 @@ function buildBus() {
   const boardFace = new THREE.BoxGeometry(1.24, 0.17, 0.05);
   boardFace.translate(0, 2.6, 4.36);
   parts.push(paint(boardFace, 0xf0e6cc));
-  // lamps in dark bezels so they read against the cream
   [-0.68, 0.68].forEach((hx) => {
     const bezel = new THREE.BoxGeometry(0.5, 0.32, 0.06);
     bezel.translate(hx, 1.2, 4.32);
@@ -302,7 +292,6 @@ function buildBus() {
   const bumper = new THREE.BoxGeometry(W + 0.02, 0.26, 0.2);
   bumper.translate(0, 0.6, 4.36);
   parts.push(paint(bumper, DARK));
-  // wing mirrors on arms
   [-1, 1].forEach((sx) => {
     const arm = new THREE.BoxGeometry(0.3, 0.08, 0.08);
     arm.translate(sx * (W / 2 + 0.13), 2.18, 3.96);
@@ -331,12 +320,15 @@ function buildBus() {
   rearBumper.translate(0, 0.58, -4.36);
   parts.push(paint(rearBumper, DARK));
 
-  // ---- door on the kerb side (+x), just behind the front wheel
-  const doorway = new THREE.BoxGeometry(0.1, 1.66, 1.2);
-  doorway.translate(W / 2 + 0.01, 1.3, 2.5);
-  parts.push(paint(doorway, 0x2f3740));
-  const step = new THREE.BoxGeometry(0.34, 0.1, 0.95);
-  step.translate(W / 2 - 0.12, 0.38, 2.5);
+  // ---- the door on the kerb side (+x), just behind the front wheel: a real opening, so the
+  // people climbing aboard pass through it instead of walking into a painted panel
+  [-1, 1].forEach((sz) => {
+    const jamb = new THREE.BoxGeometry(0.1, 1.9, 0.08);
+    jamb.translate(1.0, 1.36, 2.5 + sz * 0.62);
+    parts.push(paint(jamb, CREAM));
+  });
+  const step = new THREE.BoxGeometry(0.36, 0.1, 1.1);
+  step.translate(0.86, 0.4, 2.5);
   parts.push(paint(step, 0x4a4640));
 
   // ---- wheels with hubs, so they read as wheels and not as blobs
@@ -354,11 +346,120 @@ function buildBus() {
   });
 
   const { mat } = shared();
+  const root = new THREE.Group();
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), mat);
   mesh.castShadow = true;
-  const root = new THREE.Group();
   root.add(mesh);
+  root.add(buildBusInside(seed || 0));
   return root;
+}
+
+// The inside of the bus: floor, walls, ceiling, fifteen seats, handrails, the driver at the wheel
+// and a few people already riding. All of it merged into a handful of meshes, because the bus is
+// on screen for most of the time the player spends on the main street.
+function buildBusInside(seed) {
+  const g = new THREE.Group();
+  const FLOOR = 0.46;
+  const lit = (color, emissive, ei) =>
+    new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0.02, emissive, emissiveIntensity: ei });
+
+  const floorMat = lit(0x4a453c, 0x141210, 0.35);
+  const wallMat = lit(0x9a9284, 0x24201a, 0.35);
+  const seatMat = lit(0x2f6f8a, 0x14303c, 0.4);
+  const metalMat = lit(0x9aa0a4, 0x2a2e32, 0.3);
+
+  const slab = (w, h, d, x, y, z, m) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+    return mesh;
+  };
+  // floor, ceiling, the lower side panels and the wall behind the last row
+  slab(1.9, 0.06, 7.7, 0, FLOOR, -0.1, floorMat);
+  slab(1.9, 0.06, 7.7, 0, 2.32, -0.1, wallMat);
+  [-1, 1].forEach((s) => slab(0.06, 0.84, 7.6, s * 0.93, 0.88, -0.1, wallMat));
+  slab(1.9, 1.86, 0.06, 0, 1.39, -3.96, wallMat);
+  // the cab bulkhead, with the driver's side open
+  slab(1.2, 1.2, 0.06, 0.35, 1.06, 3.5, wallMat);
+
+  // ---- fifteen seats: two on the road side, an aisle, one on the kerb side
+  const seatGeos = [];
+  const rows = [1.5, 0.4, -0.7, -1.8, -2.9];
+  const cols = [-0.62, -0.18, 0.72];
+  const seatBox = (w, h, d, x, y, z) => {
+    const b = new THREE.BoxGeometry(w, h, d);
+    b.translate(x, y, z);
+    seatGeos.push(b);
+  };
+  for (const z of rows) {
+    for (const x of cols) {
+      seatBox(0.42, 0.1, 0.44, x, 0.9, z);
+      seatBox(0.42, 0.52, 0.09, x, 1.16, z - 0.25);
+      seatBox(0.08, 0.44, 0.08, x, 0.66, z);
+    }
+  }
+  const seats = new THREE.Mesh(mergeGeometries(seatGeos, false), seatMat);
+  seats.castShadow = true;
+  g.add(seats);
+
+  // ---- handrail along the ceiling and the grab poles by the door
+  slab(0.05, 0.05, 6.6, 0.32, 2.12, -0.4, metalMat);
+  [2.15, 1.55].forEach((pz) => slab(0.05, 1.66, 0.05, 0.5, 1.29, pz, metalMat));
+
+  // ---- the driver: seat, wheel, dashboard
+  slab(0.46, 0.12, 0.46, -0.55, 0.92, 3.3, seatMat);
+  slab(0.46, 0.5, 0.1, -0.55, 1.2, 3.06, seatMat);
+  slab(1.7, 0.46, 0.3, 0, 1.1, 3.95, lit(0x3a3a38, 0x141412, 0.5));
+  const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.028, 8, 18), metalMat);
+  wheelRing.position.set(-0.55, 1.42, 3.78);
+  wheelRing.rotation.x = -0.5;
+  g.add(wheelRing);
+
+  // ---- the people already riding, baked into one mesh
+  const people = [];
+  const addPerson = (fig, x, y, z, ry, scale) => {
+    fig.root.scale.setScalar(scale);
+    fig.root.position.set(x, y, z);
+    fig.root.rotation.y = ry;
+    fig.root.updateMatrixWorld(true);
+    fig.root.traverse((o) => {
+      if (o.isMesh) {
+        const gg = o.geometry.clone();
+        gg.applyMatrix4(o.matrixWorld);
+        people.push(gg);
+      }
+    });
+  };
+  const seated = (i, x, z) => addPerson(seatedFigure(makeLook(seed + i, i % 3 === 1), -0.55, -0.48), x, 0.32, z, 0, 1.26);
+  seated(0, -0.62, -0.7);
+  seated(1, 0.72, 0.4);
+  seated(2, -0.18, -1.8);
+  seated(3, -0.62, -2.9);
+  seated(4, 0.72, -2.9);
+  // two standing in the aisle, one behind the other, and the driver at the wheel
+  addPerson(buildFigure(makeLook(seed + 5, true)), 0.3, FLOOR, -0.6, Math.PI, 1.28);
+  addPerson(buildFigure(makeLook(seed + 6, false)), 0.28, FLOOR, -1.5, Math.PI, 1.3);
+  addPerson(seatedFigure(makeLook(seed + 7, false), -0.95, -0.9), -0.55, 0.34, 3.3, 0, 1.24);
+  const ridersMesh = new THREE.Mesh(mergeGeometries(people, false), shared().mat);
+  ridersMesh.castShadow = true;
+  g.add(ridersMesh);
+
+  // ---- glass: the sides are real windows now, so the inside is what you see from the pavement
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x33434e,
+    roughness: 0.08,
+    metalness: 0.5,
+    transparent: true,
+    opacity: 0.26,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  [-1, 1].forEach((s) => {
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.0, 8.2), glassMat);
+    pane.position.set(s * 1.0, 1.8, 0);
+    g.add(pane);
+  });
+  return g;
 }
 
 export function buildCrowd({ scene, world }) {
@@ -598,6 +699,19 @@ export function buildCrowd({ scene, world }) {
     return w;
   }
 
+  // someone who has just climbed aboard: they appear in the aisle and ride
+  const insideSlots = [[0.3, 0.7], [0.3, -0.2], [0.3, -1.1]];
+  function addInsideRider() {
+    const i = waiterSeed++;
+    const fig = buildFigure(makeLook(n + 61 + i, i % 2 === 1));
+    fig.root.scale.setScalar(1.28 + (i % 2) * 0.03);
+    const slot = insideSlots[bus.extras.length % insideSlots.length];
+    fig.root.position.set(slot[0], 0.46, slot[1]);
+    fig.root.rotation.y = Math.PI;
+    bus.root.add(fig.root);
+    bus.extras.push(fig.root);
+  }
+
   // someone getting off: down the step onto the pavement, then away along it
   function alight(x, busZ) {
     const i = waiterSeed++;
@@ -624,7 +738,7 @@ export function buildCrowd({ scene, world }) {
   }
 
   if (stop) {
-    const busRoot = buildBus();
+    const busRoot = buildBus(n);
     scene.add(busRoot);
     bus = {
       root: busRoot,
@@ -635,6 +749,7 @@ export function buildCrowd({ scene, world }) {
       wait: 0,
       dir: -1,
       prev: 'run',
+      extras: [],
     };
     bus.root.position.set(bus.x, 0, bus.z);
     bus.root.rotation.y = -Math.PI / 2;
@@ -703,6 +818,11 @@ export function buildCrowd({ scene, world }) {
         // step down onto the pavement while it is still standing there
         if (!bus.dropDone && bus.wait < 1.5) {
           bus.dropDone = true;
+          // the two who step down are the two who rode the last loop
+          for (let k = 0; k < 2; k++) {
+            const out = bus.extras.shift();
+            if (out) bus.root.remove(out);
+          }
           alight(stop.x - DOOR_BACK - 0.45, bus.z);
           alight(stop.x - DOOR_BACK + 0.45, bus.z);
         }
@@ -765,6 +885,7 @@ export function buildCrowd({ scene, world }) {
         if (k >= 1) {
           scene.remove(w.fig.root);
           waiters.splice(i, 1);
+          addInsideRider();
         }
       }
     }
