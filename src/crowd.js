@@ -749,6 +749,7 @@ export function buildCrowd({ scene, world }) {
       wait: 0,
       dir: -1,
       prev: 'run',
+      leaving: false,
       extras: [],
     };
     bus.root.position.set(bus.x, 0, bus.z);
@@ -799,9 +800,11 @@ export function buildCrowd({ scene, world }) {
       const CRUISE = 7.2;
       if (bus.state === 'run') {
         bus.speed = Math.min(CRUISE, bus.speed + ACC * dt);
-        // start braking early enough to stop on the mark
+        // start braking early enough to stop on the mark, but not while it is still pulling out:
+        // it used to clear the stop by two centimetres and brake again, so it never left
         const toStop = (bus.x - stop.x) * bus.dir;
-        if (toStop > 0 && toStop < (bus.speed * bus.speed) / (2 * BRAKE) + 1.2) bus.state = 'brake';
+        if (bus.leaving && Math.abs(bus.x - stop.x) > 6) bus.leaving = false;
+        if (!bus.leaving && toStop > 0 && toStop < (bus.speed * bus.speed) / (2 * BRAKE) + 1.2) bus.state = 'brake';
       } else if (bus.state === 'brake') {
         bus.speed = Math.max(0, bus.speed - BRAKE * dt);
         const toStop = (bus.x - stop.x) * bus.dir;
@@ -814,6 +817,7 @@ export function buildCrowd({ scene, world }) {
         }
       } else {
         bus.wait -= dt;
+        if (bus.wait <= 0) bus.leaving = true;
         // the doors are open a moment longer than the climb aboard takes: the two getting off
         // step down onto the pavement while it is still standing there
         if (!bus.dropDone && bus.wait < 1.5) {

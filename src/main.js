@@ -1281,6 +1281,99 @@ function updateParkRide() {
   saveGame();
 }
 
+// ---------------------------------------------------------------- riding the bus
+// He gets on at the stop like anyone else, stands in the aisle while it runs the street, and
+// steps down when it stops again. The bus is a moving object with its own state machine, so while
+// he is aboard this keeps the crowd and the world ticking and pins him to a spot inside the cabin.
+let busRide = null;
+const busLocal = new THREE.Vector3();
+const busWorld = new THREE.Vector3();
+const busEye = new THREE.Vector3();
+const busLook = new THREE.Vector3();
+const BUS_SPOT = [0.3, 0.46, 0.55]; // the aisle, just inside the door
+
+function busAtStop() {
+  const b = crowd.bus;
+  const stop = world.busStop;
+  if (!b || !stop) return null;
+  return { bus: b, stop };
+}
+
+function nearBusDoor() {
+  const at = busAtStop();
+  if (!at) return false;
+  if (at.bus.state !== 'dwell') return false;
+  const dx = at.stop.x - 2.5 - player.root.position.x;
+  const dz = at.stop.z - 1.2 - player.root.position.z;
+  return Math.hypot(dx, dz) < 3.2;
+}
+
+function boardBus() {
+  const at = busAtStop();
+  if (busRide || !at || at.bus.state !== 'dwell') return;
+  if (mode === 'interior') exitInterior(true);
+  busRide = { t: 0, from: player.root.position.clone() };
+  player.play('idle');
+  setAction('انزل', () => {
+    const b = crowd.bus;
+    if (!b || b.state !== 'dwell') {
+      toast('استنى لحد ما الأتوبيس يقف عند المحطة', 2200);
+      return;
+    }
+    exitBus();
+  });
+  toast('ركبت الأتوبيس — استنى المحطة الجاية', 2600);
+}
+
+function exitBus() {
+  const at = busAtStop();
+  busRide = null;
+  setAction(null);
+  if (!at) return;
+  const x = at.stop.x - 2.5 - 0.9;
+  const z = at.stop.z - 1.1;
+  const gy = world.heightAt ? world.heightAt(x, z, 0.4) : 0;
+  player.root.position.set(x, gy, z);
+  player.root.rotation.y = Math.PI / 2;
+  camTarget.set(x, gy + 1.2, z);
+  toast('نزلت من الأتوبيس', 2000);
+  saveGame();
+}
+
+function updateBusRide(dt) {
+  const at = busAtStop();
+  if (!at) {
+    busRide = null;
+    return;
+  }
+  const { bus } = at;
+  // the street does not stop just because he is on the bus
+  crowd.update(dt);
+  world.update(dt);
+
+  busLocal.set(BUS_SPOT[0], BUS_SPOT[1], BUS_SPOT[2]);
+  bus.root.updateMatrixWorld(true);
+  bus.root.localToWorld(busWorld.set(BUS_SPOT[0], BUS_SPOT[1], BUS_SPOT[2]));
+
+  if (busRide.t < 1) {
+    // up the step and through the door
+    busRide.t = Math.min(1, busRide.t + dt / 0.75);
+    const k = busRide.t;
+    const from = busRide.from;
+    player.root.position.set(
+      from.x + (busWorld.x - from.x) * k,
+      from.y + (busWorld.y - from.y) * k + Math.sin(k * Math.PI) * 0.5,
+      from.z + (busWorld.z - from.z) * k
+    );
+  } else {
+    player.root.position.copy(busWorld);
+  }
+  // facing the way it is going: the bus runs -x on this street
+  player.root.rotation.y = bus.dir < 0 ? -Math.PI / 2 : Math.PI / 2;
+  player.play('idle');
+  camTarget.set(player.root.position.x, player.root.position.y + 1.2, player.root.position.z);
+}
+
 function setCamMode(next, silent) {
   camMode = next === 'first' ? 'first' : 'third';
   player.root.visible = camMode === 'third';
@@ -1778,6 +1871,12 @@ function updateStreet(dt) {
     world.update(dt);
     return;
   }
+  if (nearBusDoor()) {
+    setAction('اركب الأتوبيس', () => boardBus());
+    collectibles.update(dt, player.root.position, scene);
+    world.update(dt);
+    return;
+  }
   const rideHere = nearRide();
   if (rideHere) {
     setAction(`اركب ${rideHere.name}`, () => boardRide(rideHere));
@@ -1917,6 +2016,8 @@ function tick() {
     if (st && st.done) endRide();
   } else if (parkRide) {
     updateParkRide();
+  } else if (busRide) {
+    updateBusRide(dt);
   } else if (mode === 'street') updateStreet(dt);
   else updateInterior(dt);
   // the job clock runs wherever he is, indoors or out
@@ -1929,14 +2030,20 @@ function tick() {
     lastStepAt.set(pp.x, 0, pp.z);
     // in the car or on a ride his feet are not on the ground, so the footstep loop stops dead:
     // the engine is the only thing he should hear moving
-    if (!driving && !parkRide) sound.moved(d, mode === 'interior' ? state.inside : null, world.surfaceAt ? world.surfaceAt(player.root.position.x, player.root.position.z) : null);
+    if (!driving && !parkRide && !busRide) sound.moved(d, mode === 'interior' ? state.inside : null, world.surfaceAt ? world.surfaceAt(player.root.position.x, player.root.position.z) : null);
   }
 
   sound.tick();
   dayNight.update(dt);
   world.setNight(dayNight.night);
   updateCamera(dt);
-  if (parkRide) {
+  if (busRide) {
+    // inside the cabin: over his shoulder down the aisle, out through the windscreen
+    crowd.bus.root.localToWorld(busEye.set(0.02, 1.9, -2.5));
+    crowd.bus.root.localToWorld(busLook.set(0.3, 1.42, 1.6));
+    camera.position.lerp(busEye, Math.min(1, dt * 8));
+    camera.lookAt(busLook);
+  } else if (parkRide) {
     // the camera is bolted to the seat: it climbs with him on the wheel and swings round with
     // him on the carousel, and it never gets shoved in by the ride's own structure
     const pp2 = player.root.position;
