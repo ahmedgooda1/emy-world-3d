@@ -207,6 +207,16 @@ export function door() {
   noiseHit({ filter: 'bandpass', freq: 2400, q: 1.4, decay: 0.05, gain: 0.22 }, t + 0.3, 1);
 }
 
+export function busDoor(open) {
+  if (!ctx) return;
+  doors++;
+  const t = ctx.currentTime;
+  // a minibus door: a runner sliding in its track, then the leaf meeting its stop
+  noiseHit({ filter: 'bandpass', freq: open ? 1500 : 1150, q: 1.0, decay: 0.44, gain: 0.22 }, t, 1);
+  noiseHit({ filter: 'lowpass', freq: 430, q: 0.9, decay: 0.12, gain: 0.26 }, t + 0.40, 1);
+  tone(open ? 190 : 150, t + 0.40, 0.10, 0.10, 'triangle', open ? 132 : 108);
+}
+
 export function ui() {
   if (!ctx) return;
   const t = ctx.currentTime;

@@ -1286,6 +1286,7 @@ function updateParkRide() {
 // steps down when it stops again. The bus is a moving object with its own state machine, so while
 // he is aboard this keeps the crowd and the world ticking and pins him to a spot inside the cabin.
 let busRide = null;
+let busWasDwelling = false;
 const busLocal = new THREE.Vector3();
 const busWorld = new THREE.Vector3();
 const busEye = new THREE.Vector3();
@@ -1310,6 +1311,7 @@ function nearBusDoor() {
   const at = busAtStop();
   if (!at) return false;
   if (at.bus.state !== 'dwell') return false;
+  if ((at.bus.doorOpen ?? 1) < 0.5) return false; // the door has to be open to get in
   const here = busStopNow() || at.stop;
   const dx = here.x - 2.5 - player.root.position.x;
   const dz = here.z - 1.2 - player.root.position.z;
@@ -1319,6 +1321,7 @@ function nearBusDoor() {
 function boardBus() {
   const at = busAtStop();
   if (busRide || !at || at.bus.state !== 'dwell') return;
+  if ((at.bus.doorOpen ?? 1) < 0.5) return;
   if (mode === 'interior') exitInterior(true);
   busRide = { t: 0, from: player.root.position.clone() };
   player.play('idle');
@@ -1326,6 +1329,10 @@ function boardBus() {
     const b = crowd.bus;
     if (!b || b.state !== 'dwell') {
       toast('استنى لحد ما الأتوبيس يقف عند المحطة', 2200);
+      return;
+    }
+    if ((b.doorOpen ?? 1) < 0.5) {
+      toast('استنى الباب يفتح', 1600);
       return;
     }
     exitBus();
@@ -1850,7 +1857,16 @@ function updateStreet(dt) {
   }
 
   crowd.update(dt);
-  // the road under the ridge has a tail on it, an open street has none
+  // the bus door: the slide as it opens at a stop and the clunk as it shuts behind it, close
+  // enough to hear. The door itself is animated in the crowd, this only rides along with it.
+  if (crowd.bus) {
+    const dwelling = crowd.bus.state === 'dwell';
+    if (dwelling !== busWasDwelling) {
+      busWasDwelling = dwelling;
+      const bd = Math.hypot(crowd.bus.root.position.x - player.root.position.x, crowd.bus.root.position.z - player.root.position.z);
+      if (bd < 26) sound.busDoor(dwelling);
+    }
+  }
   if (world.inTunnel) sound.setReverb(world.inTunnel(player.root.position.x, player.root.position.z) || world.inTunnel(car.root.position.x, car.root.position.z));
 
   // nearest place: walk up and the enter button appears

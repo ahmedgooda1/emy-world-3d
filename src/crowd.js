@@ -351,6 +351,29 @@ function buildBus(seed) {
   mesh.castShadow = true;
   root.add(mesh);
   root.add(buildBusInside(seed || 0));
+
+  // ---- the door itself: a leaf on a track that slides back along the kerb side when it stops.
+  // It rides proud of the shell, so when it is open the doorway reads as an opening and not as a
+  // painted panel, and when it is shut it closes the hole the people climb through
+  const doorParts = [];
+  const leaf = (w, h, d, x, y, z, color) => {
+    const b = new THREE.BoxGeometry(w, h, d);
+    b.translate(x, y, z);
+    doorParts.push(paint(b, color));
+  };
+  leaf(0.06, 0.86, 1.18, 1.10, 0.89, 2.5, CREAM); // lower panel
+  leaf(0.07, 0.10, 1.18, 1.10, 1.35, 2.5, CREAM); // rail under the glass
+  leaf(0.06, 0.76, 0.96, 1.10, 1.78, 2.5, 0x2b3840); // the glass
+  leaf(0.07, 0.10, 1.18, 1.10, 2.21, 2.5, CREAM); // rail over it
+  [-0.555, 0.555].forEach((dz) => leaf(0.07, 0.96, 0.09, 1.10, 1.78, 2.5 + dz, CREAM)); // stiles
+  leaf(0.05, 0.34, 1.18, 1.135, 0.98, 2.5, 0x2f6f9a); // the stripe, carried across the door
+  leaf(0.09, 0.10, 0.20, 1.14, 1.22, 2.02, 0x2b2b28); // the handle
+  const doorGroup = new THREE.Group();
+  const doorMesh = new THREE.Mesh(mergeGeometries(doorParts, false), mat);
+  doorMesh.castShadow = true;
+  doorGroup.add(doorMesh);
+  root.add(doorGroup);
+  root.userData.door = doorGroup;
   return root;
 }
 
@@ -377,7 +400,11 @@ function buildBusInside(seed) {
   // floor, ceiling, the lower side panels and the wall behind the last row
   slab(1.9, 0.06, 7.7, 0, FLOOR, -0.1, floorMat);
   slab(1.9, 0.06, 7.7, 0, 2.32, -0.1, wallMat);
-  [-1, 1].forEach((s) => slab(0.06, 0.84, 7.6, s * 0.93, 0.88, -0.1, wallMat));
+  slab(0.06, 0.84, 7.6, -0.93, 0.88, -0.1, wallMat); // the road side runs the whole length
+  // the kerb side stops either side of the doorway, so from the floor up there is a real hole
+  // to walk through and the door leaf is the only thing that closes it
+  slab(0.06, 0.84, 5.76, 0.93, 0.88, -1.02, wallMat);
+  slab(0.06, 0.84, 0.56, 0.93, 0.88, 3.42, wallMat);
   slab(1.9, 1.86, 0.06, 0, 1.39, -3.96, wallMat);
   // the cab bulkhead, with the driver's side open
   slab(1.2, 1.2, 0.06, 0.35, 1.06, 3.5, wallMat);
@@ -754,6 +781,8 @@ export function buildCrowd({ scene, world }) {
       prev: 'run',
       leaving: false,
       extras: [],
+      door: busRoot.userData.door || null,
+      doorOpen: 0,
     };
     bus.root.position.set(bus.x, 0, bus.z);
     bus.root.rotation.y = -Math.PI / 2;
@@ -859,6 +888,16 @@ export function buildCrowd({ scene, world }) {
         bus.leaving = false;
       }
       bus.root.position.set(bus.x, 0, bus.z);
+      // the door slides back on its track while it stands at a stop and shuts as it pulls out
+      const wantOpen = bus.state === 'dwell' ? 1 : 0;
+      if (bus.doorOpen !== wantOpen) {
+        const step = dt * 2.4;
+        bus.doorOpen += wantOpen > bus.doorOpen
+          ? Math.min(step, wantOpen - bus.doorOpen)
+          : -Math.min(step, bus.doorOpen - wantOpen);
+        const k = bus.doorOpen;
+        if (bus.door) bus.door.position.z = -1.16 * (k * k * (3 - 2 * k));
+      }
       const prevState = bus.prev;
       bus.prev = bus.state;
       if (prevState !== 'dwell' && bus.state === 'dwell' && bus.stopNow === stop) {
