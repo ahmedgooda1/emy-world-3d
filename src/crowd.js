@@ -242,9 +242,18 @@ function buildBus(seed) {
     b.translate(x, y, z);
     parts.push(paint(b, color));
   };
+  // the road side is one run of panels; the kerb side stops either side of the doorway, so the
+  // door is a hole in the shell from the step up and not just a window with a panel under it
   [-1, 1].forEach((s) => {
-    side(0.1, 0.9, 8.6, s * 1.0, 0.85, 0, CREAM); // up to the window sill
-    side(0.06, 0.34, 8.5, s * 1.06, 0.98, 0, 0x2f6f9a); // the stripe, under the windows
+    if (s < 0) {
+      side(0.1, 0.9, 8.6, s * 1.0, 0.85, 0, CREAM); // up to the window sill
+      side(0.06, 0.34, 8.5, s * 1.06, 0.98, 0, 0x2f6f9a); // the stripe, under the windows
+    } else {
+      [[-1.22, 6.16], [3.72, 1.16]].forEach(([cz, len]) => {
+        side(0.1, 0.9, len, s * 1.0, 0.85, cz, CREAM);
+        side(0.06, 0.34, len - 0.1, s * 1.06, 0.98, cz, 0x2f6f9a);
+      });
+    }
     side(0.1, 0.4, 8.6, s * 1.0, 2.5, 0, CREAM); // the rail above the windows
     [-2.65, -1.35, -0.05, 1.25].forEach((pz) => {
       side(0.13, 1.06, 0.15, s * 1.0, 1.8, pz, CREAM); // window pillars

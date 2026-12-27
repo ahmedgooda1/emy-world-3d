@@ -1292,6 +1292,9 @@ const busWorld = new THREE.Vector3();
 const busEye = new THREE.Vector3();
 const busLook = new THREE.Vector3();
 const BUS_SPOT = [0.3, 0.46, 0.55]; // the aisle, just inside the door
+// the empty kerb-side front seat: he rides sitting in it, by the door, so the pavement can see
+// him in there rather than standing in the aisle for the whole run
+const BUS_SEAT = [0.72, 0.56, 1.5];
 
 function busAtStop() {
   const b = crowd.bus;
@@ -1352,6 +1355,7 @@ function exitBus() {
   player.root.position.set(x, gy, z);
   player.root.rotation.y = Math.PI / 2;
   camTarget.set(x, gy + 1.2, z);
+  player.play('idle');
   toast('نزلت من الأتوبيس', 2000);
   saveGame();
 }
@@ -1367,9 +1371,9 @@ function updateBusRide(dt) {
   crowd.update(dt);
   world.update(dt);
 
-  busLocal.set(BUS_SPOT[0], BUS_SPOT[1], BUS_SPOT[2]);
+  busLocal.set(BUS_SEAT[0], BUS_SEAT[1], BUS_SEAT[2]);
   bus.root.updateMatrixWorld(true);
-  bus.root.localToWorld(busWorld.set(BUS_SPOT[0], BUS_SPOT[1], BUS_SPOT[2]));
+  bus.root.localToWorld(busWorld.set(BUS_SEAT[0], BUS_SEAT[1], BUS_SEAT[2]));
 
   if (busRide.t < 1) {
     // up the step and through the door
@@ -1386,8 +1390,14 @@ function updateBusRide(dt) {
   }
   // facing the way it is going: the bus runs -x on this street
   player.root.rotation.y = bus.dir < 0 ? -Math.PI / 2 : Math.PI / 2;
-  player.play('idle');
-  camTarget.set(player.root.position.x, player.root.position.y + 1.2, player.root.position.z);
+  if (busRide.t >= 1) {
+    // in the seat, not standing in the aisle: the same sit clip the car's passenger seat uses
+    if (player.current !== 'sit') player.play('sit');
+    camTarget.set(player.root.position.x, player.root.position.y + 0.85, player.root.position.z);
+  } else {
+    player.play('idle');
+    camTarget.set(player.root.position.x, player.root.position.y + 1.2, player.root.position.z);
+  }
 }
 
 function setCamMode(next, silent) {
