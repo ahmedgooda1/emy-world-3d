@@ -466,7 +466,10 @@ function cameraBlocked(p) {
 
 // Debug room views: a free camera that ignores the follow rig, so a room can be looked at
 // properly at play distance instead of through a character close-up.
-const VILLA_AT = { x: -14.45, z: -28.2 };
+// The villa group is rotated a quarter turn about y, so a local (x, z) maps to world
+// (VILLA_AT.x + z, VILLA_AT.z - x). Measured from the built group: origin (-78.2, -27.75),
+// rotation.y = 1.571. Adding the origin alone (the old code) put every villa view 45 m out.
+const VILLA_AT = { x: -78.2, z: -27.75 };
 const ROOM_VIEWS = {
   living: { pos: [0.2, 1.55, 1.9], target: [0.0, 1.05, -6.2] },
   living_back: { pos: [5.0, 1.55, -2.4], target: [-2.0, 1.1, -6.6] },
@@ -488,7 +491,7 @@ const ROOM_VIEWS = {
 window.__views = Object.fromEntries(
   Object.entries(ROOM_VIEWS).map(([k, v]) => [
     k,
-    { pos: [v.pos[0] + VILLA_AT.x, v.pos[1], v.pos[2] + VILLA_AT.z], target: [v.target[0] + VILLA_AT.x, v.target[1], v.target[2] + VILLA_AT.z] },
+    { pos: [VILLA_AT.x + v.pos[2], v.pos[1], VILLA_AT.z - v.pos[0]], target: [VILLA_AT.x + v.target[2], v.target[1], VILLA_AT.z - v.target[0]] },
   ])
 );
 window.__setView = (name) => {
