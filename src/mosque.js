@@ -194,6 +194,68 @@ export function buildMosque(place) {
   qiblaLight.position.set(0, 3.2, -D / 2 + 2.2);
   scene.add(qiblaLight);
 
+  // The hall read as carpet and air from the door: three lamps on the centreline were the only
+  // thing in it. A second and third row of lanterns, a shoe rack inside the door, mats stood
+  // against a pier and a shelf of Qur'ans on the qibla wall give it the depth a prayer hall has.
+  [-2.6, 2.6].forEach((x) => {
+    [-6, 0, 6].forEach((z) => {
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.6, 6), m(0x2e2a24));
+      chain.position.set(x, H - 0.8, z);
+      scene.add(chain);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), lampMat);
+      lamp.position.set(x, H - 1.75, z);
+      lamp.scale.set(1, 1.2, 1);
+      scene.add(lamp);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 0.14, 8), m(0x8a6a3a, { metalness: 0.6, roughness: 0.4 }));
+      cap.position.set(x, H - 1.5, z);
+      scene.add(cap);
+    });
+  });
+
+  // the shoe rack inside the door, the way you actually come into a mosque
+  const rackZ = D / 2 - 1.5;
+  const rack = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.9, 0.45), wood);
+  rack.position.set(-4.4, 0.45, rackZ);
+  scene.add(rack);
+  [0.0, 0.34].forEach((dy) => {
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.05, 0.42), m(0x6d4a30));
+    shelf.position.set(-4.4, 0.5 + dy, rackZ);
+    scene.add(shelf);
+  });
+  const SHOE = [0x2b1b16, 0x3f2a1e, 0x6b4a2e, 0x1e1a18];
+  for (let i = 0; i < 8; i++) {
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.11, 0.4), m(SHOE[i % SHOE.length]));
+    shoe.position.set(-5.9 + (i % 4) * 0.34, 0.62 + (i < 4 ? 0.34 : 0), rackZ + 0.02);
+    scene.add(shoe);
+  }
+
+  // mats stood against the near pier, and the shelf of Qur'ans by the qibla wall
+  [-1, 1].forEach((s) => {
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.7, 10), m(0x7a2230));
+    roll.position.set(s * 6.4 + 0.75 * s, 0.85, 5.9);
+    roll.rotation.z = 0.06 * s;
+    scene.add(roll);
+  });
+  // the shelf is a back panel with boards, not a closed box: a solid case hid its own books
+  const bookBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 0.12), wood);
+  bookBack.position.set(-5.2, 0.75, -D / 2 + 0.46);
+  scene.add(bookBack);
+  [0.3, 0.76, 1.22].forEach((y) => {
+    const board = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.05, 0.34), m(0x6d4a30));
+    board.position.set(-5.2, y, -D / 2 + 0.66);
+    scene.add(board);
+  });
+  for (let r = 0; r < 3; r++) {
+    for (let i = 0; i < 11; i++) {
+      const book = new THREE.Mesh(
+        new THREE.BoxGeometry(0.07, 0.26, 0.22),
+        m([0x8c2f2f, 0x2f5a3c, 0x24405e, 0x6b4a2e][(i + r) % 4])
+      );
+      book.position.set(-6.6 + i * 0.26, 0.34 + r * 0.46, -D / 2 + 0.66);
+      scene.add(book);
+    }
+  }
+
   // the action hotspot sits in front of the mihrab
   const hotspot = new THREE.Group();
   hotspot.position.set(0, 0, -D / 2 + 4.2);
