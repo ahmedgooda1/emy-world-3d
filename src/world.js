@@ -75,7 +75,16 @@ function mat(color, extra = {}) {
   return matCache.get(key);
 }
 
+// ?debugbox=1 records every box with its size, colour and call site, so a piece of merged
+// furniture can be traced back to the line that built it instead of guessed at from its colour.
+const DBG_BOX = typeof location !== 'undefined' && /(^|[?&])debugbox=1/.test(location.search);
 function box(w, h, d, color, extra) {
+  if (DBG_BOX) {
+    (window.__boxLog = window.__boxLog || []).push({
+      w: +w.toFixed(2), h: +h.toFixed(2), d: +d.toFixed(2), c: color,
+      s: (new Error().stack || '').split('\n').slice(2, 4).join(' | '),
+    });
+  }
   return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, extra));
 }
 
@@ -3370,7 +3379,10 @@ export function buildWorld(scene) {
     addCollider(x - 1.66, z + 0.02, 0.2, 1.5);
   };
 
-  const stopZ = HZ[1] + ROAD_HALF + 1.9;
+  // the shelter sits half a metre nearer the kerb than it used to: the block behind it builds a
+  // shallow forecourt 0.55 m off its wall, and at +1.9 the shelter's back wall and the forecourt
+  // pumps stood in the same place, which read as a pink slab inside the stop.
+  const stopZ = HZ[1] + ROAD_HALF + 1.4;
   const laneZ = HZ[1] + ROAD_HALF - 1.25;
   const busStops = [
     { x: -14, z: stopZ, laneZ, name: 'الجامعة' },
