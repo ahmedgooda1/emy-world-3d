@@ -1350,7 +1350,10 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   // the back wall, with the opening through to the bedroom cut out of it: two piers and a
   // lintel, so the doorway is a hole in the wall with depth rather than a panel laid on it
   const BED_DOOR_X = 5.7;
-  const BED_DOOR_W = 1.4;
+  // the bedroom door was 1.4 m, which is 1.3 m clear between the jambs and, with the player's
+  // 0.34 m radius, only 0.72 m of walkable width: you had to thread it. 1.9 m matches the front
+  // door and leaves 1.22 m to walk through.
+  const BED_DOOR_W = 1.9;
   const BED_DOOR_H = 2.3;
   const bdL = BED_DOOR_X - BED_DOOR_W / 2;
   const bdR = BED_DOOR_X + BED_DOOR_W / 2;
