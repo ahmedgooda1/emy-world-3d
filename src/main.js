@@ -1294,7 +1294,7 @@ const busLook = new THREE.Vector3();
 const BUS_SPOT = [0.3, 0.46, 0.55]; // the aisle, just inside the door
 // the empty kerb-side front seat: he rides sitting in it, by the door, so the pavement can see
 // him in there rather than standing in the aisle for the whole run
-const BUS_SEAT = [0.72, 0.56, 1.5];
+const BUS_SEAT = [-0.72, 0.56, 1.5];
 
 function busAtStop() {
   const b = crowd.bus;
@@ -1316,7 +1316,7 @@ function nearBusDoor() {
   if (at.bus.state !== 'dwell') return false;
   if ((at.bus.doorOpen ?? 1) < 0.5) return false; // the door has to be open to get in
   const here = busStopNow() || at.stop;
-  const dx = here.x - 2.5 - player.root.position.x;
+  const dx = here.x + 2.5 - player.root.position.x;
   const dz = here.z - 1.2 - player.root.position.z;
   return Math.hypot(dx, dz) < 3.2;
 }
@@ -1349,7 +1349,7 @@ function exitBus() {
   setAction(null);
   if (!at) return;
   const here = busStopNow() || at.stop;
-  const x = here.x - 2.5 - 0.9;
+  const x = here.x + 2.5 + 0.9;
   const z = here.z - 1.1;
   const gy = world.heightAt ? world.heightAt(x, z, 0.4) : 0;
   player.root.position.set(x, gy, z);

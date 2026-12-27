@@ -245,7 +245,7 @@ function buildBus(seed) {
   // the road side is one run of panels; the kerb side stops either side of the doorway, so the
   // door is a hole in the shell from the step up and not just a window with a panel under it
   [-1, 1].forEach((s) => {
-    if (s < 0) {
+    if (s > 0) {
       side(0.1, 0.9, 8.6, s * 1.0, 0.85, 0, CREAM); // up to the window sill
       side(0.06, 0.34, 8.5, s * 1.06, 0.98, 0, 0x2f6f9a); // the stripe, under the windows
     } else {
@@ -333,11 +333,11 @@ function buildBus(seed) {
   // people climbing aboard pass through it instead of walking into a painted panel
   [-1, 1].forEach((sz) => {
     const jamb = new THREE.BoxGeometry(0.1, 1.9, 0.08);
-    jamb.translate(1.0, 1.36, 2.5 + sz * 0.5);
+    jamb.translate(-1.0, 1.36, 2.5 + sz * 0.5);
     parts.push(paint(jamb, CREAM));
   });
   const step = new THREE.BoxGeometry(0.36, 0.1, 0.9);
-  step.translate(0.86, 0.4, 2.5);
+  step.translate(-0.86, 0.4, 2.5);
   parts.push(paint(step, 0x4a4640));
 
   // ---- wheels with hubs, so they read as wheels and not as blobs
@@ -372,13 +372,13 @@ function buildBus(seed) {
     b.translate(x, y, z);
     doorParts.push(paint(b, color));
   };
-  leaf(0.06, 0.86, 0.94, 1.10, 0.89, 2.5, CREAM); // lower panel
-  leaf(0.07, 0.10, 0.94, 1.10, 1.35, 2.5, CREAM); // rail under the glass
-  leaf(0.06, 0.76, 0.72, 1.10, 1.78, 2.5, 0x2b3840); // the glass
-  leaf(0.07, 0.10, 0.94, 1.10, 2.21, 2.5, CREAM); // rail over it
-  [-0.44, 0.44].forEach((dz) => leaf(0.07, 0.96, 0.09, 1.10, 1.78, 2.5 + dz, CREAM)); // stiles
-  leaf(0.05, 0.34, 0.94, 1.135, 0.98, 2.5, 0x2f6f9a); // the stripe, carried across the door
-  leaf(0.09, 0.10, 0.20, 1.14, 1.22, 2.12, 0x2b2b28); // the handle
+  leaf(0.06, 0.86, 0.94, -1.10, 0.89, 2.5, CREAM); // lower panel
+  leaf(0.07, 0.10, 0.94, -1.10, 1.35, 2.5, CREAM); // rail under the glass
+  leaf(0.06, 0.76, 0.72, -1.10, 1.78, 2.5, 0x2b3840); // the glass
+  leaf(0.07, 0.10, 0.94, -1.10, 2.21, 2.5, CREAM); // rail over it
+  [-0.44, 0.44].forEach((dz) => leaf(0.07, 0.96, 0.09, -1.10, 1.78, 2.5 + dz, CREAM)); // stiles
+  leaf(0.05, 0.34, 0.94, -1.135, 0.98, 2.5, 0x2f6f9a); // the stripe, carried across the door
+  leaf(0.09, 0.10, 0.20, -1.14, 1.22, 2.12, 0x2b2b28); // the handle
   const doorGroup = new THREE.Group();
   const doorMesh = new THREE.Mesh(mergeGeometries(doorParts, false), mat);
   doorMesh.castShadow = true;
@@ -411,19 +411,19 @@ function buildBusInside(seed) {
   // floor, ceiling, the lower side panels and the wall behind the last row
   slab(1.9, 0.06, 7.7, 0, FLOOR, -0.1, floorMat);
   slab(1.9, 0.06, 7.7, 0, 2.32, -0.1, wallMat);
-  slab(0.06, 0.84, 7.6, -0.93, 0.88, -0.1, wallMat); // the road side runs the whole length
+  slab(0.06, 0.84, 7.6, 0.93, 0.88, -0.1, wallMat); // the road side runs the whole length
   // the kerb side stops either side of the doorway, so from the floor up there is a real hole
   // to walk through and the door leaf is the only thing that closes it
-  slab(0.06, 0.84, 5.9, 0.93, 0.88, -0.95, wallMat);
-  slab(0.06, 0.84, 0.7, 0.93, 0.88, 3.35, wallMat);
+  slab(0.06, 0.84, 5.9, -0.93, 0.88, -0.95, wallMat);
+  slab(0.06, 0.84, 0.7, -0.93, 0.88, 3.35, wallMat);
   slab(1.9, 1.86, 0.06, 0, 1.39, -3.96, wallMat);
   // the cab bulkhead, with the driver's side open
-  slab(1.2, 1.2, 0.06, 0.35, 1.06, 3.5, wallMat);
+  slab(1.2, 1.2, 0.06, -0.35, 1.06, 3.5, wallMat);
 
   // ---- fifteen seats: two on the road side, an aisle, one on the kerb side
   const seatGeos = [];
   const rows = [1.5, 0.4, -0.7, -1.8, -2.9];
-  const cols = [-0.62, -0.18, 0.72];
+  const cols = [0.62, 0.18, -0.72];
   const seatBox = (w, h, d, x, y, z) => {
     const b = new THREE.BoxGeometry(w, h, d);
     b.translate(x, y, z);
@@ -441,15 +441,15 @@ function buildBusInside(seed) {
   g.add(seats);
 
   // ---- handrail along the ceiling and the grab poles by the door
-  slab(0.05, 0.05, 6.6, 0.32, 2.12, -0.4, metalMat);
-  [2.15, 1.55].forEach((pz) => slab(0.05, 1.66, 0.05, 0.5, 1.29, pz, metalMat));
+  slab(0.05, 0.05, 6.6, -0.32, 2.12, -0.4, metalMat);
+  [2.15, 1.55].forEach((pz) => slab(0.05, 1.66, 0.05, -0.5, 1.29, pz, metalMat));
 
   // ---- the driver: seat, wheel, dashboard
-  slab(0.46, 0.12, 0.46, -0.55, 0.92, 3.3, seatMat);
-  slab(0.46, 0.5, 0.1, -0.55, 1.2, 3.06, seatMat);
+  slab(0.46, 0.12, 0.46, 0.55, 0.92, 3.3, seatMat);
+  slab(0.46, 0.5, 0.1, 0.55, 1.2, 3.06, seatMat);
   slab(1.7, 0.46, 0.3, 0, 1.1, 3.95, lit(0x3a3a38, 0x141412, 0.5));
   const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.028, 8, 18), metalMat);
-  wheelRing.position.set(-0.55, 1.42, 3.78);
+  wheelRing.position.set(0.55, 1.42, 3.78);
   wheelRing.rotation.x = -0.5;
   g.add(wheelRing);
 
@@ -469,11 +469,11 @@ function buildBusInside(seed) {
     });
   };
   const seated = (i, x, z) => addPerson(seatedFigure(makeLook(seed + i, i % 3 === 1), -0.55, -0.48), x, 0.32, z, 0, 1.26);
-  seated(0, -0.62, -0.7);
-  seated(4, 0.72, -2.9);
+  seated(0, 0.62, -0.7);
+  seated(4, -0.72, -2.9);
   // two standing in the aisle, one behind the other
-  addPerson(buildFigure(makeLook(seed + 5, true)), 0.3, FLOOR, -0.6, Math.PI, 1.28);
-  addPerson(buildFigure(makeLook(seed + 6, false)), 0.28, FLOOR, -1.5, Math.PI, 1.3);
+  addPerson(buildFigure(makeLook(seed + 5, true)), -0.3, FLOOR, -0.6, Math.PI, 1.28);
+  addPerson(buildFigure(makeLook(seed + 6, false)), -0.28, FLOOR, -1.5, Math.PI, 1.3);
 
   // ---- the ones who move: three riders and the driver are kept as their own upper-body meshes,
   // so they can turn and sway while the bus runs. Everything below the waist stays baked with the
@@ -500,10 +500,10 @@ function buildBusInside(seed) {
     else live.riders.push(rec);
     return rec;
   };
-  addLive(seatedFigure(makeLook(seed + 1, true), -0.55, -0.48), 0.72, 0.32, 0.4, 0, 1.26);
-  addLive(seatedFigure(makeLook(seed + 2, false), -0.55, -0.48), -0.18, 0.32, -1.8, 0, 1.26);
-  addLive(seatedFigure(makeLook(seed + 3, true), -0.55, -0.48), -0.62, 0.32, -2.9, 0, 1.26);
-  addLive(seatedFigure(makeLook(seed + 7, false), -0.95, -0.9), -0.55, 0.34, 3.3, 0, 1.24, 'driver');
+  addLive(seatedFigure(makeLook(seed + 1, true), -0.55, -0.48), -0.72, 0.32, 0.4, 0, 1.26);
+  addLive(seatedFigure(makeLook(seed + 2, false), -0.55, -0.48), 0.18, 0.32, -1.8, 0, 1.26);
+  addLive(seatedFigure(makeLook(seed + 3, true), -0.55, -0.48), 0.62, 0.32, -2.9, 0, 1.26);
+  addLive(seatedFigure(makeLook(seed + 7, false), -0.95, -0.9), 0.55, 0.34, 3.3, 0, 1.24, 'driver');
   g.userData.live = live;
 
   const ridersMesh = new THREE.Mesh(mergeGeometries(people, false), shared().mat);
@@ -669,7 +669,7 @@ export function buildCrowd({ scene, world }) {
   const riders = [];
   const LANE = 2.35;
   const scooterRuns = [
-    { pts: [[-44, -LANE], [44, -LANE], [44, LANE], [-44, LANE]], n: 2 },
+    { pts: [[-44, LANE], [44, LANE], [44, -LANE], [-44, -LANE]], n: 2 },
     { pts: [[-LANE, -40], [-LANE, 40], [LANE, 40], [LANE, -40]], n: 2 },
   ];
   const BODY = [0xc4553f, 0x2f5f4f, 0x8f9b6b, 0xd9a24a];
@@ -705,7 +705,7 @@ export function buildCrowd({ scene, world }) {
   const stop = world.busStop;
   const stops = (world.busStops && world.busStops.length ? world.busStops : world.busStop ? [world.busStop] : [])
     .slice()
-    .sort((a, b) => b.x - a.x); // the bus runs -x, so it meets them from the high end
+    .sort((a, b) => a.x - b.x); // the bus runs +x, so it meets them from the low end
   const DOOR_BACK = 2.5; // the door sits this far behind the nose
   const DOOR_Z = 0.95; // and this far in from the bus centre on the kerb side
   let bus = null;
@@ -811,12 +811,12 @@ export function buildCrowd({ scene, world }) {
     scene.add(busRoot);
     bus = {
       root: busRoot,
-      x: stop.x + 34,
+      x: stop.x - 34,
       z: stop.laneZ,
       speed: 7.2,
       state: 'run',
       wait: 0,
-      dir: -1,
+      dir: 1,
       prev: 'run',
       leaving: false,
       extras: [],
@@ -825,7 +825,7 @@ export function buildCrowd({ scene, world }) {
       cabin: busRoot.userData.cabin || null,
     };
     bus.root.position.set(bus.x, 0, bus.z);
-    bus.root.rotation.y = -Math.PI / 2;
+    bus.root.rotation.y = Math.PI / 2;
     spawnWaiter();
     spawnWaiter();
     n += 2;
@@ -917,14 +917,14 @@ export function buildCrowd({ scene, world }) {
             if (out) bus.root.remove(out);
           }
           const here = bus.stopNow || stop;
-          alight(here.x - DOOR_BACK - 0.45, bus.z);
-          alight(here.x - DOOR_BACK + 0.45, bus.z);
+          alight(here.x + DOOR_BACK - 0.45, bus.z);
+          alight(here.x + DOOR_BACK + 0.45, bus.z);
         }
         if (bus.wait <= 0) bus.state = 'run';
       }
       bus.x += bus.dir * bus.speed * dt;
-      if (bus.x < -46) {
-        bus.x = 46;
+      if (bus.x > 46) {
+        bus.x = -46;
         bus.nextIdx = 0;
         bus.leaving = false;
       }
@@ -961,7 +961,7 @@ export function buildCrowd({ scene, world }) {
         for (const w of waiters) {
           if (w.mode === 'wait') {
             w.mode = 'go';
-            w.target = { x: stop.x - DOOR_BACK + (w.home.x > stop.x ? 0.5 : -0.5), z: bus.z + 1.75 };
+            w.target = { x: stop.x + DOOR_BACK + (w.home.x > stop.x ? 0.5 : -0.5), z: bus.z + 1.75 };
           }
         }
       } else if (prevState === 'dwell' && bus.state !== 'dwell') {
