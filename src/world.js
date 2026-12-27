@@ -1415,14 +1415,19 @@ export function buildWorld(scene) {
         // the canopy and the pumps stood at the middle of the block, behind the frontage, so a
         // player only ever saw a shop with a petrol sign. The forecourt goes in front of the
         // wall, where a station actually has it.
-        const fz = d / 2 + 1.2;
-        const can = box(11, 0.42, 4.6, 0xf2e6ca);
+        // The forecourt used to stand 3.5 m out from the wall, which put its pumps on the
+        // pavement and hung its canopy band over the road: at the السوق block it swallowed the
+        // bus shelter whole, and its pink pumps read as a wall inside the stop. A street front
+        // has a 3 m pavement, so the canopy is a shallow portico tight to the wall and the
+        // painted facade behind it carries the forecourt.
+        const fz = d / 2 + 0.55;
+        const can = box(11, 0.42, 1.3, 0xf2e6ca);
         can.position.set(0, 4.5, fz);
         group.add(can);
         const band = box(11.1, 0.62, 0.3, 0xc94f6d);
-        band.position.set(0, 5.0, fz + 2.2);
+        band.position.set(0, 5.0, fz + 0.66);
         group.add(band);
-        [[-4.6, -1.7], [4.6, -1.7], [-4.6, 1.7], [4.6, 1.7]].forEach(([x, z]) => {
+        [[-4.6, -0.45], [4.6, -0.45], [-4.6, 0.45], [4.6, 0.45]].forEach(([x, z]) => {
           const col = box(0.26, 4.3, 0.26, 0xe8d9b8);
           col.position.set(x, 2.15, fz + z);
           group.add(col);
@@ -1436,10 +1441,10 @@ export function buildWorld(scene) {
           group.add(head);
         });
         const totem = box(0.9, 4.2, 0.5, 0x2b1b3a);
-        totem.position.set(-(w / 2 - 1.0), 2.1, fz + 1.9);
+        totem.position.set(-(w / 2 - 1.0), 2.1, fz + 0.6);
         group.add(totem);
         const totemFace = box(0.68, 1.5, 0.08, 0xe2b25f);
-        totemFace.position.set(-(w / 2 - 1.0), 3.2, fz + 2.16);
+        totemFace.position.set(-(w / 2 - 1.0), 3.2, fz + 0.86);
         group.add(totemFace);
         break;
       }
