@@ -359,7 +359,9 @@ function buildBus(seed) {
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), mat);
   mesh.castShadow = true;
   root.add(mesh);
-  root.add(buildBusInside(seed || 0));
+  const cabin = buildBusInside(seed || 0);
+  root.add(cabin);
+  root.userData.cabin = cabin.userData.live || null;
 
   // ---- the door itself: a leaf on a track that slides back along the kerb side when it stops.
   // It rides proud of the shell, so when it is open the doorway reads as an opening and not as a
@@ -468,14 +470,42 @@ function buildBusInside(seed) {
   };
   const seated = (i, x, z) => addPerson(seatedFigure(makeLook(seed + i, i % 3 === 1), -0.55, -0.48), x, 0.32, z, 0, 1.26);
   seated(0, -0.62, -0.7);
-  seated(1, 0.72, 0.4);
-  seated(2, -0.18, -1.8);
-  seated(3, -0.62, -2.9);
   seated(4, 0.72, -2.9);
-  // two standing in the aisle, one behind the other, and the driver at the wheel
+  // two standing in the aisle, one behind the other
   addPerson(buildFigure(makeLook(seed + 5, true)), 0.3, FLOOR, -0.6, Math.PI, 1.28);
   addPerson(buildFigure(makeLook(seed + 6, false)), 0.28, FLOOR, -1.5, Math.PI, 1.3);
-  addPerson(seatedFigure(makeLook(seed + 7, false), -0.95, -0.9), -0.55, 0.34, 3.3, 0, 1.24);
+
+  // ---- the ones who move: three riders and the driver are kept as their own upper-body meshes,
+  // so they can turn and sway while the bus runs. Everything below the waist stays baked with the
+  // rest, so a living passenger costs one draw call and not three.
+  const live = { riders: [], driver: null };
+  const addLive = (fig, x, y, z, ry, scale, kind) => {
+    // a seated figure comes back already merged into one mesh; a standing one comes back as a
+    // rig with an upper body. Either way the thing that turns is the node we are handed.
+    const node = fig.upper || fig.mesh;
+    const wrap = new THREE.Group();
+    wrap.position.set(x, y, z);
+    wrap.rotation.y = ry;
+    wrap.scale.setScalar(scale);
+    wrap.add(node);
+    node.castShadow = true;
+    g.add(wrap);
+    const rec = {
+      node,
+      baseY: node.position.y,
+      baseRy: node.rotation.y,
+      phase: live.riders.length * 1.7 + (kind === 'driver' ? 0.6 : 0),
+    };
+    if (kind === 'driver') live.driver = rec;
+    else live.riders.push(rec);
+    return rec;
+  };
+  addLive(seatedFigure(makeLook(seed + 1, true), -0.55, -0.48), 0.72, 0.32, 0.4, 0, 1.26);
+  addLive(seatedFigure(makeLook(seed + 2, false), -0.55, -0.48), -0.18, 0.32, -1.8, 0, 1.26);
+  addLive(seatedFigure(makeLook(seed + 3, true), -0.55, -0.48), -0.62, 0.32, -2.9, 0, 1.26);
+  addLive(seatedFigure(makeLook(seed + 7, false), -0.95, -0.9), -0.55, 0.34, 3.3, 0, 1.24, 'driver');
+  g.userData.live = live;
+
   const ridersMesh = new THREE.Mesh(mergeGeometries(people, false), shared().mat);
   ridersMesh.castShadow = true;
   g.add(ridersMesh);
@@ -792,6 +822,7 @@ export function buildCrowd({ scene, world }) {
       extras: [],
       door: busRoot.userData.door || null,
       doorOpen: 0,
+      cabin: busRoot.userData.cabin || null,
     };
     bus.root.position.set(bus.x, 0, bus.z);
     bus.root.rotation.y = -Math.PI / 2;
@@ -802,6 +833,7 @@ export function buildCrowd({ scene, world }) {
   }
 
   const tmpDir = new THREE.Vector3();
+  let busT = 0;
 
   function update(dt) {
     for (const w of walkers) {
@@ -897,6 +929,21 @@ export function buildCrowd({ scene, world }) {
         bus.leaving = false;
       }
       bus.root.position.set(bus.x, 0, bus.z);
+      // the cabin is not a waxworks: the riders turn to the window and sway with the bus, the
+      // driver leans on the wheel. Small moves, because a bus full of people shifting about
+      // reads as wrong; a few heads turning reads as a bus.
+      busT += dt;
+      if (bus.cabin) {
+        for (const r of bus.cabin.riders) {
+          r.node.rotation.y = r.baseRy + Math.sin(busT * 0.32 + r.phase) * 0.26;
+          r.node.position.y = r.baseY + Math.sin(busT * 1.6 + r.phase) * 0.005;
+        }
+        const dr = bus.cabin.driver;
+        if (dr) {
+          dr.node.rotation.y = dr.baseRy + Math.sin(busT * 0.45) * 0.14;
+          dr.node.rotation.z = Math.sin(busT * 0.8) * 0.03;
+        }
+      }
       // the door slides back on its track while it stands at a stop and shuts as it pulls out
       const wantOpen = bus.state === 'dwell' ? 1 : 0;
       if (bus.doorOpen !== wantOpen) {
