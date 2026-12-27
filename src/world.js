@@ -3263,7 +3263,7 @@ export function buildWorld(scene) {
   // Two bus stops on the main street, so a ride goes somewhere: a shelter with a bench under it
   // and a sign on a pole at each. The bus itself lives with the crowd, because it moves; the
   // stops are furniture and merge away.
-  const shelter = (x, z) => {
+  const shelter = (x, z, stopName) => {
     const g = new THREE.Group();
     // two posts and a flat roof, open to the street
     [-1, 1].forEach((sx) => {
@@ -3274,21 +3274,76 @@ export function buildWorld(scene) {
     const roof = box(3.4, 0.12, 1.7, 0x3f4a52);
     roof.position.set(0, 2.4, 0);
     g.add(roof);
+    // a pale soffit under the roof: from the pavement the inside of a shelter is most of what
+    // you see, and a dark slab over your head reads as a hole rather than a roof
+    const soffit = box(3.2, 0.05, 1.52, 0xe7ddc8);
+    soffit.position.set(0, 2.33, 0);
+    g.add(soffit);
+    // the kerb-side fascia carrying the stop name, so you know which stop you are standing at
+    const fascia = box(3.4, 0.34, 0.07, 0x2f6f9a);
+    fascia.position.set(0, 2.24, 0.83);
+    g.add(fascia);
+    const namePlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 0.26),
+      new THREE.MeshBasicMaterial({
+        map: signTexture(stopName, { w: 256, h: 64, bg: '#2f6f9a', fg: '#f7efdd', border: '#f7efdd' }),
+        toneMapped: false,
+      })
+    );
+    namePlate.position.set(0, 2.24, 0.868);
+    g.add(namePlate);
+    // a floor slab, so the shelter has a defined edge instead of the pavement running through it
+    const floor = box(3.3, 0.06, 1.6, 0xd9cfbb);
+    floor.position.set(0, 0.03, -0.02);
+    g.add(floor);
     const back = box(3.4, 1.9, 0.09, 0x6b7a86);
     back.position.set(0, 1.35, -0.72);
     g.add(back);
+    // the far end is glazed in, which is what stops a shelter reading as a roof on two sticks
+    const end = box(0.08, 1.9, 1.42, 0x8fa0ad);
+    end.position.set(-1.66, 1.35, -0.02);
+    g.add(end);
     // the ad panel on the back wall, and a bench along it
     const ad = box(1.5, 1.0, 0.05, 0xe8d9b6);
     ad.position.set(0.6, 1.5, -0.66);
     g.add(ad);
+    const poster = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.34, 0.86),
+      new THREE.MeshBasicMaterial({
+        map: signTexture('عصير قصب - طازة كل يوم', { w: 256, h: 160, bg: '#F6E7C4', fg: '#3f6b34', border: '#c9a24a' }),
+        toneMapped: false,
+      })
+    );
+    poster.position.set(0.6, 1.5, -0.63);
+    g.add(poster);
+    // the timetable board beside it, because a stop with no times on it is a bench under a roof
+    const board = box(1.0, 0.6, 0.05, 0x2b1b3a);
+    board.position.set(-0.85, 1.6, -0.66);
+    g.add(board);
+    const times = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.9, 0.5),
+      new THREE.MeshBasicMaterial({
+        map: signTexture('كل ١٠ دقايق', { w: 256, h: 128, bg: '#2b1b3a', fg: '#f7efdd', border: '#e2b25f' }),
+        toneMapped: false,
+      })
+    );
+    times.position.set(-0.85, 1.6, -0.63);
+    g.add(times);
     const seat = box(2.2, 0.09, 0.42, 0x8a6a44);
     seat.position.set(-0.4, 0.52, -0.42);
     g.add(seat);
+    const rest = box(2.2, 0.42, 0.07, 0x8a6a44);
+    rest.position.set(-0.4, 0.78, -0.64);
+    g.add(rest);
     [-1.2, 0.4].forEach((lx) => {
       const leg = box(0.1, 0.5, 0.36, 0x6b4f31);
       leg.position.set(lx, 0.26, -0.42);
       g.add(leg);
     });
+    // a bin at the near end, where the bin actually ends up
+    const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.6, 10), mat(0x3d5c46));
+    bin.position.set(1.32, 0.3, -0.3);
+    g.add(bin);
     // the sign on its pole, at the kerb end
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), mat(0x8a8f94));
     pole.position.set(1.95, 1.3, 0.5);
@@ -3305,6 +3360,9 @@ export function buildWorld(scene) {
     g.rotation.y = Math.PI; // open side faces the kerb
     scene.add(g);
     addCollider(x, z + 0.5, 3.2, 0.9);
+    // the glazed end is a wall you cannot walk through, at either stop
+    addCollider(x + 1.66, z + 0.02, 0.2, 1.5);
+    addCollider(x - 1.66, z + 0.02, 0.2, 1.5);
   };
 
   const stopZ = HZ[1] + ROAD_HALF + 1.9;
@@ -3313,7 +3371,7 @@ export function buildWorld(scene) {
     { x: -14, z: stopZ, laneZ, name: 'الجامعة' },
     { x: 22, z: stopZ, laneZ, name: 'السوق' },
   ];
-  busStops.forEach((st) => shelter(st.x, st.z));
+  busStops.forEach((st) => shelter(st.x, st.z, st.name));
   const busStop = busStops[0];
 
   // parked cars are parked (they read as green boxes at phone distance); they come
