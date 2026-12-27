@@ -637,6 +637,9 @@ export function buildCrowd({ scene, world }) {
   // ---- the bus on its stop, and the two people waiting for it. They walk to the door and
   // climb aboard when it stops, two people get off when it pulls away, and the stop refills.
   const stop = world.busStop;
+  const stops = (world.busStops && world.busStops.length ? world.busStops : world.busStop ? [world.busStop] : [])
+    .slice()
+    .sort((a, b) => b.x - a.x); // the bus runs -x, so it meets them from the high end
   const DOOR_BACK = 2.5; // the door sits this far behind the nose
   const DOOR_Z = 0.95; // and this far in from the bus centre on the kerb side
   let bus = null;
@@ -798,26 +801,42 @@ export function buildCrowd({ scene, world }) {
       const ACC = 2.6;
       const BRAKE = 3.4;
       const CRUISE = 7.2;
+      // the stop it is working toward, taken from the list in order rather than guessed from
+      // geometry: it calls at each one in turn and starts again at the top after the wrap
+      if (bus.nextIdx === undefined || bus.nextIdx >= stops.length) bus.nextIdx = 0;
+      const target = stops.length ? stops[bus.nextIdx] : null;
       if (bus.state === 'run') {
         bus.speed = Math.min(CRUISE, bus.speed + ACC * dt);
         // start braking early enough to stop on the mark, but not while it is still pulling out:
         // it used to clear the stop by two centimetres and brake again, so it never left
-        const toStop = (bus.x - stop.x) * bus.dir;
-        if (bus.leaving && Math.abs(bus.x - stop.x) > 6) bus.leaving = false;
-        if (!bus.leaving && toStop > 0 && toStop < (bus.speed * bus.speed) / (2 * BRAKE) + 1.2) bus.state = 'brake';
+        if (bus.leaving && Math.abs(bus.x - (bus.lastStopX ?? bus.x)) > 6) bus.leaving = false;
+        if (target && !bus.leaving) {
+          const toStop = (target.x - bus.x) * bus.dir;
+          if (toStop > 0 && toStop < (bus.speed * bus.speed) / (2 * BRAKE) + 1.2) {
+            bus.state = 'brake';
+            bus.stopNow = target;
+          }
+        }
       } else if (bus.state === 'brake') {
         bus.speed = Math.max(0, bus.speed - BRAKE * dt);
-        const toStop = (bus.x - stop.x) * bus.dir;
+        const at = bus.stopNow || target || stop;
+        const toStop = (at.x - bus.x) * bus.dir;
         if (toStop <= 0.25 || bus.speed < 0.05) {
-          bus.x = stop.x;
+          bus.x = at.x;
+          bus.stopNow = at;
           bus.speed = 0;
           bus.state = 'dwell';
-          bus.wait = 6.5;
+          // the stop with the people on the pavement keeps the doors open longer
+          bus.wait = at === stop ? 6.5 : 3.6;
           bus.dropDone = false;
         }
       } else {
         bus.wait -= dt;
-        if (bus.wait <= 0) bus.leaving = true;
+        if (bus.wait <= 0) {
+          bus.leaving = true;
+          bus.lastStopX = bus.x;
+          bus.nextIdx = ((bus.nextIdx || 0) + 1) % Math.max(1, stops.length);
+        }
         // the doors are open a moment longer than the climb aboard takes: the two getting off
         // step down onto the pavement while it is still standing there
         if (!bus.dropDone && bus.wait < 1.5) {
@@ -827,17 +846,22 @@ export function buildCrowd({ scene, world }) {
             const out = bus.extras.shift();
             if (out) bus.root.remove(out);
           }
-          alight(stop.x - DOOR_BACK - 0.45, bus.z);
-          alight(stop.x - DOOR_BACK + 0.45, bus.z);
+          const here = bus.stopNow || stop;
+          alight(here.x - DOOR_BACK - 0.45, bus.z);
+          alight(here.x - DOOR_BACK + 0.45, bus.z);
         }
         if (bus.wait <= 0) bus.state = 'run';
       }
       bus.x += bus.dir * bus.speed * dt;
-      if (bus.x < -46) bus.x = 46;
+      if (bus.x < -46) {
+        bus.x = 46;
+        bus.nextIdx = 0;
+        bus.leaving = false;
+      }
       bus.root.position.set(bus.x, 0, bus.z);
       const prevState = bus.prev;
       bus.prev = bus.state;
-      if (prevState !== 'dwell' && bus.state === 'dwell') {
+      if (prevState !== 'dwell' && bus.state === 'dwell' && bus.stopNow === stop) {
         // the doors open: whoever is waiting walks up to them
         for (const w of waiters) {
           if (w.mode === 'wait') {

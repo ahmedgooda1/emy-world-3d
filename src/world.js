@@ -3260,11 +3260,10 @@ export function buildWorld(scene) {
   }
 
 
-  // A bus stop on the main street: a shelter with a bench under it and a sign on a pole. The
-  // bus itself lives with the crowd, because it moves; the stop is furniture and merges away.
-  const busStop = { x: -14, z: HZ[1] + ROAD_HALF + 1.9, laneZ: HZ[1] + ROAD_HALF - 1.25 };
-  {
-    const { x, z } = busStop;
+  // Two bus stops on the main street, so a ride goes somewhere: a shelter with a bench under it
+  // and a sign on a pole at each. The bus itself lives with the crowd, because it moves; the
+  // stops are furniture and merge away.
+  const shelter = (x, z) => {
     const g = new THREE.Group();
     // two posts and a flat roof, open to the street
     [-1, 1].forEach((sx) => {
@@ -3306,7 +3305,16 @@ export function buildWorld(scene) {
     g.rotation.y = Math.PI; // open side faces the kerb
     scene.add(g);
     addCollider(x, z + 0.5, 3.2, 0.9);
-  }
+  };
+
+  const stopZ = HZ[1] + ROAD_HALF + 1.9;
+  const laneZ = HZ[1] + ROAD_HALF - 1.25;
+  const busStops = [
+    { x: -14, z: stopZ, laneZ, name: 'الجامعة' },
+    { x: 22, z: stopZ, laneZ, name: 'السوق' },
+  ];
+  busStops.forEach((st) => shelter(st.x, st.z));
+  const busStop = busStops[0];
 
   // parked cars are parked (they read as green boxes at phone distance); they come
   // back when they are modelled properly
@@ -3534,5 +3542,5 @@ export function buildWorld(scene) {
   // inside the tunnel under the ridge on the north leg
   const inTunnel = (x, z) => Math.abs(x - 30) < 23 && Math.abs(z + RING_Z) < ROAD_HALF + 0.5;
 
-  return { colliders, walkables, places, interiors, heightAt, surfaceAt, inTunnel, update, ready, setNight, rides, benchSpots, cartSpots, busStop };
+  return { colliders, walkables, places, interiors, heightAt, surfaceAt, inTunnel, update, ready, setNight, rides, benchSpots, cartSpots, busStop, busStops };
 }

@@ -1299,12 +1299,20 @@ function busAtStop() {
   return { bus: b, stop };
 }
 
+// the stop it is standing at right now, whichever one that is
+function busStopNow() {
+  const b = crowd.bus;
+  if (!b) return null;
+  return b.stopNow || world.busStop || null;
+}
+
 function nearBusDoor() {
   const at = busAtStop();
   if (!at) return false;
   if (at.bus.state !== 'dwell') return false;
-  const dx = at.stop.x - 2.5 - player.root.position.x;
-  const dz = at.stop.z - 1.2 - player.root.position.z;
+  const here = busStopNow() || at.stop;
+  const dx = here.x - 2.5 - player.root.position.x;
+  const dz = here.z - 1.2 - player.root.position.z;
   return Math.hypot(dx, dz) < 3.2;
 }
 
@@ -1330,8 +1338,9 @@ function exitBus() {
   busRide = null;
   setAction(null);
   if (!at) return;
-  const x = at.stop.x - 2.5 - 0.9;
-  const z = at.stop.z - 1.1;
+  const here = busStopNow() || at.stop;
+  const x = here.x - 2.5 - 0.9;
+  const z = here.z - 1.1;
   const gy = world.heightAt ? world.heightAt(x, z, 0.4) : 0;
   player.root.position.set(x, gy, z);
   player.root.rotation.y = Math.PI / 2;
