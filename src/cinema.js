@@ -71,29 +71,61 @@ export function buildCinema(place) {
   scene.add(walkLight2);
 
   // the screen: the light in the auditorium comes off it
+  // The screen was a painted mountain range, which reads as a picture hanging in a hall rather
+  // than as a film. It is now a title card for the film the place blurb names, «حدوتة»: a dusk
+  // sky, a Cairo skyline of domes and minarets, the title, and grain over it.
   const sc = document.createElement('canvas');
-  sc.width = 128;
-  sc.height = 72;
+  sc.width = 384;
+  sc.height = 216;
   const sg = sc.getContext('2d');
-  const grad = sg.createLinearGradient(0, 0, 0, 72);
-  grad.addColorStop(0, '#3d5a72');
-  grad.addColorStop(0.55, '#8fa6b4');
-  grad.addColorStop(1, '#d8c9a8');
+  const grad = sg.createLinearGradient(0, 0, 0, 150);
+  grad.addColorStop(0, '#20304a');
+  grad.addColorStop(0.45, '#5d6f86');
+  grad.addColorStop(0.8, '#c99a6a');
+  grad.addColorStop(1, '#e8c79a');
   sg.fillStyle = grad;
-  sg.fillRect(0, 0, 128, 72);
-  sg.fillStyle = 'rgba(30,40,50,0.55)';
+  sg.fillRect(0, 0, 384, 216);
+  sg.fillStyle = 'rgba(255,246,224,0.9)';
   sg.beginPath();
-  sg.moveTo(0, 72);
-  sg.lineTo(38, 30);
-  sg.lineTo(74, 58);
-  sg.lineTo(128, 20);
-  sg.lineTo(128, 72);
-  sg.closePath();
+  sg.arc(300, 52, 15, 0, Math.PI * 2);
   sg.fill();
-  sg.fillStyle = 'rgba(255,244,220,0.85)';
-  sg.beginPath();
-  sg.arc(96, 22, 7, 0, Math.PI * 2);
-  sg.fill();
+  sg.fillStyle = 'rgba(24,22,30,0.92)';
+  sg.fillRect(0, 150, 384, 66);
+  for (let i = 0; i < 12; i++) {
+    const bx = i * 34 - 6;
+    const bh = 22 + ((i * 37) % 46);
+    sg.fillRect(bx, 150 - bh, 28, bh + 6);
+  }
+  [70, 210].forEach((dx) => {
+    sg.beginPath();
+    sg.arc(dx, 150, 26, Math.PI, 0);
+    sg.fill();
+    sg.fillRect(dx - 3, 62, 6, 62);
+    sg.beginPath();
+    sg.arc(dx, 60, 5, 0, Math.PI * 2);
+    sg.fill();
+  });
+  sg.fillStyle = 'rgba(255,214,140,0.85)';
+  for (let i = 0; i < 40; i++) {
+    const wx = 8 + ((i * 53) % 368);
+    const wy = 158 + ((i * 29) % 48);
+    sg.fillRect(wx, wy, 3, 4);
+  }
+  sg.fillStyle = 'rgba(10,8,12,0.55)';
+  sg.fillRect(0, 84, 384, 46);
+  sg.fillStyle = '#f6ead2';
+  sg.textAlign = 'center';
+  sg.textBaseline = 'middle';
+  sg.direction = 'rtl';
+  sg.font = '700 34px Tajawal, "Noto Kufi Arabic", "Geeza Pro", system-ui, sans-serif';
+  sg.fillText('حدوتة', 192, 106);
+  sg.fillStyle = 'rgba(246,234,210,0.75)';
+  sg.font = '400 11px Tajawal, "Noto Kufi Arabic", system-ui, sans-serif';
+  sg.fillText('قصة من وسط البلد', 192, 126);
+  for (let i = 0; i < 900; i++) {
+    sg.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)';
+    sg.fillRect(Math.random() * 384, Math.random() * 216, 1, 1);
+  }
   const screenTex = new THREE.CanvasTexture(sc);
   screenTex.colorSpace = THREE.SRGBColorSpace;
   const screen = new THREE.Mesh(
@@ -117,6 +149,9 @@ export function buildCinema(place) {
     }
   });
 
+  // a pelmet across the top of the screen, so the curtain and the screen meet something
+  box(0, 6.75, -D / 2 + 0.8, 11.6, 0.5, 0.34, m(0x5e1f28));
+
   // the raked floor: nine tiers stepping up away from the screen
   const rows = 8;
   const rowDepth = 1.7;
@@ -131,6 +166,21 @@ export function buildCinema(place) {
     const nosing = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.05, 0.1), new THREE.MeshBasicMaterial({ color: 0x9a8a68 }));
     nosing.position.set(0, y + 0.2, z - rowDepth / 2 + 0.06);
     scene.add(nosing);
+  }
+
+  // aisle step lights: one warm strip each side of the centre aisle on every tier, which is
+  // what makes a raked auditorium read as raked from the back
+  const stepLightMat = new THREE.MeshBasicMaterial({ color: 0xffcf8a });
+  for (let r = 0; r < rows; r++) {
+    const y = r * rise;
+    const z = z0 + r * rowDepth - rowDepth / 2 + 0.08;
+    [-1, 1].forEach((sgn) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.34), stepLightMat);
+      // the aisle half-width, written out: `aisle` is declared below this block and reading it
+      // here threw a temporal-dead-zone error that killed the whole interior on entry
+      strip.position.set(sgn * 0.97, y + 0.19, z);
+      scene.add(strip);
+    });
   }
 
   // the seats: instanced, so 90 seats cost three draw calls
@@ -190,6 +240,13 @@ export function buildCinema(place) {
     for (let i = 0; i < 8; i++) {
       const z = -D / 2 + 1.6 + i * 3.0;
       box(s * (W / 2 - 0.2), 3.4, z, 0.18, 6.4, 0.3, dark);
+      // a warm sconce on the face of each pilaster: the walls were flat brown from the aisle
+      const sconce = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.16, 0.3, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffd9a4, emissive: 0xffab52, emissiveIntensity: 1.3, roughness: 0.6 })
+      );
+      sconce.position.set(s * (W / 2 - 0.42), 2.75, z);
+      scene.add(sconce);
     }
   });
 
@@ -227,6 +284,10 @@ export function buildCinema(place) {
   const update = (dt) => {
     t += dt;
     ring.scale.setScalar(1 + Math.sin(t * 2.2) * 0.05);
+    // the projector is running: a slow breath plus a faster flicker on the screen's own light
+    const flick = 0.96 + Math.sin(t * 1.7) * 0.02 + Math.sin(t * 9.3) * 0.015;
+    screen.material.color.setScalar(flick);
+    glow.intensity = 1.5 * (0.95 + Math.sin(t * 2.3) * 0.05);
   };
 
   return {
