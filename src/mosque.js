@@ -256,6 +256,132 @@ export function buildMosque(place) {
     }
   }
 
+  // ---- depth pass: the hall read as carpet and air from the doorway. A prayer hall this size
+  // is full of things at eye level - high windows with the daylight coming through them,
+  // calligraphy panels between the arches, a brass crown light over the aisle and people who
+  // are already praying when you walk in.
+  const panelTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 320;
+    const g = c.getContext('2d');
+    g.fillStyle = '#2f4a3c';
+    g.fillRect(0, 0, 256, 320);
+    g.strokeStyle = '#c9a45c';
+    g.lineWidth = 6;
+    g.strokeRect(10, 10, 236, 300);
+    g.lineWidth = 3;
+    g.strokeRect(22, 22, 212, 276);
+    g.strokeStyle = 'rgba(226,206,158,0.9)';
+    for (let i = 0; i < 6; i++) {
+      g.beginPath();
+      g.moveTo(34, 44 + i * 44);
+      g.bezierCurveTo(90, 20 + i * 44, 166, 68 + i * 44, 222, 44 + i * 44);
+      g.stroke();
+    }
+    for (let i = 0; i < 4; i++) {
+      g.beginPath();
+      g.arc(128, 58 + i * 66, 28, 0, Math.PI * 2);
+      g.stroke();
+    }
+    const tx = new THREE.CanvasTexture(c);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    return tx;
+  })();
+  const panelMat = new THREE.MeshStandardMaterial({ map: panelTex, roughness: 0.85 });
+  [-4.8, 4.8].forEach((x) => {
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.9), panelMat);
+    panel.position.set(x, 3.5, -D / 2 + 0.24);
+    scene.add(panel);
+  });
+  const frameMat = m(0x8a6a3a, { metalness: 0.4, roughness: 0.5 });
+  [-1, 1].forEach((side) => {
+    const x = side * (W / 2 - 0.23);
+    [-6.2, 0.2, 6.4].forEach((z) => {
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.9), panelMat);
+      panel.position.set(x - side * 0.02, 3.4, z);
+      panel.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      scene.add(panel);
+    });
+    const glass = new THREE.MeshStandardMaterial({
+      color: 0xffe6bc,
+      emissive: 0xffcf8a,
+      emissiveIntensity: 0.9,
+      roughness: 0.45,
+    });
+    [-6.4, 0, 6.4].forEach((z) => {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.4), glass);
+      pane.position.set(x - side * 0.03, 6.2, z);
+      pane.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      scene.add(pane);
+      [-1, 1].forEach((e) => {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.7, 0.2), stoneDark);
+        jamb.position.set(x - side * 0.12, 6.2, z + e * 1.05);
+        scene.add(jamb);
+      });
+      [-0.55, 0, 0.55].forEach((dz) => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.4, 0.07), frameMat);
+        bar.position.set(x - side * 0.06, 6.2, z + dz);
+        scene.add(bar);
+      });
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 1.9), frameMat);
+      cross.position.set(x - side * 0.06, 6.2, z);
+      scene.add(cross);
+    });
+    const day = new THREE.PointLight(0xffd7a2, 0.9, 17, 1.6);
+    day.position.set(side * 6.5, 6.1, 0);
+    scene.add(day);
+  });
+
+  const crown = new THREE.Group();
+  crown.position.set(0, H - 2.1, 0);
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.06, 8, 24), frameMat);
+  ring1.rotation.x = Math.PI / 2;
+  crown.add(ring1);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.05, 8, 20), frameMat);
+  ring2.rotation.x = Math.PI / 2;
+  ring2.position.y = 0.42;
+  crown.add(ring2);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 7), lampMat);
+    bulb.position.set(Math.cos(a) * 1.1, 0.02, Math.sin(a) * 1.1);
+    crown.add(bulb);
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.1, 5), m(0x2e2a24));
+    chain.position.set(Math.cos(a) * 0.86, 1.05, Math.sin(a) * 0.86);
+    crown.add(chain);
+  }
+  scene.add(crown);
+
+  const praying = (x, z, robe) => {
+    const g = new THREE.Group();
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.22, 0.66), m(robe));
+    legs.position.set(0, 0.11, -0.12);
+    g.add(legs);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.4), m(robe));
+    body.position.set(0, 0.55, 0.02);
+    g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), m(0x8d5a3a));
+    head.position.set(0, 0.96, 0.04);
+    g.add(head);
+    const cap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+      m(0xece5d4)
+    );
+    cap.position.set(0, 0.99, 0.04);
+    g.add(cap);
+    g.position.set(x, 0, z);
+    g.rotation.y = Math.PI;
+    scene.add(g);
+  };
+  praying(-2.3, -2.2, 0xece6d6);
+  praying(2.2, 1.7, 0xd9d3c1);
+  praying(-1.5, 4.6, 0xcfd8d2);
+  praying(3.4, -5.2, 0xe4ddca);
+
   // the action hotspot sits in front of the mihrab
   const hotspot = new THREE.Group();
   hotspot.position.set(0, 0, -D / 2 + 4.2);

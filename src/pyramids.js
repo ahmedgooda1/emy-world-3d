@@ -325,6 +325,156 @@ export function buildPyramids(place) {
     scene.add(jar);
   });
 
+  // ---- depth pass: the gallery read as a long empty floor from the door. A tomb this size is
+  // lined with things - niches cut in the side walls with grave goods, offering tables and jars
+  // at the wall bases, torches between the reliefs, a pair of guardians at the chamber and the
+  // boat that was meant to carry him, on its sledge.
+  const jackal = (x, z, ry) => {
+    const g = new THREE.Group();
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 1.7), sandDark);
+    plinth.position.y = 0.25;
+    g.add(plinth);
+    const dark = m(0x241d18);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 1.05), dark);
+    body.position.set(0, 0.78, -0.05);
+    g.add(body);
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.42), dark);
+    chest.position.set(0, 0.98, 0.4);
+    g.add(chest);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.3, 0.5), dark);
+    head.position.set(0, 1.27, 0.58);
+    g.add(head);
+    [-1, 1].forEach((e) => {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.1), m(0x1d1713));
+      ear.position.set(e * 0.1, 1.5, 0.5);
+      g.add(ear);
+      [0.35, -0.45].forEach((dz) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.56, 0.12), m(0x1d1713));
+        leg.position.set(e * 0.18, 0.53, dz);
+        g.add(leg);
+      });
+    });
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.72), dark);
+    tail.position.set(0, 0.76, -0.78);
+    g.add(tail);
+    g.position.set(x, 0, z);
+    g.rotation.y = ry;
+    scene.add(g);
+  };
+  jackal(-2.9, -7.9, 0.34);
+  jackal(2.9, -7.9, -0.34);
+
+  const alabaster = m(0xd8cdb4);
+  [-1, 1].forEach((s) => {
+    [-11.5, -1.8, 5.4].forEach((z, i) => {
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.9, 1.9), m(0x6b5738));
+      back.position.set(s * (W / 2 - 0.2), 1.35, z);
+      scene.add(back);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 2.1), sandDark);
+      sill.position.set(s * (W / 2 - 0.28), 0.42, z);
+      scene.add(sill);
+      [-1, 1].forEach((e) => {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.9, 0.18), sandDark);
+        jamb.position.set(s * (W / 2 - 0.28), 1.35, z + e * 1.0);
+        scene.add(jamb);
+      });
+      if (i === 1) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.1, 0.26), m(0x9d7b46));
+        body.position.set(s * (W / 2 - 0.5), 1.05, z);
+        scene.add(body);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), m(0xa8875a));
+        head.position.set(s * (W / 2 - 0.5), 1.75, z);
+        scene.add(head);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.5), sandDark);
+        base.position.set(s * (W / 2 - 0.5), 0.5, z);
+        scene.add(base);
+      } else {
+        [-0.45, 0, 0.45].forEach((dz, k) => {
+          const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.52 + k * 0.06, 10), alabaster);
+          jar.position.set(s * (W / 2 - 0.5), 0.76, z + dz);
+          scene.add(jar);
+        });
+      }
+    });
+  });
+
+  [-1, 1].forEach((s) => {
+    [-13, -5, 2.6, 9].forEach((z) => {
+      const table = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 1.5), sandDark);
+      table.position.set(s * 5.9, 0.72, z);
+      scene.add(table);
+      [-1, 1].forEach((e) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.16), sandDark);
+        leg.position.set(s * 5.9 + e * 0.42, 0.36, z);
+        scene.add(leg);
+      });
+      [-0.4, 0.1].forEach((dz) => {
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.13, 0.16, 10), alabaster);
+        bowl.position.set(s * 5.9, 0.9, z + dz);
+        scene.add(bowl);
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.44, 9), m(0xb0703c));
+        jar.position.set(s * 5.9, 1.03, z + dz + 0.34);
+        scene.add(jar);
+      });
+    });
+  });
+
+  [-1, 1].forEach((s) => {
+    [-3.2, 6.2].forEach((z) => {
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.14), m(0x4a3a24, { metalness: 0.4 }));
+      bracket.position.set(s * (W / 2 - 0.55), 3.0, z);
+      scene.add(bracket);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.11, 0.22, 8), m(0x5a4528, { metalness: 0.4 }));
+      cup.position.set(s * (W / 2 - 0.85), 3.1, z);
+      scene.add(cup);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 8), flameMat.clone());
+      flame.position.set(s * (W / 2 - 0.85), 3.36, z);
+      scene.add(flame);
+      flames.push(flame);
+    });
+  });
+
+  const boat = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.36, 3.0), m(0x6d4a2c));
+  hull.position.y = 0.62;
+  boat.add(hull);
+  const hullTop = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.1, 3.0), m(0x8a6136));
+  hullTop.position.y = 0.82;
+  boat.add(hullTop);
+  [-1, 1].forEach((e) => {
+    const prow = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.3), m(0x6d4a2c));
+    prow.position.set(0, 0.9, e * 1.55);
+    prow.rotation.x = e * 0.4;
+    boat.add(prow);
+  });
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.9, 6), m(0x5a3d24));
+  mast.position.set(0, 1.7, 0);
+  boat.add(mast);
+  const yard = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 1.7), m(0x5a3d24));
+  yard.position.set(0, 2.4, 0);
+  boat.add(yard);
+  [-0.6, 0.6].forEach((dz) => {
+    const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 5), m(0x7a5836));
+    oar.position.set(0.42, 0.95, dz);
+    oar.rotation.z = 0.3;
+    boat.add(oar);
+  });
+  const sledge = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.22, 3.4), m(0x4a3524));
+  sledge.position.y = 0.11;
+  boat.add(sledge);
+  boat.position.set(-5.6, 0, 4.2);
+  scene.add(boat);
+
+  const drift = m(0xa8916a);
+  [-1, 1].forEach((s) => {
+    [-12, -8.5, -1, 3.5, 7.5, 11].forEach((z) => {
+      const dune = new THREE.Mesh(new THREE.SphereGeometry(0.9, 9, 6), drift);
+      dune.scale.set(0.7, 0.16, 1.5);
+      dune.position.set(s * (W / 2 - 0.75), 0.02, z);
+      scene.add(dune);
+    });
+  });
+
   // the way out
   addVestibule(scene, { D, doorW, H: 7 });
 
