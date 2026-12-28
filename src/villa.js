@@ -2466,7 +2466,10 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   const KIT_W = KIT_X1 - KIT_X0;
   const KIT_D = KIT_Z1 - KIT_Z0;
   const PART_DOOR_Z = KIT_CZ - 0.2;
-  const PART_DOOR_W = 1.15;
+  // the doorway into the kitchen was the narrowest opening in the house: 1.15 m clear,
+  // which is 0.47 m of walkable width after the player's 0.34 m radius, and it read as a
+  // slot beside the 1.9 m doors either side of it. 1.7 m matches a real interior door.
+  const PART_DOOR_W = 1.7;
   // the partition, with the doorway through to the bedroom
   {
     const pz0 = PART_DOOR_Z - PART_DOOR_W / 2;
