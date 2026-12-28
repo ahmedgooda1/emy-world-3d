@@ -2169,7 +2169,19 @@ function startFlow() {
   refreshHud();
 }
 
-window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, get moveDir() { return moveDir; }, get moveSpeed() { return moveSpeed; }, updateStreet, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, crowd, world,
+// interior rooms render their own scene and drive the follow camera through camTarget, so a
+// frame from inside a room has to be aimed in room-local coordinates. Neither the target nor
+// the room was reachable from the console, which is why every interior frame missed.
+window.__roomCam = (lx, lz, tx, tz, dist, pitch) => {
+  if (!activeInterior) return 'not inside a room';
+  player.root.position.set(lx, 0, lz);
+  camTarget.set(tx, 1.25, tz);
+  cam.dist = dist === undefined ? 4 : dist;
+  cam.yaw = Math.atan2(tx - lx, tz - lz) + Math.PI;
+  cam.pitch = pitch === undefined ? 0.12 : pitch;
+  return { room: state.inside, at: [lx, lz], look: [tx, tz] };
+};
+window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, get moveDir() { return moveDir; }, get moveSpeed() { return moveSpeed; }, get camTarget() { return camTarget; }, get activeInterior() { return activeInterior; }, updateStreet, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, crowd, world,
   get driving() { return driving; },
   get room() { return activeInterior; }, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 
