@@ -1829,26 +1829,33 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
 
 
   // shelves against the right wall
+  // the shelves stood at z -3.2, which is the middle of the staircase: the stair runs from
+  // z -1.9 up to z -6.6 along the right wall, so a 3 m bookcase there sat on the treads with
+  // its collider across the flight. They are on the stretch of wall between the stair mouth
+  // and the bookcase now, and shortened so both ends are clear.
   const shelf = new THREE.Group();
-  shelf.position.set(ROOM_HALF - 0.55, 0, -3.2);
-  [-1.4, 0, 1.4].forEach((z) => {
+  shelf.position.set(-ROOM_HALF + 0.55, 0, -3.2);
+  shelf.rotation.y = Math.PI;
+  [-1.1, 0, 1.1].forEach((z) => {
     const up = box(0.35, 2.0, 0.08, 0x6b4a2e);
     up.position.set(0, 1.0, z);
     shelf.add(up);
   });
   [0.6, 1.2, 1.8].forEach((y) => {
-    const plank = box(0.42, 0.07, 3.0, 0x7a5a38);
+    const plank = box(0.42, 0.07, 2.4, 0x7a5a38);
     plank.position.set(0, y, 0);
     shelf.add(plank);
   });
   [0x3a6f8a, 0x8a3a4a, 0xd8b878, 0x4a7a42].forEach((c, i) => {
     const book = box(0.26, 0.3, 0.2, c);
-    book.position.set(0, 0.78 + (i % 2) * 0.6, -1.2 + i * 0.6);
+    book.position.set(0, 0.78 + (i % 2) * 0.6, -1.0 + i * 0.55);
     shelf.add(book);
   });
   group.add(shelf);
-  const pshelf = toWorld(ROOM_HALF - 0.55, -3.2);
-  addCollider(pshelf.x, pshelf.z, 0.5, 3.0);
+  const pshelf = toWorld(-ROOM_HALF + 0.55, -3.2);
+  // the villa is built in a rotated group, so a collider's world width runs along the room's
+  // depth: a shelf that runs 2.4 m along the wall is 2.4 in world x, not 2.4 in world z
+  addCollider(pshelf.x, pshelf.z, 2.4, 0.5);
 
   // desk under the window: a top with a lip and a grain, an apron, a drawer with a knob and a
   // chair pulled up to it. A bare slab on four legs read as a plank across the frame.
@@ -2007,7 +2014,8 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   }
   group.add(caseGroup);
   const pcase = toWorld(ROOM_HALF - 0.66, 1.9);
-  addCollider(pcase.x, pcase.z, 0.6, 1.8);
+  // same rotation: the bookcase runs along the wall, so its 1.8 m is the world x extent
+  addCollider(pcase.x, pcase.z, 1.8, 0.5);
 
   // something beside the bookcase so it is not a lone box on a wall
   // a leafy shrub for the corner: broad leaves on short stems, not a fan of fronds
@@ -3028,6 +3036,12 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   const landing = box(2.0, 0.3, 0.9, 0xc9a97c);
   landing.position.set(SW_X + 0.75, UP_Y - 0.15, -6.75);
   group.add(landing);
+  // the flight had treads but no walkable surface under them: the player and Emy could see the
+  // staircase and not climb it, because heightAt() only knows about registered walkables. The
+  // ramp, the landing at the head and the upper floor are registered here.
+  addWalkableRamp(toWorld, SW_X, SW_X + 1.5, SW_Z0, SW_Z1, 0.2, UP_Y, 'z');
+  addWalkableFloor(toWorld, SW_X - 0.25, SW_X + 1.75, SW_Z1 - 0.85, SW_Z1 + 0.35, UP_Y);
+  addWalkableFloor(toWorld, -ROOM_HALF, ROOM_HALF, -14, -7.0, UP_Y);
   addInterior(-ROOM_HALF, ROOM_HALF, -14, -7, UP_TOP);
 
   // Emy's room: over the kitchen, door at the head of the stairs, window in the rear wall
