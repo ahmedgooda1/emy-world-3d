@@ -148,7 +148,36 @@ export function buildTower(place) {
   const ground = new THREE.Mesh(new THREE.CylinderGeometry(320, 320, 0.4, 30), m(0x9a9a86));
   ground.position.y = -18;
   scene.add(ground);
-  const cityMat = [0x9a8d78, 0x8a7a66, 0xa89a86, 0x7a6f5e];
+  // the city was plain coloured boxes with one flat panel each: from the glass it read as
+  // cardboard scenery. Facade textures with a real window grid, rooftop tanks and aerials, and
+  // a few minarets and domes, and the skyline reads as Cairo.
+  const facadeCanvas = (base, lit) => {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = base;
+    g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 6; i++) {
+      for (let k = 0; k < 8; k++) {
+        const on = (i * 7 + k * 11) % 5 < 2;
+        g.fillStyle = on ? lit : 'rgba(42,46,52,0.9)';
+        g.fillRect(6 + i * 20, 5 + k * 15, 11, 8);
+        g.fillStyle = 'rgba(255,255,255,0.10)';
+        g.fillRect(6 + i * 20, 5 + k * 15, 11, 2);
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  };
+  const facadeTexs = [
+    ['#9a8d78', '#f2d8a0'],
+    ['#8a7a66', '#e8cf9a'],
+    ['#a89a86', '#f2d8a0'],
+    ['#7a6f5e', '#dcc48e'],
+  ].map(([b, l]) => facadeCanvas(b, l));
   let seed = 7;
   const rnd = () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -159,19 +188,52 @@ export function buildTower(place) {
     const r = 26 + rnd() * 105;
     const h = 10 + rnd() * 26;
     const w = 4 + rnd() * 9;
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), m(cityMat[i % 4]));
+    const tex = facadeTexs[i % 4].clone();
+    tex.needsUpdate = true;
+    tex.repeat.set(Math.max(1, Math.round(w / 3.4)), Math.max(1, Math.round(h / 3.6)));
+    const b = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, w),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })
+    );
     b.position.set(Math.sin(a) * r, -18 + h / 2, Math.cos(a) * r);
     scene.add(b);
-    if (r < 90) {
-      const win = new THREE.Mesh(
-        new THREE.BoxGeometry(w * 0.7, h * 0.55, 0.1),
-        new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xf2d8a0 : 0x4a5a66 })
-      );
-      win.position.set(Math.sin(a) * (r - w / 2 - 0.06), -18 + h / 2, Math.cos(a) * (r - w / 2 - 0.06));
-      win.rotation.y = a;
-      scene.add(win);
+    if (i % 3 === 0) {
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.6, 10), m(0x6a6258));
+      tank.position.set(b.position.x + w * 0.2, -18 + h + 0.8, b.position.z - w * 0.15);
+      scene.add(tank);
+    }
+    if (i % 4 === 1) {
+      const aerial = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 4), m(0x4a4a4a));
+      aerial.position.set(b.position.x - w * 0.2, -18 + h + 1.6, b.position.z + w * 0.2);
+      scene.add(aerial);
     }
   }
+  // minarets and domes: the shapes that make a skyline read as Cairo
+  const minaret = (x, z, hgt) => {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, hgt, 10), m(0xb8a98e));
+    shaft.position.set(x, -18 + hgt / 2, z);
+    scene.add(shaft);
+    const balcony = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.5, 12), m(0xa89a80));
+    balcony.position.set(x, -18 + hgt * 0.72, z);
+    scene.add(balcony);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1.2, 3.4, 10), m(0x8a7a62));
+    cap.position.set(x, -18 + hgt + 1.4, z);
+    scene.add(cap);
+  };
+  minaret(-46, -64, 34);
+  minaret(-20, -78, 40);
+  minaret(38, -70, 30);
+  [[10, -58, 5.4], [-34, -52, 4.6]].forEach(([x, z, r2]) => {
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(r2, r2, 6, 16), m(0xb0a68c));
+    drum.position.set(x, -18 + 9, z);
+    scene.add(drum);
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(r2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+      m(0xa8b0a0)
+    );
+    dome.position.set(x, -18 + 12, z);
+    scene.add(dome);
+  });
   // the Nile: a wide ribbon of water away to one side
   const nile = new THREE.Mesh(new THREE.BoxGeometry(150, 0.2, 26), new THREE.MeshBasicMaterial({ color: 0x4a7a8a }));
   nile.position.set(-60, -17.7, -110);

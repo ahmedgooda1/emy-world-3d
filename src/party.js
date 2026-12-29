@@ -166,6 +166,106 @@ export function buildParty(place) {
     scene.add(wash);
   });
 
+  // ---- the hall read as a lit floor in a black room. A party has tables round the dance floor
+  // with drinks on them, chairs pulled out, and people on their feet.
+  const cloth = m(0xe8e2d4);
+  const chairMat = m(0x6a5a6e);
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xdfe8ea,
+    transparent: true,
+    opacity: 0.75,
+    roughness: 0.2,
+  });
+  const tablePos = [
+    [-6.3, 7.6],
+    [6.3, 7.6],
+    [-6.3, -5.6],
+    [6.3, -5.6],
+    [-3.9, 8.8],
+    [3.9, 8.8],
+  ];
+  tablePos.forEach(([x, z], ti) => {
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.08, 16), cloth);
+    top.position.set(x, 0.74, z);
+    scene.add(top);
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.68, 0.72, 16, 1, true), m(0xdcd6c8));
+    skirt.position.set(x, 0.38, z);
+    scene.add(skirt);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + ti;
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.16, 8), glassMat);
+      glass.position.set(x + Math.cos(a) * 0.4, 0.86, z + Math.sin(a) * 0.4);
+      scene.add(glass);
+    }
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.32, 8), m(0x3a5a3a));
+    bottle.position.set(x, 0.94, z);
+    scene.add(bottle);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const cx = x + Math.cos(a) * 1.15;
+      const cz = z + Math.sin(a) * 1.15;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.46), chairMat);
+      seat.position.set(cx, 0.46, cz);
+      seat.rotation.y = -a;
+      scene.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.08), chairMat);
+      back.position.set(cx + Math.cos(a) * 0.2, 0.7, cz + Math.sin(a) * 0.2);
+      back.rotation.y = -a;
+      scene.add(back);
+      [-1, 1].forEach((e) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.46, 6), metal);
+        leg.position.set(cx + Math.cos(a + Math.PI / 2) * 0.18 * e, 0.23, cz + Math.sin(a + Math.PI / 2) * 0.18 * e);
+        scene.add(leg);
+      });
+    }
+  });
+
+  // sconces up the side walls, so the room is dark on purpose rather than unlit
+  [-1, 1].forEach((s) => {
+    [-6, 0, 6].forEach((z) => {
+      const shade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.3), m(0x2a2530));
+      shade.position.set(s * (W / 2 - 0.26), 3.4, z);
+      scene.add(shade);
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.2), new THREE.MeshBasicMaterial({ color: 0xffcf8a }));
+      glow.position.set(s * (W / 2 - 0.34), 3.4, z);
+      scene.add(glow);
+    });
+  });
+
+  // people on the floor and at the bar
+  const person = (x, z, ry, shirt, skin) => {
+    const g = new THREE.Group();
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.8, 0.26), m(0x2a2630));
+    legs.position.y = 0.4;
+    g.add(legs);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.6, 0.28), m(shirt));
+    body.position.y = 1.1;
+    g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), m(skin));
+    head.position.y = 1.55;
+    g.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m(0x201812));
+    hair.position.y = 1.57;
+    g.add(hair);
+    [-1, 1].forEach((e) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.52, 0.12), m(shirt));
+      arm.position.set(e * 0.26, 1.08, 0);
+      arm.rotation.z = e * 0.35;
+      g.add(arm);
+    });
+    g.position.set(x, 0, z);
+    g.rotation.y = ry;
+    scene.add(g);
+    return g;
+  };
+  person(-1.2, 0.6, 0.4, 0xe0705a, 0x9a6a44);
+  person(1.4, -0.4, -0.6, 0x4a7ab0, 0x8d5a3a);
+  person(-0.4, 2.2, 2.2, 0xe8d9b0, 0xa87a52);
+  person(2.2, 2.4, -1.1, 0x8f5cff, 0x7a4a30);
+  person(-2.4, -1.6, 0.9, 0x4fffb0, 0x9a6a44);
+  person(-6.9, 2.6, 1.4, 0xd8d2c0, 0x8d5a3a);
+  person(6.6, 3.4, -1.6, 0xffd24f, 0xa87a52);
+
   addVestibule(scene, { D, doorW, H: 6.5 });
 
   const hotspot = new THREE.Group();
