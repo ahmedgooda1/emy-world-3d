@@ -254,22 +254,24 @@ export function buildCinema(place) {
       }
     }
   }
-  const torsoGeo = new THREE.BoxGeometry(0.42, 0.54, 0.3);
+  const torsoGeo = new THREE.BoxGeometry(0.44, 0.62, 0.3);
   const torsoMat = m(0xe8e2d4, { roughness: 0.95 });
-  const audHeadGeo = new THREE.SphereGeometry(0.135, 10, 8);
+  const audHeadGeo = new THREE.SphereGeometry(0.15, 10, 8);
   const audHeadMat = m(0x9a6a44, { roughness: 0.9 });
-  const audHairGeo = new THREE.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  const audHairGeo = new THREE.SphereGeometry(0.155, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   const audHairMat = m(0x1a1410, { roughness: 0.95 });
   const bodies = new THREE.InstancedMesh(torsoGeo, torsoMat, sitting.length);
   const skulls = new THREE.InstancedMesh(audHeadGeo, audHeadMat, sitting.length);
   const hairs = new THREE.InstancedMesh(audHairGeo, audHairMat, sitting.length);
   const col = new THREE.Color();
   sitting.forEach((p, i) => {
-    mat4.makeTranslation(p.x, p.y + 0.92, p.z + 0.02);
+    // heads have to clear the seat back (its top is at +1.33) or the audience disappears
+    // behind its own seats: shoulders at 1.12, head at 1.54
+    mat4.makeTranslation(p.x, p.y + 1.12, p.z + 0.02);
     bodies.setMatrixAt(i, mat4);
-    mat4.makeTranslation(p.x, p.y + 1.3, p.z + 0.02);
+    mat4.makeTranslation(p.x, p.y + 1.54, p.z + 0.02);
     skulls.setMatrixAt(i, mat4);
-    mat4.makeTranslation(p.x, p.y + 1.32, p.z + 0.02);
+    mat4.makeTranslation(p.x, p.y + 1.56, p.z + 0.02);
     hairs.setMatrixAt(i, mat4);
     bodies.setColorAt(i, col.setHex(p.shirt));
     hairs.setColorAt(i, col.setHex(p.hair));
