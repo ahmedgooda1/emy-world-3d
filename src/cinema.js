@@ -228,6 +228,85 @@ export function buildCinema(place) {
     scene.add(mesh);
   });
 
+  // ---- the audience. An auditorium with ninety empty seats is a room, not a cinema: the film
+  // is running, so there are people watching it. Instanced like the seats, so sixty of them cost
+  // two more draw calls. Front rows are thinner than the back, and there are gaps, because a
+  // full block of identical heads reads as a pattern.
+  const SHIRTS = [0x3a4a6a, 0x6a3a3a, 0xd8d2c2, 0x2f4a3a, 0x8a6a3a, 0x4a3a5a, 0x9a8a7a, 0x2a2a30, 0x7a5a6a, 0xb0a48a];
+  const HAIRS = [0x1a1410, 0x2a1e16, 0x101010, 0x3a2a1a, 0x5a5a5a];
+  const sitting = [];
+  for (let r = 0; r < rows; r++) {
+    for (let b = 0; b < 2; b++) {
+      const s = b === 0 ? -1 : 1;
+      for (let c = 0; c < perBlock; c++) {
+        // a fixed scatter, not Math.random, so the room looks the same on every visit
+        const h = (r * 37 + b * 19 + c * 13 + 7) % 100;
+        const dense = r >= 4 ? 74 : 42;
+        if (h < dense) {
+          sitting.push({
+            x: s * (aisle / 2 + 0.29 + c * 0.86),
+            y: r * rise,
+            z: z0 + r * rowDepth + 0.35,
+            shirt: SHIRTS[(r * 3 + c * 5 + b) % SHIRTS.length],
+            hair: HAIRS[(r + c * 2 + b) % HAIRS.length],
+          });
+        }
+      }
+    }
+  }
+  const torsoGeo = new THREE.BoxGeometry(0.42, 0.54, 0.3);
+  const torsoMat = m(0xe8e2d4, { roughness: 0.95 });
+  const audHeadGeo = new THREE.SphereGeometry(0.135, 10, 8);
+  const audHeadMat = m(0x9a6a44, { roughness: 0.9 });
+  const audHairGeo = new THREE.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  const audHairMat = m(0x1a1410, { roughness: 0.95 });
+  const bodies = new THREE.InstancedMesh(torsoGeo, torsoMat, sitting.length);
+  const skulls = new THREE.InstancedMesh(audHeadGeo, audHeadMat, sitting.length);
+  const hairs = new THREE.InstancedMesh(audHairGeo, audHairMat, sitting.length);
+  const col = new THREE.Color();
+  sitting.forEach((p, i) => {
+    mat4.makeTranslation(p.x, p.y + 0.92, p.z + 0.02);
+    bodies.setMatrixAt(i, mat4);
+    mat4.makeTranslation(p.x, p.y + 1.3, p.z + 0.02);
+    skulls.setMatrixAt(i, mat4);
+    mat4.makeTranslation(p.x, p.y + 1.32, p.z + 0.02);
+    hairs.setMatrixAt(i, mat4);
+    bodies.setColorAt(i, col.setHex(p.shirt));
+    hairs.setColorAt(i, col.setHex(p.hair));
+  });
+  [bodies, skulls, hairs].forEach((mesh) => {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    scene.add(mesh);
+  });
+
+  // two latecomers coming down the aisle with their tickets, and the usher who let them in:
+  // something moving in the room, so it is not a photograph
+  const walker = (shirt, hair) => {
+    const g = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.52, 0.24), m(shirt));
+    torso.position.y = 0.82;
+    g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), m(0x9a6a44));
+    head.position.y = 1.2;
+    g.add(head);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m(hair));
+    cap.position.y = 1.22;
+    g.add(cap);
+    [-1, 1].forEach((s) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.56, 0.14), m(0x2e3440));
+      leg.position.set(s * 0.09, 0.28, 0);
+      g.add(leg);
+    });
+    scene.add(g);
+    return g;
+  };
+  const usher = walker(0x8a1f2a, 0x1a1410);
+  usher.position.set(-0.75, 0, z0 + rows * rowDepth + 1.4);
+  const late1 = walker(0x2f4a6a, 0x1a1410);
+  const late2 = walker(0x8a6a3a, 0x2a1e16);
+  late2.position.set(0.8, 0, z0 + rows * rowDepth + 2.0);
+
   // side walls: acoustic panels between pilasters
   [-1, 1].forEach((s) => {
     const wash = new THREE.PointLight(0xffe0b4, 0.55, 22, 1.5);
@@ -288,6 +367,16 @@ export function buildCinema(place) {
     const flick = 0.96 + Math.sin(t * 1.7) * 0.02 + Math.sin(t * 9.3) * 0.015;
     screen.material.color.setScalar(flick);
     glow.intensity = 1.5 * (0.95 + Math.sin(t * 2.3) * 0.05);
+    // the latecomers walk down the aisle and settle, then start again: slow, quiet, looping
+    const walk = (t * 0.35) % 14;
+    const zTop = z0 + rows * rowDepth + 2.0;
+    late1.position.z = zTop - walk * 0.9;
+    late1.position.x = -0.55;
+    late1.rotation.y = Math.PI;
+    late2.position.z = zTop - walk * 0.9 + 0.35;
+    late2.position.x = 0.6;
+    late2.rotation.y = Math.PI;
+    usher.rotation.y = Math.PI + Math.sin(t * 0.6) * 0.25;
   };
 
   return {
