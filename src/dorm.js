@@ -198,6 +198,130 @@ export function buildDorm(place) {
     box(x, 0.04, z, 0.16, 0.06, 0.3, m(0x5a5a6a));
   });
 
+  // ---- it is a shared student room, and the middle of it was bare floor: a second bed with a
+  // roommate asleep in it, a second desk with someone working at it, and the small stuff that
+  // makes a room read as lived in rather than staged.
+  const b2x = -4.0;
+  const b2z = -2.6;
+  box(b2x, 0.22, b2z, 1.4, 0.44, 2.9, darkWood);
+  box(b2x, 0.5, b2z, 1.32, 0.22, 2.8, linen);
+  box(b2x, 0.62, b2z + 0.75, 1.34, 0.1, 1.4, m(0x7a5a3a)); // blanket
+  box(b2x, 0.63, b2z - 1.1, 0.95, 0.18, 0.42, m(0xf2eee4)); // pillow
+  box(b2x, 0.95, b2z - 1.42, 1.4, 0.5, 0.08, darkWood); // headboard
+  // the roommate asleep: a head on the pillow and a body under the blanket
+  const sleeperHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 9), m(0x9a6a44));
+  sleeperHead.position.set(b2x + 0.08, 0.74, b2z - 0.8);
+  scene.add(sleeperHead);
+  const sleeperHair = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2), m(0x1a1410));
+  sleeperHair.position.set(b2x + 0.08, 0.76, b2z - 0.8);
+  scene.add(sleeperHair);
+  const sleeperBody = box(b2x + 0.04, 0.7, b2z + 0.4, 0.52, 0.16, 1.85, m(0x7a5a3a));
+  // a phone face-down on the blanket and slippers kicked off by the bed
+  box(b2x + 0.3, 0.69, b2z + 0.95, 0.1, 0.02, 0.2, m(0x2a2a2e));
+  [[-0.55, 1.55], [-0.25, 1.62]].forEach(([ox, oz]) => box(b2x + ox, 0.04, b2z + oz, 0.16, 0.06, 0.3, m(0x5a5a6a)));
+
+  // second desk against the right wall, with a roommate working at it
+  const d2x = W / 2 - 0.55;
+  const d2z = 1.0;
+  box(d2x, 0.72, d2z, 0.85, 0.07, 2.0, wood);
+  [d2z - 0.9, d2z + 0.9].forEach((z) => box(d2x - 0.3, 0.36, z, 0.06, 0.72, 0.06, darkWood));
+  box(d2x - 0.36, 0.36, d2z, 0.05, 0.6, 1.9, m(0x9a7550));
+  // laptop, papers and a mug on it
+  box(d2x, 0.76, d2z - 0.3, 0.34, 0.02, 0.26, m(0x3a3a40));
+  const lid = box(d2x + 0.14, 0.9, d2z - 0.3, 0.02, 0.26, 0.26, m(0x2a2a30));
+  lid.rotation.z = -0.18;
+  box(d2x - 0.05, 0.76, d2z + 0.45, 0.3, 0.02, 0.42, m(0xf0ece0));
+  const mug2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.1, 10), m(0xd8d0c0));
+  mug2.position.set(d2x + 0.1, 0.78, d2z + 0.95);
+  scene.add(mug2);
+  // a desk lamp clamped to the end
+  const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45, 6), m(0x2a2a2e));
+  lampArm.position.set(d2x + 0.2, 0.98, d2z + 0.75);
+  scene.add(lampArm);
+  const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.14, 12, 1, true), m(0x1e3a32));
+  lampShade.material.side = THREE.DoubleSide;
+  lampShade.position.set(d2x + 0.1, 1.16, d2z + 0.72);
+  scene.add(lampShade);
+  const lamp2 = new THREE.PointLight(0xffdca8, 0.35, 5, 1.5);
+  lamp2.position.set(d2x - 0.5, 0.86, d2z + 0.5);
+  scene.add(lamp2);
+  // the chair he is sitting on, and the roommate himself
+  box(d2x - 0.7, 0.46, d2z, 0.5, 0.07, 0.5, wood);
+  box(d2x - 0.93, 0.75, d2z, 0.06, 0.55, 0.5, wood);
+  const studier = new THREE.Group();
+  const sTorso = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.44, 0.4), m(0x8a5a6a));
+  sTorso.position.y = 0.68;
+  studier.add(sTorso);
+  const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 9), m(0x9a6a44));
+  sHead.position.y = 1.0;
+  studier.add(sHead);
+  const sHair = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2), m(0x241a12));
+  sHair.position.y = 1.02;
+  studier.add(sHair);
+  const sArm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.3, 0.09), m(0x9a6a44));
+  sArm.position.set(0.12, 0.62, 0.16);
+  studier.add(sArm);
+  studier.position.set(d2x - 0.62, 0.5, d2z);
+  studier.rotation.y = -Math.PI / 2;
+  scene.add(studier);
+
+  // a ceiling fan, turning, because a Cairo student room in summer has one
+  const fan = new THREE.Group();
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 12), m(0xdad4c4));
+  fan.add(hub);
+  for (let i = 0; i < 3; i++) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.02, 0.24), m(0xece7dc));
+    blade.position.x = 0.75;
+    blade.rotation.z = 0.06;
+    const holder = new THREE.Group();
+    holder.rotation.y = (i / 3) * Math.PI * 2;
+    holder.add(blade);
+    fan.add(holder);
+  }
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), m(0xc8c2b4));
+  rod.position.y = 0.28;
+  fan.add(rod);
+  fan.position.set(0.4, H - 0.62, 1.2);
+  scene.add(fan);
+
+  // a line of washing across the room, the way a shared room actually looks
+  // the washing hangs high and to the left: the first pass ran it at head height across the
+  // doorway, and a shirt 70 cm from the spawn filled the whole entry view
+  const lineY = 2.78;
+  box(-1.5, lineY, 2.2, W - 2.2, 0.02, 0.02, m(0xdad4c4));
+  [[-4.4, 0xd8d2c2, 0.6], [-3.4, 0x8a3a3a, 0.5], [-2.4, 0x3a5a8a, 0.62], [-1.3, 0x4a7a4a, 0.45]].forEach(([x, c, h]) => {
+    box(x, lineY - h / 2 - 0.02, 2.2, 0.42, h, 0.03, m(c));
+  });
+
+  // mini fridge by the door, a bin, a guitar in the corner, a rolled prayer mat
+  box(-W / 2 + 0.6, 0.55, 2.7, 0.62, 1.1, 0.7, m(0xe8e4d8));
+  box(-W / 2 + 0.6, 0.55, 2.36, 0.6, 1.06, 0.03, m(0xcfcab8));
+  box(-W / 2 + 0.85, 0.75, 2.34, 0.05, 0.3, 0.04, m(0x8a8a90));
+  box(-W / 2 + 0.6, 1.16, 2.7, 0.5, 0.14, 0.5, m(0xb0a890)); // a crate on top
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.42, 12), m(0x6a7a7a));
+  bin.position.set(-2.9, 0.21, 4.2);
+  scene.add(bin);
+  const gBody = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 16), m(0x8a5a2a));
+  gBody.rotation.x = Math.PI / 2;
+  gBody.position.set(4.7, 0.44, -5.25);
+  scene.add(gBody);
+  const gNeck = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.07), m(0x5a3a1a));
+  gNeck.position.set(4.7, 1.02, -5.3);
+  gNeck.rotation.z = 0.16;
+  scene.add(gNeck);
+  const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 12), m(0x3a6a5a));
+  mat.position.set(4.85, 0.45, 4.0);
+  mat.rotation.z = 0.12;
+  scene.add(mat);
+
+  // a calendar on the right wall and a board of photos over the second bed
+  box(W / 2 - 0.18, 1.9, 3.3, 0.03, 0.72, 0.5, m(0xf2eee4));
+  box(W / 2 - 0.2, 2.18, 3.3, 0.02, 0.14, 0.5, m(0xb04a4a));
+  box(-W / 2 + 0.18, 1.95, b2z, 0.03, 0.9, 1.3, m(0xb09070));
+  for (let i = 0; i < 5; i++) {
+    box(-W / 2 + 0.21, 1.95 + ((i % 2) - 0.5) * 0.4, b2z - 0.45 + i * 0.22, 0.02, 0.28, 0.2, m([0xe8e2d4, 0xd8c070, 0x80b0c0, 0xc07070, 0xe8e2d4][i]));
+  }
+
   addVestibule(scene, { D, doorW, H: 3.2, floorColor: 0x9a6f4a });
 
   const hotspot = new THREE.Group();
@@ -218,6 +342,11 @@ export function buildDorm(place) {
   const update = (dt) => {
     t += dt;
     ring.scale.setScalar(1 + Math.sin(t * 2.2) * 0.05);
+    fan.rotation.y += dt * 3.4;
+    // the roommate asleep under the blanket breathing, and the one at the desk writing
+    sleeperBody.scale.y = 1 + Math.sin(t * 1.5) * 0.12;
+    sArm.rotation.x = Math.sin(t * 3.1) * 0.28;
+    studier.position.y = 0.5 + Math.sin(t * 1.1) * 0.006;
   };
 
   return {
