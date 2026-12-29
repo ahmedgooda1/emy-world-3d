@@ -257,7 +257,7 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
     const group = new THREE.Group();
     group.position.set(x, y, z);
     const model = buildModel(def.kind, def.color);
-    model.scale.setScalar(0.75);
+    model.scale.setScalar(def.kind === 'clock' ? 0.98 : 0.75);
     group.add(model);
 
     const mats = [];
@@ -275,7 +275,7 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
         opacity: 0.32,
       })
     );
-    glow.scale.setScalar(1.2);
+    glow.scale.setScalar(0.62);
     glow.position.y = 0.18;
     group.add(glow);
 
@@ -372,8 +372,10 @@ export function createCollectibles({ onPick, onAllFound } = {}) {
       it.group.position.y = it.baseY + Math.sin(t * 1.7 + it.phase) * 0.14;
       it.group.rotation.y += dt * 0.9;
       const pulse = 0.55 + 0.45 * Math.sin(t * 2.4 + it.phase);
-      it.glow.scale.setScalar(1.1 + pulse * 0.55);
-      it.glow.material.opacity = 0.34 + pulse * 0.3;
+      // the halo used to be twice the object and washed it out: at four metres the dorm clock
+      // read as a green blob on the wall instead of a clock. Keep the pulse, shrink the halo.
+      it.glow.scale.setScalar(0.55 + pulse * 0.3);
+      it.glow.material.opacity = 0.2 + pulse * 0.18;
       for (const m of it.mats) m.emissiveIntensity = 0.55 + pulse * 0.55;
       const dx = it.group.position.x - playerPos.x;
       const dz = it.group.position.z - playerPos.z;
