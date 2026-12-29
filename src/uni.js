@@ -95,17 +95,24 @@ export function buildUni(place) {
   lecternTop.rotation.x = -0.2;
   scene.add(lecternTop);
 
-  // tiered rows of desks, stepping up towards the back
+  // tiered rows of desks, stepping up towards the back, split by a central aisle. The room is
+  // entered at floor level, so a solid tier across the full width put the player and the camera
+  // inside the top row's desk. The aisle is what makes the hall walkable from the door to the
+  // dais, and it is how you actually walk into a lecture hall.
   const rows = 6;
+  const AISLE = 1.3;
+  const halfSpan = (W - 2.4) / 2;
+  const sideW = halfSpan - AISLE;
   for (let r = 0; r < rows; r++) {
     const z = -D / 2 + 6.6 + r * 1.85;
     const y = r * 0.36;
-    // a solid tier from the floor up to this row's height, so the rows read as steps
-    const step = new THREE.Mesh(new THREE.BoxGeometry(W - 2.4, y + 0.36, 1.85), m(0xb0a288));
-    step.position.set(0, (y + 0.36) / 2 - 0.18, z);
-    scene.add(step);
-    // five separate desk units with gaps between them, so a row reads as desks and chairs
+    [-1, 1].forEach((sgn) => {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(sideW, y + 0.36, 1.85), m(0xb0a288));
+      step.position.set(sgn * (AISLE + sideW / 2), (y + 0.36) / 2 - 0.18, z);
+      scene.add(step);
+    });
     for (let s = -2; s <= 2; s++) {
+      if (s === 0) continue;
       const x = s * 3.1;
       const desk = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.09, 0.6), wood);
       desk.position.set(x, y + 0.72, z - 0.45);
@@ -127,9 +134,57 @@ export function buildUni(place) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.4, 0.07), m(0x3a4650));
       post.position.set(x, y + 0.25, z + 0.16);
       scene.add(post);
+      // a notebook and a bag, so the desks are not empty boards
+      if ((r + s) % 2 === 0) {
+        const book = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.26), m([0xd8d2c0, 0xc04a3a, 0x3a6a9a][(r + s + 6) % 3]));
+        book.position.set(x - 0.3, y + 0.79, z - 0.45);
+        scene.add(book);
+      }
+      if ((r * 3 + s) % 4 === 1) {
+        const bag = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.22), m(0x3a3f48));
+        bag.position.set(x + 0.55, y + 0.56, z + 0.5);
+        scene.add(bag);
+      }
     }
   }
-
+  // a runner down the aisle, and two students already sitting in
+  const aisle = new THREE.Mesh(new THREE.BoxGeometry(AISLE * 2 - 0.2, 0.03, D - 6), m(0x7a4a3a));
+  aisle.position.set(0, 0.015, -D / 2 + 6.6 + 2.6);
+  scene.add(aisle);
+  const student = (x, z, y, shirt) => {
+    const g = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.24), m(shirt));
+    torso.position.y = 0.42;
+    g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), m(0x9a6a44));
+    head.position.y = 0.78;
+    g.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m(0x1e1712));
+    hair.position.y = 0.8;
+    g.add(hair);
+    g.position.set(x, y, z);
+    g.rotation.y = Math.PI;
+    scene.add(g);
+  };
+  student(-2.4, 4.6, 1.44, 0xd8d2c0);
+  student(4.0, 1.0, 0.72, 0x3a6a9a);
+  student(-4.6, -1.4, 0.36, 0x8a5a8a);
+  // the wall clock and the notice board, so the side wall is not bare
+  const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20), m(0xf0ece0));
+  clock.rotation.x = Math.PI / 2;
+  clock.position.set(W / 2 - 0.24, 4.6, 2.0);
+  scene.add(clock);
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.04), m(0x2a2a2a));
+  hand.position.set(W / 2 - 0.3, 4.7, 2.0);
+  scene.add(hand);
+  const notice = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.5, 3.2), m(0x8a7a5a));
+  notice.position.set(W / 2 - 0.22, 2.9, -5.0);
+  scene.add(notice);
+  for (let i = 0; i < 6; i++) {
+    const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.5, 0.4), m([0xf0ece0, 0xe8e0c8, 0xd8e0e8][i % 3]));
+    sheet.position.set(W / 2 - 0.26, 3.3 - Math.floor(i / 3) * 0.7, -6.1 + (i % 3) * 0.75);
+    scene.add(sheet);
+  }
   addVestibule(scene, { D, doorW, H });
 
   const hotspot = new THREE.Group();

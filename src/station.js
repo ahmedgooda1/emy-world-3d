@@ -180,6 +180,108 @@ export function buildStation(place) {
     scene.add(cap);
   });
 
+  // ---- the near half of the forecourt was bare asphalt. A working station has a second car
+  // at a pump with the attendant filling it, oil and tyres for sale, and somebody crossing the
+  // forecourt with a jerrycan.
+  const car = (x, z, bodyColor, roofColor) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.7, 4.4), m(bodyColor));
+    body.position.y = 0.75;
+    g.add(body);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.55, 2.2), m(roofColor));
+    cabin.position.set(0, 1.35, -0.5);
+    g.add(cabin);
+    const glassMat = new THREE.MeshBasicMaterial({ color: 0x9fc0cc });
+    [-1, 1].forEach((e) => {
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.36, 0.1), glassMat);
+      screen.position.set(0, 1.4, -0.5 + e * 1.15);
+      g.add(screen);
+    });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12), dark);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(sx * 0.95, 0.34, sz * 1.5);
+      g.add(wheel);
+    });
+    g.position.set(x, 0, z);
+    scene.add(g);
+    return g;
+  };
+  car(6.6 + 2.3, 2.6, 0x2f4a6a, 0x24384f);
+  const attendant = (x, z, ry) => {
+    const g = new THREE.Group();
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.8, 0.26), m(0x2a3038));
+    legs.position.y = 0.4;
+    g.add(legs);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.6, 0.28), m(0xb03a34));
+    body.position.y = 1.1;
+    g.add(body);
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.3, 0.3), m(0xe8e04a));
+    vest.position.y = 1.16;
+    g.add(vest);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), m(0x9a6a44));
+    head.position.y = 1.55;
+    g.add(head);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m(0xb03a34));
+    cap.position.y = 1.57;
+    g.add(cap);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.12), m(0xb03a34));
+    arm.position.set(0.26, 1.05, 0.1);
+    arm.rotation.z = 0.5;
+    g.add(arm);
+    g.position.set(x, 0, z);
+    g.rotation.y = ry;
+    scene.add(g);
+  };
+  attendant(8.4, 1.0, -1.9);
+
+  const rackX = -W / 2 + 2.2;
+  box(rackX, 0.5, -2.6, 1.6, 1.0, 0.7, m(0x8a8478));
+  for (let i = 0; i < 3; i++) {
+    box(rackX, 0.28 + i * 0.34, -2.6, 1.5, 0.05, 0.62, m(0xa8a296));
+    for (let k = 0; k < 4; k++) {
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.3, 10), m([0xb03a34, 0x3a5a9a, 0x2f6a4a, 0x8a7a2a][(i + k) % 4]));
+      can.position.set(rackX - 0.55 + k * 0.37, 0.46 + i * 0.34, -2.6);
+      scene.add(can);
+    }
+  }
+  [-7.6, -6.4].forEach((z) => {
+    const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.14, 8, 14), m(0x24262a));
+    tyre.position.set(W / 2 - 1.0, 0.38, z);
+    tyre.rotation.y = Math.PI / 2;
+    scene.add(tyre);
+  });
+  box(-W / 2 + 1.2, 1.75, 2.6, 0.7, 0.5, 0.6, m(0xe8e4da));
+  const hoseReel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.24, 12), m(0x3a3f48));
+  hoseReel.rotation.z = Math.PI / 2;
+  hoseReel.position.set(-W / 2 + 1.7, 1.0, 2.6);
+  scene.add(hoseReel);
+  box(W / 2 - 1.2, 0.6, -4.0, 0.9, 1.2, 1.1, m(0x4a5a6a));
+  const compressorFan = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 14), m(0x24262a));
+  compressorFan.rotation.z = Math.PI / 2;
+  compressorFan.position.set(W / 2 - 1.68, 0.7, -4.0);
+  scene.add(compressorFan);
+
+  const walker = new THREE.Group();
+  const wLegs = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.8, 0.24), m(0x3a3a44));
+  wLegs.position.y = 0.4;
+  walker.add(wLegs);
+  const wBody = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.58, 0.26), m(0x4a6a8a));
+  wBody.position.y = 1.08;
+  walker.add(wBody);
+  const wHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), m(0xa87a52));
+  wHead.position.y = 1.52;
+  walker.add(wHead);
+  const wHair = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m(0x1e1712));
+  wHair.position.y = 1.54;
+  walker.add(wHair);
+  const jerry = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.36, 0.16), m(0xb03a34));
+  jerry.position.set(0.32, 0.86, 0.06);
+  walker.add(jerry);
+  walker.position.set(-2.4, 0, 4.4);
+  walker.rotation.y = 0.7;
+  scene.add(walker);
+
   addVestibule(scene, { D, doorW, H: 6.5 });
 
   const hotspot = new THREE.Group();
