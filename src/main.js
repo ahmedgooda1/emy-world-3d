@@ -1097,6 +1097,38 @@ let activeInterior = null;
 let mode = 'street';
 let driving = false;
 
+// Inside a room the floor was flat everywhere: the movement code always asked the street's
+// heightAt, so a raised surface in an interior - the mall's escalator and galleries - was
+// decoration you walked under. A room may now register its own surfaces; without any, this
+// returns 0 exactly as before.
+function roomHeightAt(x, z, fromY) {
+  const list = activeInterior && activeInterior.walkables;
+  if (!list || !list.length) return 0;
+  let best = null;
+  let floor = 0;
+  for (const wkl of list) {
+    if (x > wkl.minX && x < wkl.maxX && z > wkl.minZ && z < wkl.maxZ) {
+      let y = wkl.h;
+      if (wkl.ramp) {
+        const r = wkl.ramp;
+        const t = r.axis === 'z'
+          ? (z - wkl.minZ) / (wkl.maxZ - wkl.minZ)
+          : (x - wkl.minX) / (wkl.maxX - wkl.minX);
+        y = r.y0 + (r.y1 - r.y0) * Math.min(1, Math.max(0, t));
+      }
+      if (fromY === undefined) {
+        if (best === null || y > best) best = y;
+      } else {
+        if (y <= fromY + 0.55 && (best === null || y > best)) best = y;
+        if (y <= fromY + 0.06) floor = Math.max(floor, y);
+      }
+    }
+  }
+  return best === null ? floor : best;
+}
+
+const groundAt = (x, z, fromY) => (mode === 'interior' ? roomHeightAt(x, z, fromY) : world.heightAt(x, z, fromY));
+
 // when the player is dropped at a place, turn both the character and the camera to face
 // the place itself, so the first thing you see is the thing you asked to go to
 function facePlace(spot, px, pz) {
@@ -1762,7 +1794,7 @@ function updateStreet(dt) {
   if (moveSpeed < 0.04) moveSpeed = 0;
 
   if (moveSpeed > 0.02) {
-    moveCharacter(player, moveDir, moveSpeed, dt, world.colliders, world.heightAt);
+    moveCharacter(player, moveDir, moveSpeed, dt, world.colliders, groundAt);
     player.play(moveSpeed > 3.4 ? 'run' : 'walk');
     player.mixer.timeScale = THREE.MathUtils.clamp(moveSpeed / (moveSpeed > 3.4 ? 3.23 : 1.60), 0.6, 1.9);
     walked += moveSpeed * dt;
@@ -1790,7 +1822,7 @@ function updateStreet(dt) {
     } else if (dist > 0.35) {
       const edir = toGoal.normalize();
       const espeed = Math.min(moveSpeed * 1.15, 6.2);
-      moveCharacter(emy, edir, espeed, dt, world.colliders, world.heightAt);
+      moveCharacter(emy, edir, espeed, dt, world.colliders, groundAt);
       emy.play(running ? 'run' : 'walk');
       emy.mixer.timeScale = emy.current === 'run' ? 1.05 : 0.95 + Math.min(mag, 1) * 0.35;
     } else {
@@ -1825,7 +1857,7 @@ function updateStreet(dt) {
       emy.play('idle');
     } else if (gap > 0.26) {
       const edir = toGoal.normalize();
-      moveCharacter(emy, edir, 1.9, dt, world.colliders, world.heightAt);
+      moveCharacter(emy, edir, 1.9, dt, world.colliders, groundAt);
       emy.play('walk');
       emy.mixer.timeScale = 1.15;
     } else {
@@ -2181,7 +2213,7 @@ window.__roomCam = (lx, lz, tx, tz, dist, pitch) => {
   cam.pitch = pitch === undefined ? 0.12 : pitch;
   return { room: state.inside, at: [lx, lz], look: [tx, tz] };
 };
-window.__dbg = { THREE, player, emy, cam, camera, scene, renderer, input, get moveDir() { return moveDir; }, get moveSpeed() { return moveSpeed; }, get camTarget() { return camTarget; }, get activeInterior() { return activeInterior; }, updateStreet, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, crowd, world,
+window.__dbg = { THREE, roomHeightAt, player, emy, cam, camera, scene, renderer, input, get moveDir() { return moveDir; }, get moveSpeed() { return moveSpeed; }, get camTarget() { return camTarget; }, get activeInterior() { return activeInterior; }, updateStreet, enterPlace, collectibles, ride, startRide, state, sound, dayNight, showChapterCard, checkChapters, visitStop, openTalk, talk, car, toggleDrive, crowd, world,
   get driving() { return driving; },
   get room() { return activeInterior; }, exitPlace: (typeof exitPlace === 'function' ? exitPlace : null) };
 

@@ -312,12 +312,26 @@ export function buildMall(place) {
     ring.scale.setScalar(1 + Math.sin(t * 2.4) * 0.05);
   };
 
+  // The escalator and the galleries were decoration only: nothing registered them as a
+  // surface, so the player walked under the escalator at floor level and the upper floor
+  // could not be reached at all. These rectangles are the fix - no meshes, no draw calls.
+  // The deck boxes are centred at y UPPER with a 0.3 thickness, so their top is UPPER + 0.15.
+  const DECK_Y = UPPER + 0.15;
+  const walkables = [
+    // the escalator: 2 m wide, from the foot at z -1.6 up to the gallery at z 5.6
+    { minX: -W / 2 + 4.6, maxX: -W / 2 + 6.6, minZ: -1.6, maxZ: 5.6, h: 0.2, ramp: { axis: 'z', y0: 0.2, y1: DECK_Y } },
+    // the two galleries either side of the atrium
+    { minX: -W / 2, maxX: -W / 2 + 6.2, minZ: -D / 2 + 1, maxZ: D / 2 - 1, h: DECK_Y },
+    { minX: W / 2 - 6.2, maxX: W / 2, minZ: -D / 2 + 1, maxZ: D / 2 - 1, h: DECK_Y },
+  ];
+
   return {
     scene,
     bounds,
     camDist: 11,
     hotspot: { x: 0, z: -D / 2 + 7.0, r: 2.4 },
     door: { x: 0, z: D / 2 - 1.6, r: 1.8 },
+    walkables,
     update,
   };
 }
