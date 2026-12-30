@@ -601,8 +601,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     );
     lamp.position.set(0.6, 2.2, 0.9);
     booth.add(lamp);
-    const gp = toWorld(gx, gz);
-    addCollider(gp.x, gp.z, 2.0, 2.0);
+    colliderLocal(gx, gz, 2.0, 2.0);
 
     // the guard himself: boots, trousers, tunic, belt, hands, head and cap
     const guard = new THREE.Group();
@@ -645,8 +644,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     const peak = box(0.22, 0.03, 0.12, 0x14161c);
     peak.position.set(0, 1.85, 0.13);
     guard.add(peak);
-    const gpos = toWorld(gx + 1.6, gz - 0.6);
-    addCollider(gpos.x, gpos.z, 0.6, 0.6);
+    colliderLocal(gx + 1.6, gz - 0.6, 0.6, 0.6);
   }
 
   // paving: one path in from the gate, a branch west to the house door, and a deck round the
@@ -734,11 +732,9 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     const a = toWorld(SX1 + 0.22, SZ_HI), b = toWorld(SX1, SZ_LO);
     addCollider((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(b.x - a.x) + 0.22, Math.abs(b.z - a.z) + 0.22);
     // the balcony parapets only exist at first-floor height
-    const pw = toWorld(TX0 + 0.09, (TZ0 + TZ1) / 2);
-    addCollider(pw.x, pw.z, 0.24, TZ1 - TZ0, SY - 0.6, SY + 1.5);
+    colliderLocal(TX0 + 0.09, (TZ0 + TZ1) / 2, 0.24, TZ1 - TZ0, SY - 0.6, SY + 1.5);
 
-    const pn = toWorld((TX0 + SX0) / 2, TZ1 - 0.09);
-    addCollider(pn.x, pn.z, SX0 - TX0, 0.24, SY - 0.6, SY + 1.5);
+    colliderLocal((TX0 + SX0) / 2, TZ1 - 0.09, SX0 - TX0, 0.24, SY - 0.6, SY + 1.5);
 
     // the surfaces the player walks on: the flight, and the balcony it opens onto
     addWalkableRamp(toWorld, SX0, SX1, SZ_HI, SZ_LO, SY, 0.06, 'z');
@@ -756,8 +752,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     const top = box(xb - xa, 0.22, 0.86, 0x497a3d);
     top.position.set((xa + xb) / 2, 1.2, 18.85);
     group.add(top);
-    const w = toWorld((xa + xb) / 2, 18.85);
-    addCollider(w.x, w.z, Math.abs(xb - xa), 0.7);
+    colliderLocal((xa + xb) / 2, 18.85, Math.abs(xb - xa), 0.7);
   });
   const broadleaf = (bx, bz, h) => {
     const t = new THREE.Group();
@@ -782,8 +777,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     crown.castShadow = true;
     t.add(crown);
     group.add(t);
-    const w = toWorld(bx, bz);
-    addCollider(w.x, w.z, 0.8, 0.8);
+    colliderLocal(bx, bz, 0.8, 0.8);
   };
   broadleaf(-5.6, 17.9, 4.2);
   broadleaf(6.2, 17.6, 4.6);
@@ -794,8 +788,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   [[-7.7, 16.2], [-7.9, 18.9], [7.6, 17.0]].forEach(([x, z]) => {
     const p = palmAt(x, z, 6.5);
     group.add(p);
-    const w = toWorld(x, z);
-    addCollider(w.x, w.z, 0.8, 0.8);
+    colliderLocal(x, z, 0.8, 0.8);
   });
   [[-4.4, 18.6], [4.4, 18.6]].forEach(([x, z]) => {
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.36, 0.8, 10), mat(0xa8674a));
@@ -851,8 +844,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
       g.add(top);
     }
     group.add(g);
-    const w = toWorld(x, z);
-    addCollider(w.x, w.z, 0.9 * scale, 0.9 * scale);
+    colliderLocal(x, z, 0.9 * scale, 0.9 * scale);
   };
   // the two pots that stood at the foot of the stairs are on the lawn now: they crowded the
   // flight and one of them sat in the way of anyone starting up it
@@ -1344,8 +1336,10 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     wall.position.set(sx * ROOM_HALF, H / 2, midZ);
     wall.receiveShadow = true;
     group.add(wall);
-    const p = toWorld(sx * ROOM_HALF, midZ);
-    addCollider(p.x, p.z, wallT + 0.1, wallDepth);
+    // colliderLocal, not addCollider: the villa group is rotated a quarter turn, so a wall that
+    // runs along the room's depth becomes a 15 m barrier straight across the room in world axes.
+    // That barrier is what stopped the player three metres short of the stairs.
+    colliderLocal(sx * ROOM_HALF, midZ, wallT + 0.1, wallDepth);
   });
   // the back wall, with the opening through to the bedroom cut out of it: two piers and a
   // lintel, so the doorway is a hole in the wall with depth rather than a panel laid on it
@@ -1363,8 +1357,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     seg.position.set((x0 + x1) / 2, H / 2, ROOM_BACK);
     seg.receiveShadow = true;
     group.add(seg);
-    const p = toWorld((x0 + x1) / 2, ROOM_BACK);
-    addCollider(p.x, p.z, w, wallT + 0.1);
+    colliderLocal((x0 + x1) / 2, ROOM_BACK, w, wallT + 0.1);
   }
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(BED_DOOR_W, H - BED_DOOR_H, wallT), roomWallMat);
   lintel.position.set(BED_DOOR_X, (H + BED_DOOR_H) / 2, ROOM_BACK);
@@ -1652,8 +1645,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   sbVase.position.set(0.25, 1.2, 0);
   sb.add(sbVase);
   group.add(sb);
-  const psb = toWorld(0, ROOM_BACK + 0.55);
-  addCollider(psb.x, psb.z, 2.7, 0.7);
+  colliderLocal(0, ROOM_BACK + 0.55, 2.7, 0.7);
 
   // ---------------------------------------------------------------- furniture
   // rose sofa facing the window
@@ -1947,8 +1939,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   deskLampShade.rotation.x = Math.PI;
   desk.add(deskLampShade);
   group.add(desk);
-  const pdesk = toWorld(-ROOM_HALF + 1.1, 1.2);
-  addCollider(pdesk.x, pdesk.z, 1.3, 2.1);
+  colliderLocal(-ROOM_HALF + 1.1, 1.2, 1.3, 2.1);
 
   // the chair pulled up to the desk
   const deskChair = new THREE.Group();
@@ -1973,8 +1964,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     deskChair.add(slat);
   });
   group.add(deskChair);
-  const pDeskChair = toWorld(-ROOM_HALF + 2.15, 1.2);
-  addCollider(pDeskChair.x, pDeskChair.z, 0.6, 0.6);
+  colliderLocal(-ROOM_HALF + 2.15, 1.2, 0.6, 0.6);
 
   // the right half of the room: a bookcase, an armchair turned to the sofa, a side table
   const caseGroup = new THREE.Group();
@@ -2072,8 +2062,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   throwPil.rotation.z = 0.16;
   chair.add(throwPil);
   group.add(chair);
-  const pchair = toWorld(3.5, -1.4);
-  addCollider(pchair.x, pchair.z, 1.0, 1.0);
+  colliderLocal(3.5, -1.4, 1.0, 1.0);
 
   const sideTable = new THREE.Group();
   sideTable.position.set(3.6, 0, -2.6);
@@ -2287,8 +2276,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
       w.receiveShadow = true;
       group.add(w);
     }
-    const p = toWorld(sx * ROOM_HALF, BED_MID);
-    addCollider(p.x, p.z, wallT + 0.1, BED_D);
+    colliderLocal(sx * ROOM_HALF, BED_MID, wallT + 0.1, BED_D);
   });
   // the rear wall is full height behind her room, and only a parapet along the terrace
   const rearWallE = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF - 0.6, H, wallT), roomWallMat);
@@ -2299,8 +2287,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   rearWallW.position.set((-ROOM_HALF + 0.6) / 2, (TR_UP + TR_PAR) / 2, BED_BACK);
   rearWallW.receiveShadow = true;
   group.add(rearWallW);
-  const prear = toWorld(0, BED_BACK);
-  addCollider(prear.x, prear.z, ROOM_HALF * 2, wallT + 0.1);
+  colliderLocal(0, BED_BACK, ROOM_HALF * 2, wallT + 0.1);
   // skirting all round, matching the living room
   [[0, ROOM_BACK - 0.19, ROOM_HALF * 2, 0.06], [0, BED_BACK + 0.19, ROOM_HALF * 2, 0.06]].forEach(([x, z, w, d]) => {
     const sk = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), skirtMat);
@@ -2362,8 +2349,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     bedGroup.add(leg);
   });
   group.add(bedGroup);
-  const pbed = toWorld(-4.4, BED_MID - 0.6);
-  addCollider(pbed.x, pbed.z, 2.1, 2.4);
+  colliderLocal(-4.4, BED_MID - 0.6, 2.1, 2.4);
 
   // nightstands and their lamps
   const nightMat = 0x7a5533;
@@ -2386,8 +2372,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     );
     shade.position.set(nx, 0.86, nz);
     group.add(shade);
-    const pw = toWorld(nx, nz);
-    addCollider(pw.x, pw.z, 0.5, 0.45);
+    colliderLocal(nx, nz, 0.5, 0.45);
   });
 
   // wardrobe on the right wall, doors and handles
@@ -2410,8 +2395,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   wardTop.position.y = 2.33;
   ward.add(wardTop);
   group.add(ward);
-  const pward = toWorld(-ROOM_HALF + 0.42, BED_MID - 1.6);
-  addCollider(pward.x, pward.z, 0.8, 2.3);
+  colliderLocal(-ROOM_HALF + 0.42, BED_MID - 1.6, 0.8, 2.3);
 
   // a rug under the bed and a bench at its foot
   const bedRug = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.03, 3.0), new THREE.MeshStandardMaterial({ color: 0x8a5a4a, roughness: 0.95 }));
@@ -2488,8 +2472,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
       seg.position.set(KIT_X0, H / 2, (z0 + z1) / 2);
       seg.receiveShadow = true;
       group.add(seg);
-      const p = toWorld(KIT_X0, (z0 + z1) / 2);
-      addCollider(p.x, p.z, wallT + 0.1, d);
+      colliderLocal(KIT_X0, (z0 + z1) / 2, wallT + 0.1, d);
     }
     const over = new THREE.Mesh(new THREE.BoxGeometry(wallT, H - 2.3, PART_DOOR_W), roomWallMat);
     over.position.set(KIT_X0, (H + 2.3) / 2, PART_DOOR_Z);
@@ -2522,8 +2505,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   splash.position.set(KIT_X1 - 0.08, 1.225, KIT_CZ - 0.3);
   group.add(splash);
   {
-    const p = toWorld(counterX, KIT_CZ - 0.3);
-    addCollider(p.x, p.z, 0.7, 4.5);
+    colliderLocal(counterX, KIT_CZ - 0.3, 0.7, 4.5);
   }
   for (let i = 0; i < 5; i++) {
     const dz = KIT_CZ - 2.4 + i * 0.9;
@@ -2605,8 +2587,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   fridgeSplit.position.set(counterX, 1.12, KIT_CZ + 1.35);
   group.add(fridgeSplit);
   {
-    const p = toWorld(counterX, KIT_CZ + 1.35);
-    addCollider(p.x, p.z, 0.8, 0.8);
+    colliderLocal(counterX, KIT_CZ + 1.35, 0.8, 0.8);
   }
   // the table and two chairs, under the pendant lamps
   const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.06, 0.85), mat(0x8b6440, { roughness: 0.55 }));
@@ -2619,8 +2600,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     group.add(leg);
   }
   {
-    const p = toWorld(KIT_CX - 0.5, KIT_CZ - 0.2);
-    addCollider(p.x, p.z, 1.1, 0.9);
+    colliderLocal(KIT_CX - 0.5, KIT_CZ - 0.2, 1.1, 0.9);
   }
   [-1, 1].forEach((sz) => {
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.42), mat(0x9a7550, { roughness: 0.6 }));
@@ -2804,8 +2784,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     const seg = box(x1 - x0, ROOM_H, 0.1, tileWall);
     seg.position.set((x0 + x1) / 2, ROOM_H / 2, BA_Z0 - 0.05);
     group.add(seg);
-    const pc = toWorld((x0 + x1) / 2, BA_Z0 - 0.05);
-    addCollider(pc.x, pc.z, x1 - x0, 0.2);
+    colliderLocal((x0 + x1) / 2, BA_Z0 - 0.05, x1 - x0, 0.2);
   });
   const baHead = box(baDoorW, ROOM_H - 2.1, 0.1, tileWall);
   baHead.position.set(baDoorX, 2.1 + (ROOM_H - 2.1) / 2, BA_Z0 - 0.05);
@@ -2815,8 +2794,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     jamb.position.set(baDoorX + sx * (baDoorW / 2), 1.05, BA_Z0 - 0.05);
     group.add(jamb);
   });
-  const pw2 = toWorld(BA_X0 - 0.05, BA_CZ);
-  addCollider(pw2.x, pw2.z, 0.2, BA_Z1 - BA_Z0);
+  colliderLocal(BA_X0 - 0.05, BA_CZ, 0.2, BA_Z1 - BA_Z0);
   addInterior(BA_X0, BA_X1, BA_Z0, BA_Z1, ROOM_H);
 
   // the wc, against the east wall
@@ -3041,6 +3019,11 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   // ramp, the landing at the head and the upper floor are registered here.
   addWalkableRamp(toWorld, SW_X, SW_X + 1.5, SW_Z0, SW_Z1, 0.2, UP_Y, 'z');
   addWalkableFloor(toWorld, SW_X - 0.25, SW_X + 1.75, SW_Z1 - 0.85, SW_Z1 + 0.35, UP_Y);
+  // the threshold of the bedroom door at the head of the flight. The landing sits against the
+  // right wall and the door is 1.3 m to its left, so stepping off the top step towards the door
+  // fell through the gap between them: the walk reached y 3.51 on the flight and dropped to 0
+  // at the doorway. This strip is the door's own floor, inside the opening.
+  addWalkableFloor(toWorld, 4.6, SW_X, SW_Z1 - 0.7, SW_Z1 + 0.05, UP_Y);
   addWalkableFloor(toWorld, -ROOM_HALF, ROOM_HALF, -14, -7.0, UP_Y);
   addInterior(-ROOM_HALF, ROOM_HALF, -14, -7, UP_TOP);
 
@@ -3471,8 +3454,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   const hallShade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.24, 14, 1, true), mat(0xf2e4c6, { side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0.25 }));
   hallShade.position.set(conX, 1.32, conZ - 0.3);
   group.add(hallShade);
-  const pCon = toWorld(conX, conZ);
-  addCollider(pCon.x, pCon.z, 0.5, 1.8);
+  colliderLocal(conX, conZ, 0.5, 1.8);
 
   const hallMirror = box(0.04, 1.1, 0.72, 0xd7e6ea, { metalness: 0.88, roughness: 0.1 });
   hallMirror.position.set(-ROOM_HALF + 0.2, 1.85, conZ);
@@ -3495,8 +3477,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     sole.position.set(benchX + dx, 0.24, HALL_Z - 0.3);
     group.add(sole);
   });
-  const pBench = toWorld(benchX, HALL_Z - 0.28);
-  addCollider(pBench.x, pBench.z, 1.3, 0.5);
+  colliderLocal(benchX, HALL_Z - 0.28, 1.3, 0.5);
 
   const csX = -ROOM_HALF + 0.6;
   const csZ = HALL_Z - 0.7;
@@ -3516,8 +3497,7 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   const scarf = box(0.16, 0.72, 0.05, 0x8d4a3c);
   scarf.position.set(csX + 0.24, 1.28, csZ + 0.04);
   group.add(scarf);
-  const pCs = toWorld(csX, csZ);
-  addCollider(pCs.x, pCs.z, 0.5, 0.5);
+  colliderLocal(csX, csZ, 0.5, 0.5);
 
   const hallLight = new THREE.PointLight(0xffd7a2, 16, 9, 2);
   hallLight.position.set(HALL_CX, ROOM_H - 0.7, HALL_Z - 1.7);

@@ -281,6 +281,12 @@ export function buildWorld(scene) {
 
   const addCollider = (cx, cz, w, d, y0, y1) => {
     const c = { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 };
+    // which line built this box. Debugging a stop in the world means naming the wall, and the
+    // villa is rotated a quarter turn, so the footprint alone cannot tell two walls apart.
+    try {
+      const st = new Error().stack || '';
+      c.src = st.split('\n').slice(2, 5).map((l) => (l.match(/[^/]+\.js:\d+/) || [''])[0]).filter(Boolean).join(' < ');
+    } catch (e) { c.src = ''; }
     // a collider with a vertical span only stops the player on that level: a first-floor parapet
     // must not wall off the courtyard underneath it
     if (y0 !== undefined) { c.y0 = y0; c.y1 = y1 === undefined ? y0 + 4 : y1; }
