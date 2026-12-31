@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // A small rigged humanoid built from primitive joints. Every limb is a pivot group
 // with the mesh hanging off it, and the animation clips below drive those pivots,
@@ -418,6 +419,37 @@ export function createCharacter(opts = {}) {
   root.add(shadow);
 
   root.scale.setScalar(height);
+
+  // ---------------------------------------------------------------- merge inside each joint
+  // A character is ~78 small meshes: a face alone is socket, ball, iris, pupil, glint, lid,
+  // shade, lash and brow per eye. They are welded to their joint and never move on their own,
+  // so bake each joint's direct meshes into one mesh per material. The joint keeps its own
+  // transform and the clips keep driving it, so the walk and the idle are untouched: only the
+  // number of draw calls changes.
+  (function weldJoints(node) {
+    const groups = [];
+    node.traverse((o) => groups.push(o));
+    for (const g of groups) {
+      const kids = g.children.filter((c) => c.isMesh && c.geometry && !Array.isArray(c.material));
+      if (kids.length < 2) continue;
+      const buckets = new Map();
+      for (const k of kids) {
+        k.updateMatrix();
+        const key = k.material.uuid;
+        if (!buckets.has(key)) buckets.set(key, { mat: k.material, geos: [] });
+        buckets.get(key).geos.push(k.geometry.clone().applyMatrix4(k.matrix));
+      }
+      for (const k of kids) g.remove(k);
+      for (const { mat, geos } of buckets.values()) {
+        const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+        if (!merged) {
+          geos.forEach((geo) => g.add(new THREE.Mesh(geo, mat)));
+          continue;
+        }
+        g.add(new THREE.Mesh(merged, mat));
+      }
+    }
+  })(root);
 
   const mixer = new THREE.AnimationMixer(body);
   const clips = makeClips();
