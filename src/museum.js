@@ -430,6 +430,9 @@ export function buildMuseum(place) {
     scene,
     bounds,
     camDist: 8.5,
+    // the hall's middle is the sarcophagus (z 0.25..2.95), so the default spawn at (0, 1.6)
+    // put the player inside the coffin on entering. Spawn just inside the door, facing the hall.
+    spawn: { x: 0, z: 5.2, yaw: Math.PI },
     hotspot: { x: 0, z: -4.0, r: 2.4 },
     door: { x: 0, z: D / 2 - 1.2, r: 1.6 },
     update,
