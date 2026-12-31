@@ -3039,9 +3039,30 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
   const erHead = box(1.0, UP_TOP - 7.0, 0.12, erWall);
   erHead.position.set(7.0, 7.0 + (UP_TOP - 7.0) / 2, ER_Z1);
   group.add(erHead);
-  const erWest = box(0.12, UP_TOP - UP_Y, 7.0, erWall);
-  erWest.position.set(ER_X0, (UP_Y + UP_TOP) / 2, -10.5);
-  group.add(erWest);
+  // The roof terrace lies west of this wall and its deck is registered walkable, but the wall
+  // was built solid while the wall's own colliders stop either side of a 1.7 m doorway at
+  // z -11.55..-9.85 - so the door was there in the collider field and missing from the mesh,
+  // and the only way onto the terrace was to walk through the wall. Cut the opening the
+  // colliders already leave, and move the wall shelves off it (they stood in the doorway).
+  const ER_DZ0 = -11.55, ER_DZ1 = -9.85, ER_DTOP = UP_Y + 2.2;
+  const erWestA = box(0.12, UP_TOP - UP_Y, ER_DZ0 - ER_Z0, erWall);
+  erWestA.position.set(ER_X0, (UP_Y + UP_TOP) / 2, (ER_Z0 + ER_DZ0) / 2);
+  group.add(erWestA);
+  const erWestB = box(0.12, UP_TOP - UP_Y, ER_Z1 - ER_DZ1, erWall);
+  erWestB.position.set(ER_X0, (UP_Y + UP_TOP) / 2, (ER_DZ1 + ER_Z1) / 2);
+  group.add(erWestB);
+  const erWestHead = box(0.12, UP_TOP - ER_DTOP, ER_DZ1 - ER_DZ0, erWall);
+  erWestHead.position.set(ER_X0, (ER_DTOP + UP_TOP) / 2, (ER_DZ0 + ER_DZ1) / 2);
+  group.add(erWestHead);
+  [ER_DZ0, ER_DZ1].forEach((z) => {
+    const jamb = box(0.16, 2.24, 0.08, 0xd8c8a8);
+    jamb.position.set(ER_X0, UP_Y + 1.12, z);
+    group.add(jamb);
+  });
+  const erLintel = box(0.16, 0.08, ER_DZ1 - ER_DZ0 + 0.16, 0xd8c8a8);
+  erLintel.position.set(ER_X0, ER_DTOP + 0.04, (ER_DZ0 + ER_DZ1) / 2);
+  group.add(erLintel);
+
   const erFloor = new THREE.Mesh(
     new THREE.BoxGeometry(ER_X1 - ER_X0, 0.06, 7.0),
     new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75 })
@@ -3175,21 +3196,21 @@ export function buildVilla({ group, addCollider, toWorld, addInterior, addWalkab
     erG.add(kn);
   });
   const sh1 = box(0.22, 0.04, 1.3, 0x8a6238);
-  sh1.position.set(0.74, 1.5, -10.4);
+  sh1.position.set(0.74, 1.5, -12.4);
   erG.add(sh1);
   const sh2 = box(0.22, 0.04, 1.3, 0x8a6238);
-  sh2.position.set(0.74, 2.05, -10.4);
+  sh2.position.set(0.74, 2.05, -12.4);
   erG.add(sh2);
   const erBookCols = [0x8d4a3c, 0x2f5d5a, 0xc9a97c, 0x4f7a46, 0x6b4a2e, 0xb5724f, 0x3d5a6b];
   erBookCols.forEach((c, k) => {
     const h = 0.2 + (k % 3) * 0.05;
     const bk = box(0.16, h, 0.055, c);
-    bk.position.set(0.74, 1.52 + h / 2, -10.95 + k * 0.16);
+    bk.position.set(0.74, 1.52 + h / 2, -12.95 + k * 0.16);
     erG.add(bk);
   });
   [0x3d5a6b, 0x8d4a3c, 0xc9a97c].forEach((c, k) => {
     const bk = box(0.15, 0.18, 0.05, c);
-    bk.position.set(0.74, 2.07 + 0.09, -10.2 + k * 0.15);
+    bk.position.set(0.74, 2.07 + 0.09, -12.2 + k * 0.15);
     erG.add(bk);
   });
   const poster = box(0.03, 0.82, 0.62, 0xf2e8d2);
