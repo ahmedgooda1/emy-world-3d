@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { addVestibule } from './vestibule.js';
 
 // ---------------------------------------------------------------- the museum
@@ -10,8 +11,17 @@ const W = 18;
 const D = 17;
 const H = 6;
 
+// one material per distinct look, not one per mesh: the hall used to build a new material for
+// every box and ended up with 90 of them for 141 static meshes, which is shader switching for
+// nothing. Cached by colour and options so the merge below has few buckets to fill.
+const matCache = new Map();
 function m(color, extra = {}) {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.02, ...extra });
+  const key = color + '|' + JSON.stringify(extra);
+  const hit = matCache.get(key);
+  if (hit) return hit;
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.02, ...extra });
+  matCache.set(key, mat);
+  return mat;
 }
 
 let floorTex = null;
@@ -418,6 +428,35 @@ export function buildMuseum(place) {
   // never draw it
   hotspot.visible = false;
   scene.add(hotspot);
+
+  // ---------------------------------------------------------------- merge the static hall
+  // The room is built from ~140 separate small meshes. They never move, so bake them into one
+  // mesh per material: same pixels, a fraction of the draw calls. The mask turns and the
+  // hotspot ring pulses, so both are left alone.
+  const moving = new Set();
+  maskGroup.traverse((o) => moving.add(o));
+  hotspot.traverse((o) => moving.add(o));
+  scene.updateMatrixWorld(true);
+  const buckets = new Map();
+  const eaten = [];
+  scene.traverse((o) => {
+    if (!o.isMesh || moving.has(o) || !o.geometry || !o.material || Array.isArray(o.material)) return;
+    if (o === hotspot || o.userData.keep) return;
+    const key = o.material.uuid;
+    if (!buckets.has(key)) buckets.set(key, { mat: o.material, geos: [] });
+    buckets.get(key).geos.push(o.geometry.clone().applyMatrix4(o.matrixWorld));
+    eaten.push(o);
+  });
+  for (const o of eaten) if (o.parent) o.parent.remove(o);
+  for (const { mat, geos } of buckets.values()) {
+    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+    if (!merged) {
+      // attributes did not line up: put them back rather than lose the room
+      geos.forEach((g) => scene.add(new THREE.Mesh(g, mat)));
+      continue;
+    }
+    scene.add(new THREE.Mesh(merged, mat));
+  }
 
   let t = 0;
   const update = (dt) => {
